@@ -27,6 +27,7 @@ In this world, places are only visible when they are recorded on the island's sp
 
 How finished an area looks depends on **how well it is mapped**, not just whether it is mapped.
 
+- **Stakes and links.** The player drives a stake where they stand. Each stake tries to measure to its **nearest two** stakes or town landmarks within the tool's reach. A measurement needs a **clear line of sight**: if a tree, wall, hedge, building or hill is in the way, that link simply isn't made (and a farther stake doesn't take its place). The ground must also not be too steep for the player's tools.
 - Coverage comes from the player's **survey network**, and mainly from **triangles**: any three stations that are all linked to each other close a triangle, and **the land inside a triangle is fully mapped**. (This is real triangulation: a closed triangle fixes positions; an open line doesn't.)
 - Outside triangles, coverage spreads only a short way: a few metres past a triangle's edge, a thinner strip along a single link, and a small patch around a lone station.
 - The town square's surviving map is a fully mapped circle from the start.
@@ -52,7 +53,8 @@ This "paper and ink" visual style also suits low-end hardware: flat colors, simp
 
 The player is limited by their abilities and the instruments they have, not by locked doors.
 
-- At the start the player has only a **measuring rope/chain**. A chain measures along the ground, so on a slope it gives the wrong horizontal distance. In game terms: **without a height-measuring tool, stations can't be linked across steep ground.** The player is confined to the flat land around the town.
+- At the start the player has only a **measuring chain, 20 m long**: stakes more than 20 m apart can't be measured.
+- The chain is the first tool. With the chain in hand, a ring shows its 20 m reach around the player, and lines preview what a stake driven here would measure to (green = would link, red = too steep, orange = blocked). A chain measures along the ground, so on a slope it gives the wrong horizontal distance. In game terms: **without a height-measuring tool, stations can't be linked across steep ground.** The player is confined to the flat land around the town.
 - Unlocking a **height tool** (for example a clinometer or surveying telescope) lets links cross slopes, opening the hills.
 - **Contour lines** appear on the map only once the player has a height tool. Height and vertical measuring are introduced later in the game, not at the start.
 - Each later tool should open new terrain in the same way (for example: water crossings, cliffs, distant islands seen only from towers).

@@ -25,8 +25,10 @@ extends Resource
 @export_range(0.0, 3.0, 0.05) var station_reach_scale: float = 0.5
 ## Radius of the town square's surviving map, fully mapped from the start.
 @export_range(0.0, 80.0, 1.0) var town_radius: float = 24.0
-## Stations closer than this (across the ground) are linked automatically.
-@export_range(0.0, 100.0, 1.0) var link_range: float = 30.0
+## The measuring chain's length: stations farther apart than this can't be measured.
+@export_range(1.0, 100.0, 1.0) var chain_length: float = 20.0
+## Each station tries to link to this many of its nearest stations.
+@export_range(1, 4, 1) var links_per_station: int = 2
 ## Without a height tool, stations can't be linked across ground steeper than this
 ## (rise over run: 0.1 = 1 m up for every 10 m across).
 @export_range(0.0, 1.0, 0.01) var max_slope_without_height_tool: float = 0.1

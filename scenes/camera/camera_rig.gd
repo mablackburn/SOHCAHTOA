@@ -1,16 +1,24 @@
 class_name CameraRig
 extends Node3D
 ## Three-quarter camera looking down at a point on the ground (this node's position).
-## Touch first: one-finger drag pans, two-finger pinch zooms, a quick tap emits `tapped`.
+## Touch first: a quick tap emits `tapped`; two-finger pinch zooms.
+## One-finger drag: if `follow` is set, the camera follows that node and the drag emits
+## `held` (used to steer the player); otherwise the drag pans the camera.
 ## The mouse works too (it is turned into touches by Project Settings); the scroll wheel
 ## zooms as an optional extra for desktop testing.
 ## Taps and drags that start on a Control in the "ui_blocker" group are ignored.
 
 signal tapped(screen_position: Vector2)
+## Emitted repeatedly while one finger is held down and moving (only when following).
+signal held(screen_position: Vector2)
 
+## When set, the camera follows this node instead of being panned.
+@export var follow: Node3D
+## How quickly the camera catches up with `follow` (higher = snappier).
+@export var follow_sharpness: float = 6.0
 @export var yaw_degrees: float = 45.0
 @export var pitch_degrees: float = 55.0
-@export var distance: float = 110.0
+@export var distance: float = 40.0
 @export var min_distance: float = 10.0
 @export var max_distance: float = 380.0
 ## How far from the island's centre the camera can be panned.
@@ -30,6 +38,21 @@ var _pinch_start_zoom: float = 0.0
 
 func _ready() -> void:
 	_update_camera()
+
+
+func _process(delta: float) -> void:
+	if follow == null:
+		return
+	var t := 1.0 - exp(-follow_sharpness * delta)
+	position = position.lerp(follow.global_position, t)
+	_update_camera()
+
+
+## Jump straight to the followed node (no easing), e.g. at the start.
+func snap_to_follow() -> void:
+	if follow != null:
+		position = follow.global_position
+		_update_camera()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -74,7 +97,10 @@ func _on_drag(event: InputEventScreenDrag) -> void:
 		if d > 1.0 and _pinch_start_distance > 1.0:
 			_set_distance(_pinch_start_zoom * _pinch_start_distance / d)
 	elif not _gesture_multi and _gesture_moved >= tap_slop_pixels:
-		_pan(event.relative)
+		if follow != null:
+			held.emit(event.position)
+		else:
+			_pan(event.relative)
 
 
 func _start_pinch() -> void:

@@ -10,7 +10,8 @@ const SLIDERS: Array[Dictionary] = [
 	{"property": "link_reach_scale", "label": "Single link reach ×", "min": 0.0, "max": 3.0, "step": 0.05, "unit": ""},
 	{"property": "station_reach_scale", "label": "Lone station reach ×", "min": 0.0, "max": 3.0, "step": 0.05, "unit": ""},
 	{"property": "town_radius", "label": "Town map radius", "min": 0.0, "max": 80.0, "step": 1.0, "unit": " m"},
-	{"property": "link_range", "label": "Link range", "min": 0.0, "max": 100.0, "step": 1.0, "unit": " m"},
+	{"property": "chain_length", "label": "Chain length", "min": 1.0, "max": 100.0, "step": 1.0, "unit": " m"},
+	{"property": "links_per_station", "label": "Links per station", "min": 1.0, "max": 4.0, "step": 1.0, "unit": ""},
 	{"property": "max_slope_without_height_tool", "label": "Max slope (no height tool)", "min": 0.0, "max": 1.0, "step": 0.01, "unit": ""},
 	{"property": "contour_spacing", "label": "Contour spacing", "min": 0.25, "max": 6.0, "step": 0.25, "unit": " m"},
 ]
@@ -74,6 +75,12 @@ func _build() -> void:
 	for spec: Dictionary in SLIDERS:
 		_add_slider(spec)
 
+	var tap_places := CheckButton.new()
+	tap_places.text = "Tap places stations (instead of walking)"
+	tap_places.button_pressed = SurveyMap.tap_places_stations
+	tap_places.toggled.connect(func(on: bool) -> void: SurveyMap.tap_places_stations = on)
+	_body.add_child(tap_places)
+
 	var height_tool := CheckButton.new()
 	height_tool.text = "Height tool unlocked (slopes + contours)"
 	height_tool.button_pressed = SurveyMap.height_tool
@@ -109,17 +116,8 @@ func _build() -> void:
 	_status.add_theme_font_size_override("font_size", 12)
 	_body.add_child(_status)
 
-	var help := Label.new()
-	help.text = "Tap the ground to set up a survey station  •  Tap a station to take it down  •  Drag to move  •  Pinch or scroll to zoom"
-	help.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	help.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	help.offset_left = 12.0
-	help.offset_bottom = -10.0
-	help.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	help.add_theme_color_override("font_color", Color(0.1, 0.1, 0.15))
-	help.add_theme_color_override("font_outline_color", Color(1, 1, 1))
-	help.add_theme_constant_override("outline_size", 6)
-	add_child(help)
+	# Start folded away so it doesn't cover the game; "Tune" opens it.
+	_on_toggle()
 
 
 func _add_slider(spec: Dictionary) -> void:
@@ -150,7 +148,10 @@ func _add_slider(spec: Dictionary) -> void:
 	_value_labels[property] = value_label
 	_show_value(property, slider.value, spec["unit"])
 	slider.value_changed.connect(func(value: float) -> void:
-		SurveyMap.settings.set(property, value)
+		if typeof(SurveyMap.settings.get(property)) == TYPE_INT:
+			SurveyMap.settings.set(property, roundi(value))
+		else:
+			SurveyMap.settings.set(property, value)
 		_show_value(property, value, spec["unit"])
 		SurveyMap.settings_changed()
 		_update_info())
@@ -177,6 +178,7 @@ func _on_save() -> void:
 func _update_info() -> void:
 	var s := SurveyMap.settings
 	_info.text = "Stations: %d   Links: %d   Triangles: %d\n" % [SurveyMap.station_count(), SurveyMap.links.size(), SurveyMap.triangles.size()]
-	_info.text += "Not linked to town: %d   Too steep to link: %d\n" % [SurveyMap.connected.count(false), SurveyMap.steep_pairs.size()]
+	_info.text += "Not linked to town: %d   Too steep: %d   Blocked: %d\n" % [
+			SurveyMap.connected.count(false), SurveyMap.too_steep.size(), SurveyMap.blocked.size()]
 	_info.text += "Single link sketches %.1f m to each side; lone station %.1f m" % [
 			s.sketch_reach * s.link_reach_scale, s.sketch_reach * s.station_reach_scale]

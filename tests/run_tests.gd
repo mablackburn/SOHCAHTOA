@@ -47,15 +47,30 @@ func _test_distances() -> void:
 
 func _test_links() -> void:
 	var positions := PackedVector3Array([Vector3(0, 0, 0), Vector3(10, 0, 0), Vector3(50, 0, 0)])
-	var links := Survey.find_links(positions, 15.0)
-	_check(links.size() == 1 and links[0] == Vector2i(0, 1), "only stations within range are linked")
-	_check(Survey.find_links(PackedVector3Array(), 15.0).is_empty(), "no stations, no links")
+	var result := Survey.evaluate_links(positions, 15.0, INF)
+	_check(result.links.size() == 1 and result.links[0] == Vector2i(0, 1), "only stations within the chain's length are linked")
+	_check(Survey.evaluate_links(PackedVector3Array(), 15.0, INF).links.is_empty(), "no stations, no links")
+
+	# Five stations in a row, 5 m apart: each links only to its nearest two.
+	var row := PackedVector3Array([Vector3(0, 0, 0), Vector3(5, 0, 0), Vector3(10, 0, 0), Vector3(15, 0, 0), Vector3(20, 0, 0)])
+	var row_links := Survey.evaluate_links(row, 50.0, INF).links
+	_check(not row_links.has(Vector2i(0, 4)) and not row_links.has(Vector2i(0, 3)), "stations don't link past their nearest two")
+	_check(row_links.has(Vector2i(0, 1)) and row_links.has(Vector2i(0, 2)), "each station links to its nearest two")
 
 	var hill := PackedVector3Array([Vector3(0, 0, 0), Vector3(10, 5, 0)])
-	_check(Survey.find_links(hill, 15.0, 0.1).is_empty(), "too steep to link without a height tool")
-	_check(Survey.find_links(hill, 15.0).size() == 1, "links across slopes once slope is unlimited")
-	var steep := Survey.find_steep_pairs(hill, 15.0, 0.1)
-	_check(steep.size() == 1 and steep[0] == Vector2i(0, 1), "steep pairs are reported")
+	var steep_result := Survey.evaluate_links(hill, 15.0, 0.1)
+	var steep_pairs := steep_result.too_steep
+	_check(steep_result.links.is_empty() and steep_pairs.size() == 1 and steep_pairs[0] == Vector2i(0, 1),
+			"too steep to link without a height tool, and reported as too steep")
+	_check(Survey.evaluate_links(hill, 15.0, INF).links.size() == 1, "links across slopes once slope is unlimited")
+
+	# A wall between station 0 and station 1 (anything crossing x = 3 is blocked).
+	var wall := func(a: Vector3, b: Vector3) -> bool: return not ((a.x < 3.0) != (b.x < 3.0))
+	var walled := PackedVector3Array([Vector3(0, 0, 0), Vector3(6, 0, 0), Vector3(0, 0, 8), Vector3(0, 0, 30)])
+	var walled_result := Survey.evaluate_links(walled, 20.0, INF, 2, wall)
+	_check(walled_result.blocked.has(Vector2i(0, 1)) and not walled_result.links.has(Vector2i(0, 1)),
+			"a blocked line of sight is not measured, and reported as blocked")
+	_check(not walled_result.links.has(Vector2i(0, 3)), "a blocked neighbour is not replaced by a farther station")
 
 
 func _test_triangles() -> void:

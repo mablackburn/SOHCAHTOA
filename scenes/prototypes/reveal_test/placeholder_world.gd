@@ -3,6 +3,8 @@ extends Node3D
 ## Stand-in island for prototyping, 400 m across: hills, a town square, a farm, a hamlet
 ## across a river, a watchtower, forests, hedgerows and stone walls that get in the way.
 ## Built from simple shapes in code so it can be thrown away once real levels exist.
+## Everything solid has collision on physics layer 1, which blocks walking and survey
+## lines of sight.
 
 const SIZE: float = 400.0
 const HALF: float = SIZE * 0.5
@@ -11,8 +13,12 @@ const TOWN_CENTER := Vector2(0.0, 0.0)
 const FARM_CENTER := Vector2(110.0, 115.0)
 const HAMLET_CENTER := Vector2(-140.0, 70.0)
 const TOWER_SPOT := Vector2(-60.0, -95.0)
-## Flat areas: (center x, center z, radius). Hills rise outside them.
-const FLAT_ZONES: Array[Vector3] = [Vector3(0, 0, 24), Vector3(110, 115, 24), Vector3(-140, 70, 18)]
+## Plains: (center x, center z, radius, ramp). Gently rolling inside the radius, rising
+## into hills over the ramp distance. The town's plain is wide so the measuring chain
+## (which can't cross steep ground) has room to work.
+const PLAINS: Array[Vector4] = [Vector4(0, 0, 60, 40), Vector4(110, 115, 24, 30), Vector4(-140, 70, 18, 30)]
+## Settlement cores: (center x, center z, radius). Perfectly flat inside, for buildings.
+const CORES: Array[Vector3] = [Vector3(0, 0, 26), Vector3(110, 115, 24), Vector3(-140, 70, 18)]
 const RIVER: Array[Vector2] = [Vector2(-200, -170), Vector2(-150, -80), Vector2(-95, -10), Vector2(-100, 60), Vector2(-80, 130), Vector2(-40, 200)]
 const RIVER_HALF_WIDTH: float = 6.0
 const RIVER_BED: float = -2.5
@@ -42,6 +48,7 @@ const WATER := Color(0.32, 0.58, 0.78)
 var _noise := FastNoiseLite.new()
 var _rng := RandomNumberGenerator.new()
 var _path_points := PackedVector2Array()  # every path, for keeping trees off them
+var _convex_shapes: Dictionary = {}  # Mesh -> Shape3D, shared between copies
 
 
 func _ready() -> void:
@@ -61,14 +68,21 @@ func _ready() -> void:
 	_build_villagers()
 
 
-## Ground height at a point: hills, flattened around settlements, carved by the river.
+## Ground height at a point: hills, gentle plains around settlements, flat settlement
+## cores, all carved by the river.
 func height_at(x: float, z: float) -> float:
-	var raw := (_noise.get_noise_2d(x, z) * 0.5 + 0.5) * 28.0
-	var flat := 1.0
-	for zone: Vector3 in FLAT_ZONES:
-		var d := Vector2(x - zone.x, z - zone.y).length()
-		flat = minf(flat, smoothstep(zone.z, zone.z + 30.0, d))
-	var h := raw * flat
+	var n := _noise.get_noise_2d(x, z) * 0.5 + 0.5
+	var hill_height := n * 28.0
+	var plain_height := n * 2.5
+	var hills := 1.0
+	for plain: Vector4 in PLAINS:
+		var d := Vector2(x - plain.x, z - plain.y).length()
+		hills = minf(hills, smoothstep(plain.z, plain.z + plain.w, d))
+	var rolling := 1.0
+	for core: Vector3 in CORES:
+		var d := Vector2(x - core.x, z - core.y).length()
+		rolling = minf(rolling, smoothstep(core.z, core.z + 12.0, d))
+	var h := lerpf(plain_height * rolling, hill_height, hills)
 	var river_distance := _distance_to_polyline(Vector2(x, z), RIVER)
 	var carve := 1.0 - smoothstep(RIVER_HALF_WIDTH, RIVER_HALF_WIDTH + 25.0, river_distance)
 	return lerpf(h, RIVER_BED, carve)
@@ -149,6 +163,11 @@ func _build_terrain() -> void:
 	terrain.mesh = _array_mesh(verts, normals, indices)
 	terrain.material_override = RevealMaterials.terrain(GRASS, ROCK)
 	add_child(terrain)
+	var body := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	shape.shape = terrain.mesh.create_trimesh_shape()
+	body.add_child(shape)
+	terrain.add_child(body)
 
 
 func _array_mesh(verts: PackedVector3Array, normals: PackedVector3Array, indices: PackedInt32Array) -> ArrayMesh:
@@ -235,6 +254,16 @@ func _build_paths() -> void:
 		var spot := here + side * s
 		var mi := _add_shape(rail, WOOD, Vector3(spot.x, WATER_LEVEL + 1.3, spot.y))
 		mi.rotation.y = atan2(along.x, along.y)
+	# Invisible deck so the player can walk across instead of wading through the riverbed.
+	var deck := StaticBody3D.new()
+	var deck_shape := CollisionShape3D.new()
+	var deck_box := BoxShape3D.new()
+	deck_box.size = Vector3(3.4, 0.4, 30.0)
+	deck_shape.shape = deck_box
+	deck.add_child(deck_shape)
+	deck.position = Vector3(here.x, WATER_LEVEL + 0.4, here.y)
+	deck.rotation.y = atan2(along.x, along.y)
+	add_child(deck)
 
 
 # --- Town --------------------------------------------------------------------
@@ -243,20 +272,20 @@ func _build_town() -> void:
 	var plaza := CylinderMesh.new()
 	plaza.top_radius = 11.0
 	plaza.bottom_radius = 11.0
-	plaza.height = 0.3
+	plaza.height = 0.1
 	plaza.radial_segments = 32
-	_add_shape(plaza, STONE, Vector3(0, 0.15, 0))
+	_add_shape(plaza, STONE, Vector3(0, 0.05, 0), 0.0, true, false)
 
 	var basin := CylinderMesh.new()
 	basin.top_radius = 1.8
 	basin.bottom_radius = 1.8
 	basin.height = 0.7
-	_add_shape(basin, STONE, Vector3(0, 0.65, 0))
+	_add_shape(basin, STONE, Vector3(0, 0.35, 0))
 	var water := CylinderMesh.new()
 	water.top_radius = 1.5
 	water.bottom_radius = 1.5
 	water.height = 0.1
-	_add_shape(water, WATER, Vector3(0, 1.0, 0), 0.0, false)
+	_add_shape(water, WATER, Vector3(0, 0.7, 0), 0.0, false, false)
 
 	# Town hall on the north side, where the great map is kept.
 	_add_building(Vector2(0, -17), 0.0, Vector3(10, 7, 7), PLASTER, ROOF)
@@ -298,7 +327,7 @@ func _build_farm() -> void:
 		var center := FARM_CENTER + Vector2(-22 + i * 15, 22)
 		var field := BoxMesh.new()
 		field.size = Vector3(12, 0.3, 16)
-		_add_shape(field, field_colors[i], ground_point(center.x, center.y) + Vector3(0, 0.15, 0), 0.0, false)
+		_add_shape(field, field_colors[i], ground_point(center.x, center.y) + Vector3(0, 0.15, 0), 0.0, false, false)
 		_add_wall(center + Vector2(-7, -9), center + Vector2(-1, -9), STONE, 0.6, 1.0)
 		_add_wall(center + Vector2(2, -9), center + Vector2(7, -9), STONE, 0.6, 1.0)
 		_add_wall(center + Vector2(-7, 9), center + Vector2(7, 9), STONE, 0.6, 1.0)
@@ -418,6 +447,32 @@ func _build_trees() -> void:
 	_add_multimesh("RoundTrees", round_top, LEAVES, rounds)
 	_add_multimesh("PineTrees", pine_top, PINE, pines)
 
+	# One body holding every tree's collision: trunks plus canopies.
+	var colliders := StaticBody3D.new()
+	colliders.name = "TreeColliders"
+	add_child(colliders)
+	var trunk_shape := CylinderShape3D.new()
+	trunk_shape.radius = 0.35
+	trunk_shape.height = 2.0
+	var round_shape := SphereShape3D.new()
+	round_shape.radius = 1.9
+	var pine_shape := CylinderShape3D.new()
+	pine_shape.radius = 1.1
+	pine_shape.height = 4.5
+	for t: Transform3D in trunks:
+		_add_collider(colliders, trunk_shape, t)
+	for t: Transform3D in rounds:
+		_add_collider(colliders, round_shape, t)
+	for t: Transform3D in pines:
+		_add_collider(colliders, pine_shape, t)
+
+
+func _add_collider(body: StaticBody3D, shape: Shape3D, at: Transform3D) -> void:
+	var node := CollisionShape3D.new()
+	node.shape = shape
+	node.transform = at
+	body.add_child(node)
+
 
 func _too_close_to_landmark(spot: Vector2) -> bool:
 	if spot.distance_to(TOWN_CENTER) < 30.0 or spot.distance_to(FARM_CENTER) < 40.0:
@@ -458,16 +513,25 @@ func _build_villagers() -> void:
 		person.mesh = body
 		person.material_override = mat
 		var on_plaza := spots[i].length() < 12.0
-		person.position = ground_point(spots[i].x, spots[i].y) + Vector3(0, 0.85 + (0.3 if on_plaza else 0.0), 0)
+		person.position = ground_point(spots[i].x, spots[i].y) + Vector3(0, 0.85 + (0.1 if on_plaza else 0.0), 0)
 		add_child(person)
 
 
 ## Adds one reveal-aware shape. Shapes must not be scaled (the outline relies on true size).
-func _add_shape(mesh: Mesh, color: Color, pos: Vector3, rot_y: float = 0.0, outlined: bool = true) -> MeshInstance3D:
+## Solid shapes get collision matching their shape.
+func _add_shape(mesh: Mesh, color: Color, pos: Vector3, rot_y: float = 0.0, outlined: bool = true, solid: bool = true) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh
 	mi.material_override = RevealMaterials.surface(color, outlined)
 	mi.position = pos
 	mi.rotation.y = rot_y
 	add_child(mi)
+	if solid:
+		if not _convex_shapes.has(mesh):
+			_convex_shapes[mesh] = mesh.create_convex_shape()
+		var body := StaticBody3D.new()
+		var shape := CollisionShape3D.new()
+		shape.shape = _convex_shapes[mesh]
+		body.add_child(shape)
+		mi.add_child(body)
 	return mi

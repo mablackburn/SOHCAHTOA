@@ -4,8 +4,9 @@ extends RefCounted
 ## No nodes and no scene access, so everything here can be tested on its own.
 ##
 ## How coverage works (see DESIGN.md, "Levels of finished"):
-## - Stations within range of each other are linked, unless the ground between them is too
-##   steep for the player's tools.
+## - Each station tries to link to its nearest two stations within the measuring tool's
+##   length. A link fails if something blocks the line of sight, or if the ground is too
+##   steep for the player's tools. A failed link is not replaced by a farther station.
 ## - Any three stations all linked to each other form a triangle. Inside a triangle the
 ##   land is fully mapped.
 ## - Outside triangles, coverage fades over a short distance from triangle edges, single
@@ -29,24 +30,66 @@ static func slope_between(a: Vector3, b: Vector3) -> float:
 	return absf(a.y - b.y) / run
 
 
-## Pairs of stations within link_range whose slope is at most max_slope.
-## Each link is Vector2i(lower index, higher index).
-static func find_links(positions: PackedVector3Array, link_range: float, max_slope: float = INF) -> Array[Vector2i]:
-	var result: Array[Vector2i] = []
+## Which pairs of stations measured successfully, and which tried and failed (and why).
+## Each pair is Vector2i(lower index, higher index).
+class LinkResult:
+	var links: Array[Vector2i] = []
+	var too_steep: Array[Vector2i] = []
+	var blocked: Array[Vector2i] = []
+
+
+## How one attempted measurement went.
+enum Measure { OK, TOO_STEEP, BLOCKED }
+
+
+## Indices of up to `count` stations nearest to `point` (across the ground) within
+## max_distance, nearest first. `skip` is excluded (use -1 to exclude nothing).
+static func nearest_stations(positions: PackedVector3Array, point: Vector3, max_distance: float, count: int, skip: int = -1) -> PackedInt32Array:
+	var candidates: Array[Vector2] = []  # (distance, index)
 	for i: int in positions.size():
-		for j: int in range(i + 1, positions.size()):
-			if ground_distance(positions[i], positions[j]) <= link_range and slope_between(positions[i], positions[j]) <= max_slope:
-				result.append(Vector2i(i, j))
+		if i == skip:
+			continue
+		var d := ground_distance(point, positions[i])
+		if d <= max_distance:
+			candidates.append(Vector2(d, i))
+	candidates.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.x < b.x)
+	var result := PackedInt32Array()
+	for k: int in mini(count, candidates.size()):
+		result.append(int(candidates[k].y))
 	return result
 
 
-## Pairs within link_range that can't be linked because the slope is too steep.
-static func find_steep_pairs(positions: PackedVector3Array, link_range: float, max_slope: float) -> Array[Vector2i]:
-	var result: Array[Vector2i] = []
+## Whether a measurement between a and b works with the current tools.
+## can_see(a, b) -> bool checks line of sight; an empty Callable means always clear.
+static func measure(a: Vector3, b: Vector3, max_slope: float, can_see: Callable = Callable()) -> Measure:
+	if slope_between(a, b) > max_slope:
+		return Measure.TOO_STEEP
+	if can_see.is_valid() and not can_see.call(a, b):
+		return Measure.BLOCKED
+	return Measure.OK
+
+
+## Each station tries its `neighbours` nearest stations within max_length.
+static func evaluate_links(positions: PackedVector3Array, max_length: float, max_slope: float,
+		neighbours: int = 2, can_see: Callable = Callable()) -> LinkResult:
+	var tried := {}
+	var result := LinkResult.new()
 	for i: int in positions.size():
-		for j: int in range(i + 1, positions.size()):
-			if ground_distance(positions[i], positions[j]) <= link_range and slope_between(positions[i], positions[j]) > max_slope:
-				result.append(Vector2i(i, j))
+		for j: int in nearest_stations(positions, positions[i], max_length, neighbours, i):
+			var pair := Vector2i(mini(i, j), maxi(i, j))
+			if tried.has(pair):
+				continue
+			tried[pair] = true
+			match measure(positions[pair.x], positions[pair.y], max_slope, can_see):
+				Measure.OK:
+					result.links.append(pair)
+				Measure.TOO_STEEP:
+					result.too_steep.append(pair)
+				Measure.BLOCKED:
+					result.blocked.append(pair)
+	result.links.sort()
+	result.too_steep.sort()
+	result.blocked.sort()
 	return result
 
 

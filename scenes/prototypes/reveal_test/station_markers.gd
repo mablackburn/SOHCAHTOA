@@ -1,8 +1,8 @@
 extends Node3D
 ## Draws the survey stations as wooden posts with flags, and the links between them as
-## ink lines labelled with their length. Pairs that are in range but too steep for the
-## player's tools get a red line labelled "too steep". These are the player's own tools,
-## so they are always visible.
+## ink lines labelled with their length. Nearest-neighbour pairs that couldn't be measured
+## get a red line ("too steep") or an orange one ("blocked": something is in the way).
+## These are the player's own tools, so they are always visible.
 ## Flag colors: gold = town square (permanent), red = linked back to the town,
 ## pale blue = not connected to the town yet (can only sketch).
 
@@ -16,6 +16,7 @@ var _unconnected_flag := StandardMaterial3D.new()
 var _permanent_flag := StandardMaterial3D.new()
 var _line_material := StandardMaterial3D.new()
 var _steep_material := StandardMaterial3D.new()
+var _blocked_material := StandardMaterial3D.new()
 var _line_mesh := ImmediateMesh.new()
 var _lines := MeshInstance3D.new()
 var _markers := Node3D.new()
@@ -36,6 +37,9 @@ func _ready() -> void:
 	_steep_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_steep_material.albedo_color = Color(0.85, 0.25, 0.2)
 	_steep_material.no_depth_test = true
+	_blocked_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_blocked_material.albedo_color = Color(0.95, 0.55, 0.1)
+	_blocked_material.no_depth_test = true
 
 	_lines.mesh = _line_mesh
 	add_child(_lines)
@@ -66,11 +70,12 @@ func _rebuild() -> void:
 		_markers.add_child(flag)
 
 	_line_mesh.clear_surfaces()
-	_draw_lines(SurveyMap.links, _line_material, false)
-	_draw_lines(SurveyMap.steep_pairs, _steep_material, true)
+	_draw_lines(SurveyMap.links, _line_material, SurveyMath.Measure.OK)
+	_draw_lines(SurveyMap.too_steep, _steep_material, SurveyMath.Measure.TOO_STEEP)
+	_draw_lines(SurveyMap.blocked, _blocked_material, SurveyMath.Measure.BLOCKED)
 
 
-func _draw_lines(pairs: Array[Vector2i], material: StandardMaterial3D, steep: bool) -> void:
+func _draw_lines(pairs: Array[Vector2i], material: StandardMaterial3D, kind: SurveyMath.Measure) -> void:
 	if pairs.is_empty():
 		return
 	_line_mesh.surface_begin(Mesh.PRIMITIVE_LINES, material)
@@ -80,8 +85,10 @@ func _draw_lines(pairs: Array[Vector2i], material: StandardMaterial3D, steep: bo
 		_line_mesh.surface_add_vertex(a)
 		_line_mesh.surface_add_vertex(b)
 		var text := "%d m" % roundi(SurveyMath.ground_distance(a, b))
-		if steep:
+		if kind == SurveyMath.Measure.TOO_STEEP:
 			text = "too steep (%d%%)" % roundi(SurveyMath.slope_between(a, b) * 100.0)
+		elif kind == SurveyMath.Measure.BLOCKED:
+			text = "blocked"
 		_markers.add_child(_label(a.lerp(b, 0.5), text, material.albedo_color))
 	_line_mesh.surface_end()
 

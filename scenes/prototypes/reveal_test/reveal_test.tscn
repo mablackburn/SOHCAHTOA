@@ -5,6 +5,9 @@
 [ext_resource type="Script" path="res://scenes/prototypes/reveal_test/station_markers.gd" id="3_markers"]
 [ext_resource type="Script" path="res://scenes/camera/camera_rig.gd" id="4_rig"]
 [ext_resource type="Script" path="res://scenes/ui/reveal_tuning_panel.gd" id="5_panel"]
+[ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="6_player"]
+[ext_resource type="Script" path="res://scenes/tools/measuring_chain.gd" id="7_chain"]
+[ext_resource type="Script" path="res://scenes/ui/tool_bar.gd" id="8_toolbar"]
 
 [sub_resource type="Environment" id="Environment_sky"]
 background_mode = 1
@@ -27,12 +30,20 @@ script = ExtResource("2_world")
 [node name="StationMarkers" type="Node3D" parent="."]
 script = ExtResource("3_markers")
 
+[node name="Player" parent="." instance=ExtResource("6_player")]
+
+[node name="MeasuringChain" type="Node3D" parent="."]
+script = ExtResource("7_chain")
+
 [node name="CameraRig" type="Node3D" parent="."]
 script = ExtResource("4_rig")
 
 [node name="Camera3D" type="Camera3D" parent="CameraRig"]
 fov = 50.0
 far = 1500.0
+
+[node name="ToolBar" type="CanvasLayer" parent="."]
+script = ExtResource("8_toolbar")
 
 [node name="RevealTuningPanel" type="CanvasLayer" parent="."]
 script = ExtResource("5_panel")

@@ -50,12 +50,17 @@ The full game design lives in [DESIGN.md](DESIGN.md). Read it before designing o
 ## Checking work
 
 - Math tests: `& "<console exe>" --headless --path . --script res://tests/run_tests.gd` (exit code 0 = all pass).
-- See the game without the developer: run the windowed console exe with user args after `--`, e.g. `& "<console exe>" --path . -- --demo-stations --screenshot=<scratchpad>\shot.png`, then read the PNG. `--heatmap` starts with the confidence heat map on. These args are handled in `scenes/prototypes/reveal_test/reveal_test.gd` (debug builds only).
+- See the game without the developer: run the windowed console exe with user args after `--`, e.g. `& "<console exe>" --path . -- --demo-stations --screenshot=<scratchpad>\shot.png`, then read the PNG. Also `--heatmap`, `--height-tool`, `--chain`, `--player-at=x,z`, `--distance=m`. These args are handled in `scenes/prototypes/reveal_test/reveal_test.gd` (debug builds only).
 
 ## Mapping reveal (how it's built)
 
 - `scripts/mapping/survey_math.gd` — pure math: links (with slope limit), triangles, connectivity to town, distances, bands. Tested.
 - `scripts/mapping/survey_map.gd` — autoload `SurveyMap`: stations, links, triangles, tool unlocks, settings; pushes the network to shaders.
+- Links: each station tries its nearest `links_per_station` (2) stations within `chain_length` (20 m); a link fails if too steep (no height tool) or line of sight is blocked (physics ray on layer 1, 1.5 m above ground at both ends). Failed links aren't replaced by farther stations.
+- The town's surviving map = a core station (fully mapped circle) + 6 permanent landmark stations on a 22 m ring that player stakes tie into.
+- Physics layers: 1 = world (terrain, buildings, trees, walls — blocks walking and sight), 2 = player.
+- Player: `scenes/player/player.tscn` (floating capsule, tap-to-walk / hold-to-steer, no pathfinding yet). Camera follows it.
+- Tools: `scenes/tools/measuring_chain.gd` (preview ring/lines, drive/pull stakes), UI in `scenes/ui/tool_bar.gd`.
 - Coverage model: inside a triangle (or the town circle) = fully mapped; bands spread a few metres past triangle edges, links and lone stations. Parts not linked to the town only sketch.
 - Per-pixel cost grows with stations + links + triangles; if it gets slow on low-end devices, switch to a pre-rendered coverage texture.
 - `scripts/mapping/reveal_*.gdshader(inc)` — the four-band look; band reach values are Project Settings shader globals.
