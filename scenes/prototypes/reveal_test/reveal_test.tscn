@@ -1,0 +1,38 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/prototypes/reveal_test/reveal_test.gd" id="1_main"]
+[ext_resource type="Script" path="res://scenes/prototypes/reveal_test/placeholder_world.gd" id="2_world"]
+[ext_resource type="Script" path="res://scenes/prototypes/reveal_test/station_markers.gd" id="3_markers"]
+[ext_resource type="Script" path="res://scenes/camera/camera_rig.gd" id="4_rig"]
+[ext_resource type="Script" path="res://scenes/ui/reveal_tuning_panel.gd" id="5_panel"]
+
+[sub_resource type="Environment" id="Environment_sky"]
+background_mode = 1
+background_color = Color(0.84, 0.89, 0.95, 1)
+ambient_light_source = 2
+ambient_light_color = Color(1, 1, 1, 1)
+ambient_light_energy = 0.6
+
+[node name="RevealTest" type="Node3D"]
+script = ExtResource("1_main")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_sky")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+
+[node name="World" type="Node3D" parent="."]
+script = ExtResource("2_world")
+
+[node name="StationMarkers" type="Node3D" parent="."]
+script = ExtResource("3_markers")
+
+[node name="CameraRig" type="Node3D" parent="."]
+script = ExtResource("4_rig")
+
+[node name="Camera3D" type="Camera3D" parent="CameraRig"]
+fov = 50.0
+far = 600.0
+
+[node name="RevealTuningPanel" type="CanvasLayer" parent="."]
+script = ExtResource("5_panel")

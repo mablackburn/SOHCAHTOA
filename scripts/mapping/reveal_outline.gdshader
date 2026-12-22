@@ -1,0 +1,33 @@
+// Ink outline drawn around objects wherever they are at least sketched.
+// Works by drawing the back faces of a slightly enlarged copy of the mesh in ink.
+// Assumes simple convex shapes centred on their own origin (Godot's built-in shapes).
+shader_type spatial;
+render_mode unshaded, cull_front, depth_draw_opaque;
+
+#include "res://scripts/mapping/reveal_common.gdshaderinc"
+
+uniform float outline_width = 0.05;
+
+varying vec3 world_pos;
+
+void vertex() {
+	float len = length(VERTEX);
+	if (len > 0.0001) {
+		VERTEX += VERTEX / len * outline_width;
+	}
+	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+
+void fragment() {
+	if (reveal_debug_view == 1) {
+		discard;
+	}
+	float eff = reveal_effective_distance(world_pos);
+	float w = reveal_band_weight(eff, reveal_sketch_reach);
+	// Dithered fade at the edge of the sketched band, so outlines don't need transparency.
+	float noise = fract(sin(dot(floor(FRAGCOORD.xy), vec2(12.9898, 78.233))) * 43758.5453);
+	if (w <= noise) {
+		discard;
+	}
+	ALBEDO = reveal_ink_color.rgb;
+}

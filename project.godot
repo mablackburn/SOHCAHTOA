@@ -12,8 +12,13 @@ config_version=5
 
 config/name="SOHCAHTOA"
 config/description="A 3D adventure where trigonometry, geometry and map making are the puzzles."
+run/main_scene="res://scenes/prototypes/reveal_test/reveal_test.tscn"
 config/features=PackedStringArray("4.8", "GL Compatibility")
 config/icon="res://icon.svg"
+
+[autoload]
+
+SurveyMap="*res://scripts/mapping/survey_map.gd"
 
 [display]
 
@@ -43,3 +48,42 @@ renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 textures/vram_compression/import_etc2_astc=true
 lights_and_shadows/multi_bounce_occlusion/enabled=true
+
+[shader_globals]
+
+reveal_full_reach={
+"type": "float",
+"value": 6.0
+}
+reveal_faded_reach={
+"type": "float",
+"value": 12.0
+}
+reveal_sketch_reach={
+"type": "float",
+"value": 20.0
+}
+reveal_softness={
+"type": "float",
+"value": 2.0
+}
+reveal_contour_spacing={
+"type": "float",
+"value": 1.5
+}
+reveal_sun_dir={
+"type": "vec3",
+"value": Vector3(0.4, 0.85, 0.3)
+}
+reveal_paper_color={
+"type": "color",
+"value": Color(0.97, 0.96, 0.93, 1)
+}
+reveal_ink_color={
+"type": "color",
+"value": Color(0.13, 0.13, 0.18, 1)
+}
+reveal_debug_view={
+"type": "int",
+"value": 0
+}

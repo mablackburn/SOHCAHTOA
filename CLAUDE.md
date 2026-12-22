@@ -47,6 +47,19 @@ The full game design lives in [DESIGN.md](DESIGN.md). Read it before designing o
 - Keep math helpers (angles, triangulation, map projection) in pure, testable functions separate from nodes.
 - Angles: store radians internally, show degrees to the player unless a puzzle teaches radians.
 
+## Checking work
+
+- Math tests: `& "<console exe>" --headless --path . --script res://tests/run_tests.gd` (exit code 0 = all pass).
+- See the game without the developer: run the windowed console exe with user args after `--`, e.g. `& "<console exe>" --path . -- --demo-stations --screenshot=<scratchpad>\shot.png`, then read the PNG. `--heatmap` starts with the confidence heat map on. These args are handled in `scenes/prototypes/reveal_test/reveal_test.gd` (debug builds only).
+
+## Mapping reveal (how it's built)
+
+- `scripts/mapping/survey_math.gd` — pure math: links, station strength, effective distance, bands. Tested.
+- `scripts/mapping/survey_map.gd` — autoload `SurveyMap`: stations, links, settings; pushes stations to shaders.
+- `scripts/mapping/reveal_*.gdshader(inc)` — the four-band look; band reach values are Project Settings shader globals.
+- `scripts/mapping/reveal_materials.gd` — use `RevealMaterials.surface/terrain/path()` for anything that should start as blank paper. People and the player's tools use normal materials (always visible).
+- `scripts/mapping/reveal_settings.gd` — tunables; saved defaults live in `res://config/reveal_defaults.tres`.
+
 ## Project layout
 
 - `scenes/` — `.tscn` scenes, grouped in subfolders by feature (player, world, puzzles, ui).

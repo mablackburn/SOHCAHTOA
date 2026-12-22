@@ -1,0 +1,60 @@
+extends Node3D
+## Draws the survey stations as wooden posts with flags, and the links between them as
+## ink lines. These are the player's own tools, so they are always visible.
+
+const POST_HEIGHT: float = 1.8
+
+var _post_mesh := CylinderMesh.new()
+var _flag_mesh := BoxMesh.new()
+var _post_material := StandardMaterial3D.new()
+var _flag_material := StandardMaterial3D.new()
+var _permanent_flag_material := StandardMaterial3D.new()
+var _line_material := StandardMaterial3D.new()
+var _line_mesh := ImmediateMesh.new()
+var _lines := MeshInstance3D.new()
+var _markers := Node3D.new()
+
+
+func _ready() -> void:
+	_post_mesh.top_radius = 0.07
+	_post_mesh.bottom_radius = 0.09
+	_post_mesh.height = POST_HEIGHT
+	_flag_mesh.size = Vector3(0.6, 0.4, 0.04)
+	_post_material.albedo_color = Color(0.45, 0.3, 0.15)
+	_flag_material.albedo_color = Color(0.85, 0.15, 0.12)
+	_permanent_flag_material.albedo_color = Color(0.95, 0.75, 0.15)
+	_line_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_line_material.albedo_color = Color(0.12, 0.16, 0.35)
+	_line_material.no_depth_test = true
+
+	_lines.mesh = _line_mesh
+	add_child(_lines)
+	add_child(_markers)
+	SurveyMap.changed.connect(_rebuild)
+	_rebuild()
+
+
+func _rebuild() -> void:
+	for child: Node in _markers.get_children():
+		child.queue_free()
+	for i: int in SurveyMap.positions.size():
+		var base: Vector3 = SurveyMap.positions[i]
+		var post := MeshInstance3D.new()
+		post.mesh = _post_mesh
+		post.material_override = _post_material
+		post.position = base + Vector3(0, POST_HEIGHT * 0.5, 0)
+		_markers.add_child(post)
+		var flag := MeshInstance3D.new()
+		flag.mesh = _flag_mesh
+		flag.material_override = _permanent_flag_material if SurveyMap.permanent[i] else _flag_material
+		flag.position = base + Vector3(0.3, POST_HEIGHT - 0.2, 0)
+		_markers.add_child(flag)
+
+	_line_mesh.clear_surfaces()
+	if SurveyMap.links.is_empty():
+		return
+	_line_mesh.surface_begin(Mesh.PRIMITIVE_LINES, _line_material)
+	for link: Vector2i in SurveyMap.links:
+		_line_mesh.surface_add_vertex(SurveyMap.positions[link.x] + Vector3(0, POST_HEIGHT, 0))
+		_line_mesh.surface_add_vertex(SurveyMap.positions[link.y] + Vector3(0, POST_HEIGHT, 0))
+	_line_mesh.surface_end()
