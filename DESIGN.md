@@ -16,10 +16,32 @@ In this world, places are only visible when they are recorded on the island's sp
 - This is the reward loop. The player watches the world ink itself in as a direct result of their measurements.
 - Islanders react immediately: once a road to the farm is mapped, people start walking it again; the market reopens; boats leave the harbor.
 
-**Open question — what exactly does an unmapped area look like?** The player needs something to measure. Suggested starting point:
-- Unmapped land is like blank paper or an unpainted white model: shapes of hills, trees and buildings are faintly readable through soft shading, but there is no color, no texture and **no visible paths or roads**.
-- Landmarks the player has measured but not finished mapping might appear as pencil sketch outlines, partly inked.
-- Inaccurate measurements could produce a smudged or wobbly area that only partly reveals, inviting the player to re-measure.
+### Unmapped land: paper white, but all there
+
+- Unmapped land is **paper white**. Everything physically exists, and the shapes of hills, trees and buildings are only faintly readable through soft shading. There is no color, no texture and **no visible paths or roads**. (Visual touchstone: games built around a blank white world the player reveals.)
+- **The player can go anywhere.** Nothing blocks them from walking out into the blank world; if they know where to go, or explore boldly, they can reach almost any place.
+- **The islanders won't.** They are frightened of the blank world and will only travel where they can see the way. A person is **rescued** when a visible, mapped route connects them to where they need to go (food, family, work).
+- So the player's job is not to unlock places for themself but to make places visible for others.
+
+### Levels of "finished": mapping confidence
+
+How finished an area looks depends on **how well it is mapped**, not just whether it is mapped.
+
+- Each place has a **mapping confidence**, based on the player's survey network. A spot measured from one or two points is weakly mapped; a spot tied into many triangulated links with other mapped areas is strongly mapped. (This mirrors real surveying: a well-connected triangulation network is more trustworthy.)
+- Confidence is strongest at and near well-measured points and **fades outward** with distance.
+- The world renders in four bands as confidence falls:
+
+| Band | Look |
+|---|---|
+| Full | Full color and texture; paths and roads visible |
+| Faded | Desaturated toward black and white; paths still visible |
+| Sketched | Ink outlines on white, like an unfinished drawing; paths faint |
+| Blank | Paper white |
+
+- Bands blend smoothly into each other rather than having hard edges.
+- So a well-mapped area is a pool of full color that fades to grey, then to outlines, then to blank paper at its edges. Adding more measurements and links grows and strengthens the color.
+- **Open question:** Do islanders need a route at the Full band, or is Faded (paths visible) enough to rescue them? Suggested: paths become visible from Faded upward, and that is what counts.
+- **Open question:** Should a careless measurement ever *reduce* confidence (a smudge), or only add less?
 
 This "paper and ink" visual style also suits low-end hardware: flat colors, simple shading, few textures.
 
@@ -59,7 +81,7 @@ A villain breaks into the town hall and begins erasing the great map. He is stop
 
 ### The quest
 
-The islanders are trapped where they are: without the map they cannot see the roads to get food or travel. The player takes up the great-grandfather's tools and sets out to remap the island and restore everyone's lives.
+The islanders are trapped where they are: without the map they cannot see the roads to get food or travel, and they are too frightened to walk out into the blank white world. The player takes up the great-grandfather's tools and sets out to remap the island and restore everyone's lives.
 
 **Open question:** How does the story end — is the whole island remapped, the villain confronted, the great map restored, or something more?
 
@@ -189,6 +211,17 @@ Uses mathematical angles (counterclockwise from east) for the unit circle; **Ope
 - Original characters and art throughout.
 - Audio: _to be written_ (clockwork ticks, quill scratches, period-inspired music).
 
+## Developer tools (testing builds only)
+
+Tools for tuning the game while it is being made. They appear only in debug/testing builds, never in released ones.
+
+- **Reveal tuning panel:** on-screen sliders to change, live while playing:
+  - The falloff distances where Full fades to Faded, Faded to Sketched, and Sketched to Blank.
+  - How much each survey link adds to confidence.
+  - The blend softness between bands.
+- **Confidence view:** a toggle that shows mapping confidence as a heat map, to see why an area looks the way it does.
+- A way to save tuned values so the best settings become the game's defaults.
+
 ## Classroom requirements
 
 - No accounts or personal data; nothing leaves the device.
@@ -206,6 +239,7 @@ Prove the most important question first: **is it fun to bring the world back by 
 - A map paper screen showing the town square.
 - One or two tools — the compass and the measuring rope.
 - A few landmarks to measure and place on the map.
-- When the area is mapped accurately enough: it inks back into view, the path to the farm appears, and an islander walks it.
+- As the player measures, color spreads outward from their survey points through the Faded, Sketched and Blank bands; once the path to the farm is visible end to end, an islander walks it.
+- The reveal tuning panel, so falloff can be adjusted while testing.
 
 Later slices add the surveying telescope (tangent), then triangulation, then vehicles.
