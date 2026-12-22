@@ -56,5 +56,6 @@ The full game design lives in [DESIGN.md](DESIGN.md). Read it before designing o
 
 ## Git
 
+- Git is not on PATH. Use the copy bundled with GitHub Desktop: `$env:LOCALAPPDATA\GitHubDesktop\app-<version>\resources\app\git\cmd\git.exe` (currently app-4.0.1). The developer also uses GitHub Desktop directly.
 - Commit after each working step with a short message saying what now works.
 - Never commit `.godot/` (Godot's cache); `.gitignore` handles it.
