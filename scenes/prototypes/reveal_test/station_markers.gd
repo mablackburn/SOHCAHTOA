@@ -1,7 +1,8 @@
 extends Node3D
 ## Draws the survey stations as wooden posts with flags, and the links between them as
-## ink lines labelled with their length. These are the player's own tools, so they are
-## always visible.
+## ink lines labelled with their length. Pairs that are in range but too steep for the
+## player's tools get a red line labelled "too steep". These are the player's own tools,
+## so they are always visible.
 ## Flag colors: gold = town square (permanent), red = linked back to the town,
 ## pale blue = not connected to the town yet (can only sketch).
 
@@ -14,6 +15,7 @@ var _connected_flag := StandardMaterial3D.new()
 var _unconnected_flag := StandardMaterial3D.new()
 var _permanent_flag := StandardMaterial3D.new()
 var _line_material := StandardMaterial3D.new()
+var _steep_material := StandardMaterial3D.new()
 var _line_mesh := ImmediateMesh.new()
 var _lines := MeshInstance3D.new()
 var _markers := Node3D.new()
@@ -31,6 +33,9 @@ func _ready() -> void:
 	_line_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_line_material.albedo_color = Color(0.12, 0.16, 0.35)
 	_line_material.no_depth_test = true
+	_steep_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_steep_material.albedo_color = Color(0.85, 0.25, 0.2)
+	_steep_material.no_depth_test = true
 
 	_lines.mesh = _line_mesh
 	add_child(_lines)
@@ -61,28 +66,36 @@ func _rebuild() -> void:
 		_markers.add_child(flag)
 
 	_line_mesh.clear_surfaces()
-	if SurveyMap.links.is_empty():
+	_draw_lines(SurveyMap.links, _line_material, false)
+	_draw_lines(SurveyMap.steep_pairs, _steep_material, true)
+
+
+func _draw_lines(pairs: Array[Vector2i], material: StandardMaterial3D, steep: bool) -> void:
+	if pairs.is_empty():
 		return
-	_line_mesh.surface_begin(Mesh.PRIMITIVE_LINES, _line_material)
-	for link: Vector2i in SurveyMap.links:
-		var a: Vector3 = SurveyMap.positions[link.x] + Vector3(0, POST_HEIGHT, 0)
-		var b: Vector3 = SurveyMap.positions[link.y] + Vector3(0, POST_HEIGHT, 0)
+	_line_mesh.surface_begin(Mesh.PRIMITIVE_LINES, material)
+	for pair: Vector2i in pairs:
+		var a: Vector3 = SurveyMap.positions[pair.x] + Vector3(0, POST_HEIGHT, 0)
+		var b: Vector3 = SurveyMap.positions[pair.y] + Vector3(0, POST_HEIGHT, 0)
 		_line_mesh.surface_add_vertex(a)
 		_line_mesh.surface_add_vertex(b)
-		_markers.add_child(_distance_label(a.lerp(b, 0.5), SurveyMath.ground_distance(a, b)))
+		var text := "%d m" % roundi(SurveyMath.ground_distance(a, b))
+		if steep:
+			text = "too steep (%d%%)" % roundi(SurveyMath.slope_between(a, b) * 100.0)
+		_markers.add_child(_label(a.lerp(b, 0.5), text, material.albedo_color))
 	_line_mesh.surface_end()
 
 
-func _distance_label(at: Vector3, metres: float) -> Label3D:
+func _label(at: Vector3, text: String, color: Color) -> Label3D:
 	var label := Label3D.new()
-	label.text = "%d m" % roundi(metres)
+	label.text = text
 	label.position = at
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.fixed_size = true
 	label.pixel_size = 0.0006
 	label.font_size = 32
 	label.outline_size = 10
-	label.modulate = Color(0.12, 0.16, 0.35)
+	label.modulate = color
 	label.outline_modulate = Color(1, 1, 1)
 	label.no_depth_test = true
 	return label

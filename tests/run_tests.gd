@@ -10,10 +10,10 @@ var _checks: int = 0
 
 
 func _init() -> void:
-	_test_ground_distance()
+	_test_distances()
 	_test_links()
-	_test_strength()
-	_test_effective_distance()
+	_test_triangles()
+	_test_connectivity()
 	_test_bands()
 	print("%d checks, %d failed" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
@@ -28,49 +28,59 @@ func _check(condition: bool, description: String) -> void:
 		printerr("  FAIL ", description)
 
 
-func _test_ground_distance() -> void:
+func _test_distances() -> void:
 	_check(is_equal_approx(Survey.ground_distance(Vector3(0, 0, 0), Vector3(3, 50, 4)), 5.0),
 			"ground distance ignores height (3-4-5 triangle)")
+	_check(is_equal_approx(Survey.slope_between(Vector3(0, 0, 0), Vector3(10, 2, 0)), 0.2),
+			"slope is rise over run (2 up in 10 across = 0.2)")
+	_check(is_equal_approx(Survey.distance_to_segment(Vector2(5, 3), Vector2(0, 0), Vector2(10, 0)), 3.0),
+			"distance to the middle of a segment")
+	_check(is_equal_approx(Survey.distance_to_segment(Vector2(13, 4), Vector2(0, 0), Vector2(10, 0)), 5.0),
+			"distance past the end of a segment is to the end point")
+	var a := Vector2(0, 0)
+	var b := Vector2(10, 0)
+	var c := Vector2(0, 10)
+	_check(Survey.signed_distance_to_triangle(Vector2(2, 2), a, b, c) < 0.0, "inside a triangle is negative")
+	_check(is_equal_approx(Survey.signed_distance_to_triangle(Vector2(5, -4), a, b, c), 4.0),
+			"outside a triangle is the distance to its nearest edge")
 
 
 func _test_links() -> void:
 	var positions := PackedVector3Array([Vector3(0, 0, 0), Vector3(10, 0, 0), Vector3(50, 0, 0)])
 	var links := Survey.find_links(positions, 15.0)
 	_check(links.size() == 1 and links[0] == Vector2i(0, 1), "only stations within range are linked")
-	var counts := Survey.link_counts(positions.size(), links)
-	_check(counts[0] == 1 and counts[1] == 1 and counts[2] == 0, "link counts per station")
 	_check(Survey.find_links(PackedVector3Array(), 15.0).is_empty(), "no stations, no links")
 
+	var hill := PackedVector3Array([Vector3(0, 0, 0), Vector3(10, 5, 0)])
+	_check(Survey.find_links(hill, 15.0, 0.1).is_empty(), "too steep to link without a height tool")
+	_check(Survey.find_links(hill, 15.0).size() == 1, "links across slopes once slope is unlimited")
+	var steep := Survey.find_steep_pairs(hill, 15.0, 0.1)
+	_check(steep.size() == 1 and steep[0] == Vector2i(0, 1), "steep pairs are reported")
+
+
+func _test_triangles() -> void:
+	# Square 0-1-2-3 with one diagonal 0-2: two triangles.
+	var links: Array[Vector2i] = [Vector2i(0, 1), Vector2i(1, 2), Vector2i(2, 3), Vector2i(0, 3), Vector2i(0, 2)]
+	var tris := Survey.find_triangles(4, links)
+	_check(tris.size() == 2 and tris.has(Vector3i(0, 1, 2)) and tris.has(Vector3i(0, 2, 3)),
+			"three mutually linked stations make a triangle")
+	var chain: Array[Vector2i] = [Vector2i(0, 1), Vector2i(1, 2)]
+	_check(Survey.find_triangles(3, chain).is_empty(), "a chain without a closing link has no triangle")
+
+
+func _test_connectivity() -> void:
 	# Chain 0-1-2 with 0 as the town root; 3-4 linked to each other but not to the town.
 	var chain: Array[Vector2i] = [Vector2i(0, 1), Vector2i(1, 2), Vector2i(3, 4)]
 	var roots: Array[bool] = [true, false, false, false, false]
-	var connected := Survey.connected_to_roots(5, chain, roots)
 	var expected: Array[bool] = [true, true, true, false, false]
-	_check(connected == expected,
+	_check(Survey.connected_to_roots(5, chain, roots) == expected,
 			"stations linked back to the town are connected; a separate cluster is not")
 	var no_roots: Array[bool] = [false, false, false, false, false]
 	_check(not Survey.connected_to_roots(5, chain, no_roots).has(true), "with no town station, nothing is connected")
 
 
-func _test_strength() -> void:
-	_check(is_equal_approx(Survey.station_strength(0, 0.6, 0.25, 2.0), 0.6), "unlinked station has base strength")
-	_check(is_equal_approx(Survey.station_strength(2, 0.6, 0.25, 2.0), 1.1), "each link adds strength")
-	_check(is_equal_approx(Survey.station_strength(20, 0.6, 0.25, 2.0), 2.0), "strength is capped")
-
-
-func _test_effective_distance() -> void:
-	var positions := PackedVector3Array([Vector3(0, 0, 0), Vector3(20, 0, 0)])
-	var strengths := PackedFloat32Array([1.0, 2.0])
-	_check(is_equal_approx(Survey.effective_distance(Vector3(4, 0, 0), positions, strengths), 4.0),
-			"near a strength-1 station, effective distance = real distance")
-	_check(is_equal_approx(Survey.effective_distance(Vector3(14, 0, 0), positions, strengths), 3.0),
-			"a stronger station 'feels' closer (6 m / strength 2 = 3)")
-	_check(Survey.effective_distance(Vector3.ZERO, PackedVector3Array(), PackedFloat32Array()) == INF,
-			"no stations means infinitely far")
-
-
 func _test_bands() -> void:
-	_check(Survey.band_at(3.0, 6.0, 12.0, 20.0) == Survey.Band.FULL, "inside full reach is FULL")
-	_check(Survey.band_at(10.0, 6.0, 12.0, 20.0) == Survey.Band.FADED, "inside faded reach is FADED")
-	_check(Survey.band_at(15.0, 6.0, 12.0, 20.0) == Survey.Band.SKETCHED, "inside sketch reach is SKETCHED")
-	_check(Survey.band_at(25.0, 6.0, 12.0, 20.0) == Survey.Band.BLANK, "beyond everything is BLANK")
+	_check(Survey.band_at(0.0, 1.0, 3.0, 6.0) == Survey.Band.FULL, "inside a triangle (distance 0) is FULL")
+	_check(Survey.band_at(2.0, 1.0, 3.0, 6.0) == Survey.Band.FADED, "inside faded reach is FADED")
+	_check(Survey.band_at(5.0, 1.0, 3.0, 6.0) == Survey.Band.SKETCHED, "inside sketch reach is SKETCHED")
+	_check(Survey.band_at(9.0, 1.0, 3.0, 6.0) == Survey.Band.BLANK, "beyond everything is BLANK")

@@ -4,7 +4,8 @@ extends Node3D
 ##
 ## Testing options, passed after `--` on the command line:
 ##   --demo-stations       place a few stations along the path to the farm
-##   --heatmap             start with the confidence heat map on
+##   --heatmap             start with the coverage heat map on
+##   --height-tool         start with the height tool unlocked
 ##   --distance=<metres>   start with the camera this far away
 ##   --screenshot=<file>   save a PNG after a moment, then quit
 
@@ -44,9 +45,13 @@ func _on_tapped(screen_position: Vector2) -> void:
 func _handle_test_args() -> void:
 	for arg: String in OS.get_cmdline_user_args():
 		if arg == "--demo-stations":
-			# A chain linked to the town toward the farm, and a cluster near the hamlet that isn't.
-			for spot: Vector2 in [Vector2(18, 20), Vector2(36, 40), Vector2(56, 56), Vector2(-122, 52), Vector2(-138, 38), Vector2(-150, 60)]:
+			# A fan of triangles off the town square, a chain heading up into the hills toward
+			# the farm, and a separate triangle at the farm that isn't linked to town.
+			for spot: Vector2 in [Vector2(26, 6), Vector2(20, 22), Vector2(4, 28), Vector2(38, 34), Vector2(56, 52),
+					Vector2(100, 100), Vector2(122, 104), Vector2(108, 124)]:
 				SurveyMap.add_station(_world.ground_point(spot.x, spot.y))
+		elif arg == "--height-tool":
+			SurveyMap.set_height_tool(true)
 		elif arg.begins_with("--distance="):
 			_rig.distance = float(arg.trim_prefix("--distance="))
 			_rig._update_camera()

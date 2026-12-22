@@ -4,11 +4,13 @@
 
 [resource]
 script = ExtResource("1_45agj")
-full_reach = 9.0
-faded_reach = 2.5
-sketch_reach = 16.5
-softness = 13.0
-base_strength = 0.45
-strength_per_link = 0.4
-town_strength = 2.0
+full_reach = 1.0
+faded_reach = 3.0
+sketch_reach = 6.0
+softness = 2.0
+link_reach_scale = 0.75
+station_reach_scale = 0.5
+town_radius = 24.0
+link_range = 30.0
+max_slope_without_height_tool = 0.1
 contour_spacing = 2.0

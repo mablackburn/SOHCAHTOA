@@ -1,25 +1,30 @@
 extends Node
-## Autoload "SurveyMap": the island's survey network — the stations that have been set up
-## and the links between them. Whenever it changes, it sends station data to the reveal
-## shaders and emits `changed`.
+## Autoload "SurveyMap": the island's survey network — the stations that have been set up,
+## the links and triangles between them, and which tools the player has. Whenever it
+## changes, it sends the network to the reveal shaders and emits `changed`.
 
 signal changed
 signal heat_map_changed(on: bool)
+signal height_tool_changed(on: bool)
 
 const DEFAULTS_PATH: String = "res://config/reveal_defaults.tres"
 
 var settings: RevealSettings
 ## Station positions in world space.
 var positions := PackedVector3Array()
-## Permanent stations (the town square's surviving map) can't be removed and use
-## settings.town_strength.
+## Permanent stations (the town square's surviving map) can't be removed; each covers a
+## circle of settings.town_radius.
 var permanent: Array[bool] = []
 var links: Array[Vector2i] = []
-var strengths := PackedFloat32Array()
+## Pairs close enough to link but too steep for the player's current tools.
+var steep_pairs: Array[Vector2i] = []
+var triangles: Array[Vector3i] = []
 ## Whether each station links back (directly or through others) to a permanent station.
 ## Unconnected stations can only sketch; they can't bring back color.
 var connected: Array[bool] = []
-## Testing tool: show mapping confidence as a heat map instead of the normal look.
+## Tool unlock: with a height tool, links work on any slope and contour lines appear.
+var height_tool: bool = false
+## Testing tool: show coverage as a heat map instead of the normal look.
 var heat_map: bool = false
 
 
@@ -29,6 +34,7 @@ func _ready() -> void:
 	if settings == null:
 		settings = RevealSettings.new()
 	settings.apply_shader_globals()
+	RenderingServer.global_shader_parameter_set(&"reveal_show_contours", height_tool)
 	_rebuild()
 
 
@@ -82,6 +88,13 @@ func nearest_station(position: Vector3, max_distance: float) -> int:
 	return best
 
 
+func set_height_tool(on: bool) -> void:
+	height_tool = on
+	RenderingServer.global_shader_parameter_set(&"reveal_show_contours", on)
+	height_tool_changed.emit(on)
+	_rebuild()
+
+
 func set_heat_map(on: bool) -> void:
 	heat_map = on
 	RenderingServer.global_shader_parameter_set(&"reveal_debug_view", 1 if on else 0)
@@ -102,20 +115,44 @@ func save_defaults() -> Error:
 
 
 func _rebuild() -> void:
-	links = SurveyMath.find_links(positions, settings.link_range)
-	var counts := SurveyMath.link_counts(positions.size(), links)
+	var max_slope := INF if height_tool else settings.max_slope_without_height_tool
+	links = SurveyMath.find_links(positions, settings.link_range, max_slope)
+	if height_tool:
+		steep_pairs.clear()
+	else:
+		steep_pairs = SurveyMath.find_steep_pairs(positions, settings.link_range, max_slope)
+	triangles = SurveyMath.find_triangles(positions.size(), links)
 	connected = SurveyMath.connected_to_roots(positions.size(), links, permanent)
-	strengths.resize(positions.size())
-	var packed := PackedVector4Array()
-	for i: int in positions.size():
-		if permanent[i]:
-			strengths[i] = settings.town_strength
-		else:
-			strengths[i] = SurveyMath.station_strength(
-					counts[i], settings.base_strength, settings.strength_per_link, settings.max_strength)
-		var p := positions[i]
-		# The shaders read a negative strength as "not connected: sketch only".
-		var shader_strength := maxf(strengths[i], 0.001) * (1.0 if connected[i] else -1.0)
-		packed.append(Vector4(p.x, p.y, p.z, shader_strength))
-	RevealMaterials.set_stations(packed)
+	_send_to_shaders()
 	changed.emit()
+
+
+## Packs the network for the shaders. Negative values mark parts not connected to the town.
+func _send_to_shaders() -> void:
+	var points := PackedVector4Array()
+	for i: int in positions.size():
+		var p := positions[i]
+		var town_side := 1.0 if connected[i] else -1.0
+		if permanent[i]:
+			points.append(Vector4(p.x, p.z, settings.town_radius, town_side))
+		else:
+			points.append(Vector4(p.x, p.z, 0.0, maxf(settings.station_reach_scale, 0.001) * town_side))
+
+	var link_ends := PackedVector4Array()
+	var link_scales := PackedFloat32Array()
+	for link: Vector2i in links:
+		var a := positions[link.x]
+		var b := positions[link.y]
+		link_ends.append(Vector4(a.x, a.z, b.x, b.z))
+		link_scales.append(maxf(settings.link_reach_scale, 0.001) * (1.0 if connected[link.x] else -1.0))
+
+	var tri_ab := PackedVector4Array()
+	var tri_extra := PackedVector4Array()
+	for tri: Vector3i in triangles:
+		var a := positions[tri.x]
+		var b := positions[tri.y]
+		var c := positions[tri.z]
+		tri_ab.append(Vector4(a.x, a.z, b.x, b.z))
+		tri_extra.append(Vector4(c.x, c.z, 1.0 if connected[tri.x] else -1.0, 0.0))
+
+	RevealMaterials.set_network(points, link_ends, link_scales, tri_ab, tri_extra)

@@ -54,8 +54,10 @@ The full game design lives in [DESIGN.md](DESIGN.md). Read it before designing o
 
 ## Mapping reveal (how it's built)
 
-- `scripts/mapping/survey_math.gd` — pure math: links, station strength, effective distance, bands. Tested.
-- `scripts/mapping/survey_map.gd` — autoload `SurveyMap`: stations, links, settings; pushes stations to shaders.
+- `scripts/mapping/survey_math.gd` — pure math: links (with slope limit), triangles, connectivity to town, distances, bands. Tested.
+- `scripts/mapping/survey_map.gd` — autoload `SurveyMap`: stations, links, triangles, tool unlocks, settings; pushes the network to shaders.
+- Coverage model: inside a triangle (or the town circle) = fully mapped; bands spread a few metres past triangle edges, links and lone stations. Parts not linked to the town only sketch.
+- Per-pixel cost grows with stations + links + triangles; if it gets slow on low-end devices, switch to a pre-rendered coverage texture.
 - `scripts/mapping/reveal_*.gdshader(inc)` — the four-band look; band reach values are Project Settings shader globals.
 - `scripts/mapping/reveal_materials.gd` — use `RevealMaterials.surface/terrain/path()` for anything that should start as blank paper. People and the player's tools use normal materials (always visible).
 - `scripts/mapping/reveal_settings.gd` — tunables; saved defaults live in `res://config/reveal_defaults.tres`.

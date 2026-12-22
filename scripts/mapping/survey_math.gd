@@ -1,14 +1,17 @@
 class_name SurveyMath
 extends RefCounted
-## Pure functions for the survey network and mapping confidence.
+## Pure functions for the survey network and mapping coverage.
 ## No nodes and no scene access, so everything here can be tested on its own.
 ##
-## How confidence works (see DESIGN.md, "Levels of finished"):
-## - Each survey station has a strength. More links to other stations = stronger.
-## - A point's "effective distance" is its ground distance to a station divided by
-##   that station's strength, using whichever station gives the smallest result.
-## - The effective distance picks the band: Full, Faded, Sketched or Blank.
-## The reveal shader (reveal_common.gdshaderinc) does the same sum per pixel.
+## How coverage works (see DESIGN.md, "Levels of finished"):
+## - Stations within range of each other are linked, unless the ground between them is too
+##   steep for the player's tools.
+## - Any three stations all linked to each other form a triangle. Inside a triangle the
+##   land is fully mapped.
+## - Outside triangles, coverage fades over a short distance from triangle edges, single
+##   links and lone stations. That distance ("effective distance") picks the band.
+## - Only parts of the network connected to the town square can go past Sketched.
+## The reveal shader (reveal_common.gdshaderinc) does the same sums per pixel.
 
 enum Band { FULL, FADED, SKETCHED, BLANK }
 
@@ -18,26 +21,47 @@ static func ground_distance(a: Vector3, b: Vector3) -> float:
 	return Vector2(a.x - b.x, a.z - b.z).length()
 
 
-## Every pair of stations within link_range of each other (across the ground) is linked.
+## Rise over run between two points (0 = flat, 1 = 45°).
+static func slope_between(a: Vector3, b: Vector3) -> float:
+	var run := ground_distance(a, b)
+	if run < 0.001:
+		return 0.0
+	return absf(a.y - b.y) / run
+
+
+## Pairs of stations within link_range whose slope is at most max_slope.
 ## Each link is Vector2i(lower index, higher index).
-static func find_links(positions: PackedVector3Array, link_range: float) -> Array[Vector2i]:
+static func find_links(positions: PackedVector3Array, link_range: float, max_slope: float = INF) -> Array[Vector2i]:
 	var result: Array[Vector2i] = []
 	for i: int in positions.size():
 		for j: int in range(i + 1, positions.size()):
-			if ground_distance(positions[i], positions[j]) <= link_range:
+			if ground_distance(positions[i], positions[j]) <= link_range and slope_between(positions[i], positions[j]) <= max_slope:
 				result.append(Vector2i(i, j))
 	return result
 
 
-## How many links each station has.
-static func link_counts(station_count: int, links: Array[Vector2i]) -> PackedInt32Array:
-	var counts := PackedInt32Array()
-	counts.resize(station_count)
-	counts.fill(0)
+## Pairs within link_range that can't be linked because the slope is too steep.
+static func find_steep_pairs(positions: PackedVector3Array, link_range: float, max_slope: float) -> Array[Vector2i]:
+	var result: Array[Vector2i] = []
+	for i: int in positions.size():
+		for j: int in range(i + 1, positions.size()):
+			if ground_distance(positions[i], positions[j]) <= link_range and slope_between(positions[i], positions[j]) > max_slope:
+				result.append(Vector2i(i, j))
+	return result
+
+
+## Every set of three stations that are all linked to each other.
+static func find_triangles(station_count: int, links: Array[Vector2i]) -> Array[Vector3i]:
+	var linked := {}
 	for link: Vector2i in links:
-		counts[link.x] += 1
-		counts[link.y] += 1
-	return counts
+		linked[link] = true
+	var result: Array[Vector3i] = []
+	for link: Vector2i in links:
+		# link.x < link.y; look for a third station above link.y so each triangle is found once.
+		for k: int in range(link.y + 1, station_count):
+			if linked.has(Vector2i(link.x, k)) and linked.has(Vector2i(link.y, k)):
+				result.append(Vector3i(link.x, link.y, k))
+	return result
 
 
 ## Which stations can reach a root station (the town square) by following links.
@@ -67,18 +91,15 @@ static func connected_to_roots(station_count: int, links: Array[Vector2i], is_ro
 	return connected
 
 
-## A station's strength: a base amount plus a bonus per link, capped at max_strength.
-static func station_strength(link_count: int, base: float, per_link: float, max_strength: float) -> float:
-	return minf(base + per_link * link_count, max_strength)
+## Distance from p to the segment a-b (2D).
+static func distance_to_segment(p: Vector2, a: Vector2, b: Vector2) -> float:
+	return p.distance_to(Geometry2D.get_closest_point_to_segment(p, a, b))
 
 
-## Ground distance to the "closest-feeling" station, scaled down by station strength.
-## Returns INF when there are no stations.
-static func effective_distance(point: Vector3, positions: PackedVector3Array, strengths: PackedFloat32Array) -> float:
-	var best := INF
-	for i: int in positions.size():
-		best = minf(best, ground_distance(point, positions[i]) / maxf(strengths[i], 0.001))
-	return best
+## Signed distance from p to triangle abc (2D): negative inside, positive outside.
+static func signed_distance_to_triangle(p: Vector2, a: Vector2, b: Vector2, c: Vector2) -> float:
+	var d := minf(distance_to_segment(p, a, b), minf(distance_to_segment(p, b, c), distance_to_segment(p, c, a)))
+	return -d if Geometry2D.point_is_inside_triangle(p, a, b, c) else d
 
 
 ## Which band an effective distance falls in (ignoring the soft blend between bands).

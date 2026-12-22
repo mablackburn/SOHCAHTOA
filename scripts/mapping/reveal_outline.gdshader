@@ -27,7 +27,7 @@ void fragment() {
 	reveal_effective_distances(world_pos, eff_any, eff_connected);
 	float w = reveal_band_weight(eff_any, reveal_sketch_reach);
 	// Dithered fade at the edge of the sketched band, so outlines don't need transparency.
-	// Kept to a narrow range around the halfway point so no stray ink specks appear far
+	// Kept to a narrow range around the halfway point so no stray ink specks appear
 	// out in the blank white.
 	float noise = fract(sin(dot(floor(FRAGCOORD.xy), vec2(12.9898, 78.233))) * 43758.5453);
 	if (w <= mix(0.4, 0.6, noise)) {

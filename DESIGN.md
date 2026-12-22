@@ -27,9 +27,10 @@ In this world, places are only visible when they are recorded on the island's sp
 
 How finished an area looks depends on **how well it is mapped**, not just whether it is mapped.
 
-- Each place has a **mapping confidence**, based on the player's survey network. A spot measured from one or two points is weakly mapped; a spot tied into many triangulated links with other mapped areas is strongly mapped. (This mirrors real surveying: a well-connected triangulation network is more trustworthy.)
-- Confidence is strongest at and near well-measured points and **fades outward** with distance.
-- The world renders in four bands as confidence falls:
+- Coverage comes from the player's **survey network**, and mainly from **triangles**: any three stations that are all linked to each other close a triangle, and **the land inside a triangle is fully mapped**. (This is real triangulation: a closed triangle fixes positions; an open line doesn't.)
+- Outside triangles, coverage spreads only a short way: a few metres past a triangle's edge, a thinner strip along a single link, and a small patch around a lone station.
+- The town square's surviving map is a fully mapped circle from the start.
+- The world renders in four bands, from mapped land outward:
 
 | Band | Look |
 |---|---|
@@ -46,6 +47,15 @@ How finished an area looks depends on **how well it is mapped**, not just whethe
 - **Open question:** Should a careless measurement ever *reduce* confidence (a smudge), or only add less?
 
 This "paper and ink" visual style also suits low-end hardware: flat colors, simple shading, few textures.
+
+### Trapped by your tools
+
+The player is limited by their abilities and the instruments they have, not by locked doors.
+
+- At the start the player has only a **measuring rope/chain**. A chain measures along the ground, so on a slope it gives the wrong horizontal distance. In game terms: **without a height-measuring tool, stations can't be linked across steep ground.** The player is confined to the flat land around the town.
+- Unlocking a **height tool** (for example a clinometer or surveying telescope) lets links cross slopes, opening the hills.
+- **Contour lines** appear on the map only once the player has a height tool. Height and vertical measuring are introduced later in the game, not at the start.
+- Each later tool should open new terrain in the same way (for example: water crossings, cliffs, distant islands seen only from towers).
 
 ## Setting: Renaissance mechanical fantasy
 
@@ -218,10 +228,11 @@ Uses mathematical angles (counterclockwise from east) for the unit circle; **Ope
 Tools for tuning the game while it is being made. They appear only in debug/testing builds, never in released ones.
 
 - **Reveal tuning panel:** on-screen sliders to change, live while playing:
-  - The falloff distances where Full fades to Faded, Faded to Sketched, and Sketched to Blank.
-  - How much each survey link adds to confidence.
-  - The blend softness between bands.
-- **Confidence view:** a toggle that shows mapping confidence as a heat map, to see why an area looks the way it does.
+  - How far each band (Full, Faded, Sketched) spreads past a mapped triangle.
+  - How much reach single links and lone stations get.
+  - The town map's radius, link range, and the steepest slope allowed without a height tool.
+  - A switch to unlock the height tool.
+- **Coverage view:** a toggle that shows coverage as a heat map, to see why an area looks the way it does.
 - A way to save tuned values so the best settings become the game's defaults.
 
 ## Classroom requirements

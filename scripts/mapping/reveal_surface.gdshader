@@ -9,7 +9,7 @@ uniform vec3 albedo : source_color = vec3(0.8);
 // Terrain: color used on steep slopes, and how much to use it (0 = never).
 uniform vec3 albedo_steep : source_color = vec3(0.5);
 uniform float steep_blend = 0.0;
-// Terrain: draw contour lines in the sketched band.
+// Terrain: draw contour lines in the sketched band (once the height tool is unlocked).
 uniform bool contour_lines = false;
 // How much of the object's own shade shows through in the sketched band (paths use this
 // so they stay faintly visible).
@@ -41,7 +41,7 @@ void fragment() {
 	vec3 paper_c = reveal_sketch_paper(n);
 	vec3 sketched_c = mix(paper_c, vec3(reveal_luminance(base)) * light, sketch_tint);
 
-	if (contour_lines) {
+	if (contour_lines && reveal_show_contours) {
 		// Lines halfway between multiples of the spacing, so flat ground at height 0 has none.
 		float h = world_pos.y / max(reveal_contour_spacing, 0.01);
 		float dist_to_line = abs(fract(h) - 0.5);

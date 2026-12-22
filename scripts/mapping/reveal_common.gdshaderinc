@@ -7,38 +7,85 @@ global uniform float reveal_faded_reach;
 global uniform float reveal_sketch_reach;
 global uniform float reveal_softness;
 global uniform float reveal_contour_spacing;
+// Contour lines only appear once the player has a height-measuring tool.
+global uniform bool reveal_show_contours;
 global uniform vec3 reveal_sun_dir;
 global uniform vec4 reveal_paper_color;
 global uniform vec4 reveal_ink_color;
-// 0 = normal, 1 = confidence heat map (testing tool).
+// 0 = normal, 1 = coverage heat map (testing tool).
 global uniform int reveal_debug_view;
 
-// Survey stations: xyz = world position, w = strength.
-// w is NEGATIVE for stations not connected to the town square's network: they can only
-// sketch, never fade in or color. Set by RevealMaterials.
-uniform vec4 stations[64];
-uniform int station_count = 0;
+// The survey network, set by RevealMaterials. Sizes must match RevealMaterials.MAX_*.
+// A negative last value means "not connected to the town": that piece can only sketch.
+// Points: x, z, core radius (fully mapped inside it), reach scale.
+uniform vec4 net_points[64];
+uniform int net_point_count = 0;
+// Links: end a (x, z), end b (x, z). Info: x = reach scale.
+uniform vec4 net_links[128];
+uniform vec4 net_link_info[128];
+uniform int net_link_count = 0;
+// Triangles: corner a (x, z), corner b (x, z). Extra: corner c (x, z), connected (+1/-1).
+uniform vec4 net_tris[64];
+uniform vec4 net_tri_extra[64];
+uniform int net_tri_count = 0;
 
-// Ground distance to the closest-feeling station, divided by its strength.
-// eff_any counts every station (used for the sketched band).
-// eff_connected counts only stations connected to the town (used for faded and full).
-void reveal_effective_distances(vec3 world_pos, out float eff_any, out float eff_connected) {
-	eff_any = 1000000.0;
-	eff_connected = 1000000.0;
-	for (int i = 0; i < station_count; i++) {
-		vec4 s = stations[i];
-		float d = distance(world_pos.xz, s.xz) / max(abs(s.w), 0.001);
-		eff_any = min(eff_any, d);
-		if (s.w > 0.0) {
-			eff_connected = min(eff_connected, d);
-		}
+// Signed distance from p to triangle abc: negative inside, positive outside.
+float reveal_sd_triangle(vec2 p, vec2 a, vec2 b, vec2 c) {
+	vec2 e0 = b - a;
+	vec2 e1 = c - b;
+	vec2 e2 = a - c;
+	vec2 v0 = p - a;
+	vec2 v1 = p - b;
+	vec2 v2 = p - c;
+	vec2 pq0 = v0 - e0 * clamp(dot(v0, e0) / max(dot(e0, e0), 0.0001), 0.0, 1.0);
+	vec2 pq1 = v1 - e1 * clamp(dot(v1, e1) / max(dot(e1, e1), 0.0001), 0.0, 1.0);
+	vec2 pq2 = v2 - e2 * clamp(dot(v2, e2) / max(dot(e2, e2), 0.0001), 0.0, 1.0);
+	float s = sign(e0.x * e2.y - e0.y * e2.x);
+	vec2 d = min(min(vec2(dot(pq0, pq0), s * (v0.x * e0.y - v0.y * e0.x)),
+			vec2(dot(pq1, pq1), s * (v1.x * e1.y - v1.y * e1.x))),
+			vec2(dot(pq2, pq2), s * (v2.x * e2.y - v2.y * e2.x)));
+	return -sqrt(d.x) * sign(d.y);
+}
+
+void reveal_take(float d, float connected_sign, inout float eff_any, inout float eff_connected) {
+	eff_any = min(eff_any, d);
+	if (connected_sign > 0.0) {
+		eff_connected = min(eff_connected, d);
 	}
 }
 
-// 1 inside the band's reach, 0 outside, with a soft edge.
+// How far (in metres, scaled) this point is from mapped land.
+// 0 = inside a triangle or the town's map. eff_any counts the whole network (sketching);
+// eff_connected counts only what's linked to the town (fading in and color).
+void reveal_effective_distances(vec3 world_pos, out float eff_any, out float eff_connected) {
+	vec2 p = world_pos.xz;
+	eff_any = 1000000.0;
+	eff_connected = 1000000.0;
+	for (int i = 0; i < net_tri_count; i++) {
+		vec4 ab = net_tris[i];
+		vec4 extra = net_tri_extra[i];
+		float d = max(reveal_sd_triangle(p, ab.xy, ab.zw, extra.xy), 0.0);
+		reveal_take(d, extra.z, eff_any, eff_connected);
+	}
+	for (int i = 0; i < net_link_count; i++) {
+		vec4 l = net_links[i];
+		float scale = net_link_info[i].x;
+		vec2 pa = p - l.xy;
+		vec2 ba = l.zw - l.xy;
+		float h = clamp(dot(pa, ba) / max(dot(ba, ba), 0.0001), 0.0, 1.0);
+		float d = length(pa - ba * h) / max(abs(scale), 0.001);
+		reveal_take(d, scale, eff_any, eff_connected);
+	}
+	for (int i = 0; i < net_point_count; i++) {
+		vec4 s = net_points[i];
+		float d = max(distance(p, s.xy) - s.z, 0.0) / max(abs(s.w), 0.001);
+		reveal_take(d, s.w, eff_any, eff_connected);
+	}
+}
+
+// 1 within `reach` of mapped land, fading to 0 over `softness` metres beyond it.
 float reveal_band_weight(float eff, float reach) {
-	float s = max(reveal_softness, 0.001);
-	return 1.0 - smoothstep(reach - s, reach + s, eff);
+	return 1.0 - smoothstep(reach, reach + max(reveal_softness, 0.001), eff);
 }
 
 float reveal_luminance(vec3 c) {

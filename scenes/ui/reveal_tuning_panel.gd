@@ -3,15 +3,15 @@ extends CanvasLayer
 ## It removes itself from release builds (OS.is_debug_build() is false there).
 
 const SLIDERS: Array[Dictionary] = [
-	{"property": "full_reach", "label": "Full color reach", "min": 0.0, "max": 60.0, "step": 0.5, "unit": " m"},
-	{"property": "faded_reach", "label": "Faded reach", "min": 0.0, "max": 80.0, "step": 0.5, "unit": " m"},
-	{"property": "sketch_reach", "label": "Sketch reach", "min": 0.0, "max": 120.0, "step": 0.5, "unit": " m"},
-	{"property": "softness", "label": "Blend softness", "min": 0.0, "max": 15.0, "step": 0.1, "unit": " m"},
-	{"property": "base_strength", "label": "Station base strength", "min": 0.0, "max": 3.0, "step": 0.05, "unit": ""},
-	{"property": "strength_per_link", "label": "Strength per link", "min": 0.0, "max": 1.5, "step": 0.05, "unit": ""},
-	{"property": "max_strength", "label": "Max strength", "min": 0.1, "max": 6.0, "step": 0.1, "unit": ""},
-	{"property": "town_strength", "label": "Town square strength", "min": 0.1, "max": 10.0, "step": 0.1, "unit": ""},
+	{"property": "full_reach", "label": "Full color past edge", "min": 0.0, "max": 20.0, "step": 0.5, "unit": " m"},
+	{"property": "faded_reach", "label": "Faded past edge", "min": 0.0, "max": 30.0, "step": 0.5, "unit": " m"},
+	{"property": "sketch_reach", "label": "Sketch past edge", "min": 0.0, "max": 50.0, "step": 0.5, "unit": " m"},
+	{"property": "softness", "label": "Fade-out width", "min": 0.0, "max": 15.0, "step": 0.5, "unit": " m"},
+	{"property": "link_reach_scale", "label": "Single link reach ×", "min": 0.0, "max": 3.0, "step": 0.05, "unit": ""},
+	{"property": "station_reach_scale", "label": "Lone station reach ×", "min": 0.0, "max": 3.0, "step": 0.05, "unit": ""},
+	{"property": "town_radius", "label": "Town map radius", "min": 0.0, "max": 80.0, "step": 1.0, "unit": " m"},
 	{"property": "link_range", "label": "Link range", "min": 0.0, "max": 100.0, "step": 1.0, "unit": " m"},
+	{"property": "max_slope_without_height_tool", "label": "Max slope (no height tool)", "min": 0.0, "max": 1.0, "step": 0.01, "unit": ""},
 	{"property": "contour_spacing", "label": "Contour spacing", "min": 0.25, "max": 6.0, "step": 0.25, "unit": " m"},
 ]
 
@@ -66,7 +66,7 @@ func _build() -> void:
 	column.add_child(_body)
 
 	var note := Label.new()
-	note.text = "Reach = metres for a station of strength 1.\nA station's real reach = reach × its strength."
+	note.text = "Inside a triangle of linked stations = fully mapped.\n\"Past edge\" = how far each band spreads beyond a triangle."
 	note.add_theme_font_size_override("font_size", 12)
 	note.modulate = Color(1, 1, 1, 0.7)
 	_body.add_child(note)
@@ -74,8 +74,15 @@ func _build() -> void:
 	for spec: Dictionary in SLIDERS:
 		_add_slider(spec)
 
+	var height_tool := CheckButton.new()
+	height_tool.text = "Height tool unlocked (slopes + contours)"
+	height_tool.button_pressed = SurveyMap.height_tool
+	height_tool.toggled.connect(SurveyMap.set_height_tool)
+	SurveyMap.height_tool_changed.connect(height_tool.set_pressed_no_signal)
+	_body.add_child(height_tool)
+
 	var heat_map := CheckButton.new()
-	heat_map.text = "Confidence heat map"
+	heat_map.text = "Coverage heat map"
 	heat_map.button_pressed = SurveyMap.heat_map
 	heat_map.toggled.connect(SurveyMap.set_heat_map)
 	SurveyMap.heat_map_changed.connect(heat_map.set_pressed_no_signal)
@@ -169,8 +176,7 @@ func _on_save() -> void:
 
 func _update_info() -> void:
 	var s := SurveyMap.settings
-	var unconnected := SurveyMap.connected.count(false)
-	_info.text = "Stations: %d   Links: %d   Not linked to town: %d\n" % [SurveyMap.station_count(), SurveyMap.links.size(), unconnected]
-	_info.text += "Town square reaches: full %d m · faded %d m · sketch %d m\n" % [
-			roundi(s.full_reach * s.town_strength), roundi(s.faded_reach * s.town_strength), roundi(s.sketch_reach * s.town_strength)]
-	_info.text += "A lone station sketches %d m (no color until linked to town)" % roundi(s.sketch_reach * s.base_strength)
+	_info.text = "Stations: %d   Links: %d   Triangles: %d\n" % [SurveyMap.station_count(), SurveyMap.links.size(), SurveyMap.triangles.size()]
+	_info.text += "Not linked to town: %d   Too steep to link: %d\n" % [SurveyMap.connected.count(false), SurveyMap.steep_pairs.size()]
+	_info.text += "Single link sketches %.1f m to each side; lone station %.1f m" % [
+			s.sketch_reach * s.link_reach_scale, s.sketch_reach * s.station_reach_scale]

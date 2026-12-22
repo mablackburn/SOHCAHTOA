@@ -1,19 +1,21 @@
 class_name RevealMaterials
 extends RefCounted
 ## Makes materials for world geometry that react to the mapping reveal, and keeps all of
-## them up to date with the survey stations. Use these instead of StandardMaterial3D for
+## them up to date with the survey network. Use these instead of StandardMaterial3D for
 ## anything that should start as blank paper. People and the player's own tools don't use
 ## them — they are always visible.
 
-const MAX_STATIONS: int = 64  # Must match the stations[] array size in reveal_common.gdshaderinc.
+# Must match the array sizes in reveal_common.gdshaderinc.
+const MAX_STATIONS: int = 64
+const MAX_LINKS: int = 128
+const MAX_TRIANGLES: int = 64
 const SURFACE_SHADER: Shader = preload("res://scripts/mapping/reveal_surface.gdshader")
 const OUTLINE_SHADER: Shader = preload("res://scripts/mapping/reveal_outline.gdshader")
 
 static var _materials: Array[ShaderMaterial] = []
 static var _cache: Dictionary = {}
 static var _outline: ShaderMaterial = null
-static var _stations := PackedVector4Array()
-static var _station_count: int = 0
+static var _network: Dictionary = {}
 
 
 ## A plain object surface, optionally with an ink outline. Shared per color.
@@ -29,7 +31,7 @@ static func surface(color: Color, outlined: bool = true) -> ShaderMaterial:
 	return mat
 
 
-## Ground: rock color on steep slopes and contour lines when sketched.
+## Ground: rock color on steep slopes, and contour lines when sketched (if unlocked).
 static func terrain(color: Color, steep_color: Color) -> ShaderMaterial:
 	var mat := _new_material(SURFACE_SHADER)
 	mat.set_shader_parameter(&"albedo", color)
@@ -47,13 +49,33 @@ static func path(color: Color) -> ShaderMaterial:
 	return mat
 
 
-## Each Vector4 is (x, y, z, strength). Called by the SurveyMap autoload.
-static func set_stations(stations: PackedVector4Array) -> void:
-	_station_count = mini(stations.size(), MAX_STATIONS)
-	_stations = stations
-	_stations.resize(MAX_STATIONS)
+## Sends the survey network to every reveal material. Called by the SurveyMap autoload.
+## points: (x, z, core radius, ±reach scale). links: (ax, az, bx, bz) with link_scales ±.
+## triangles: (ax, az, bx, bz) with triangle_extra (cx, cz, ±1, 0).
+## Negative = not connected to the town. Extra entries past the MAX_* limits are dropped.
+static func set_network(points: PackedVector4Array, links: PackedVector4Array, link_scales: PackedFloat32Array,
+		triangles: PackedVector4Array, triangle_extra: PackedVector4Array) -> void:
+	var link_info := PackedVector4Array()
+	for scale: float in link_scales:
+		link_info.append(Vector4(scale, 0, 0, 0))
+	_network = {
+		&"net_points": _fit(points, MAX_STATIONS),
+		&"net_point_count": mini(points.size(), MAX_STATIONS),
+		&"net_links": _fit(links, MAX_LINKS),
+		&"net_link_info": _fit(link_info, MAX_LINKS),
+		&"net_link_count": mini(links.size(), MAX_LINKS),
+		&"net_tris": _fit(triangles, MAX_TRIANGLES),
+		&"net_tri_extra": _fit(triangle_extra, MAX_TRIANGLES),
+		&"net_tri_count": mini(triangles.size(), MAX_TRIANGLES),
+	}
 	for mat: ShaderMaterial in _materials:
-		_apply_stations(mat)
+		_apply_network(mat)
+
+
+static func _fit(values: PackedVector4Array, size: int) -> PackedVector4Array:
+	var result := values.duplicate()
+	result.resize(size)
+	return result
 
 
 static func _get_outline() -> ShaderMaterial:
@@ -66,12 +88,10 @@ static func _new_material(shader: Shader) -> ShaderMaterial:
 	var mat := ShaderMaterial.new()
 	mat.shader = shader
 	_materials.append(mat)
-	_apply_stations(mat)
+	_apply_network(mat)
 	return mat
 
 
-static func _apply_stations(mat: ShaderMaterial) -> void:
-	if _stations.size() != MAX_STATIONS:
-		_stations.resize(MAX_STATIONS)
-	mat.set_shader_parameter(&"stations", _stations)
-	mat.set_shader_parameter(&"station_count", _station_count)
+static func _apply_network(mat: ShaderMaterial) -> void:
+	for param: StringName in _network:
+		mat.set_shader_parameter(param, _network[param])
