@@ -1,17 +1,28 @@
 class_name PlaceholderWorld
 extends Node3D
-## Stand-in island for prototyping: rolling hills, a town square, a path to a farm,
-## a watchtower, trees and a few villagers. Built from simple shapes in code so it can be
-## thrown away once real art and levels exist.
+## Stand-in island for prototyping, 400 m across: hills, a town square, a farm, a hamlet
+## across a river, a watchtower, forests, hedgerows and stone walls that get in the way.
+## Built from simple shapes in code so it can be thrown away once real levels exist.
 
-const SIZE: float = 160.0
+const SIZE: float = 400.0
 const HALF: float = SIZE * 0.5
-const CELLS: int = 160
+const CELLS: int = 200  # 2 m grid
 const TOWN_CENTER := Vector2(0.0, 0.0)
-const FARM_CENTER := Vector2(46.0, 50.0)
-const TOWER_SPOT := Vector2(-40.0, -34.0)
+const FARM_CENTER := Vector2(110.0, 115.0)
+const HAMLET_CENTER := Vector2(-140.0, 70.0)
+const TOWER_SPOT := Vector2(-60.0, -95.0)
 ## Flat areas: (center x, center z, radius). Hills rise outside them.
-const FLAT_ZONES: Array[Vector3] = [Vector3(0.0, 0.0, 22.0), Vector3(46.0, 50.0, 14.0)]
+const FLAT_ZONES: Array[Vector3] = [Vector3(0, 0, 24), Vector3(110, 115, 24), Vector3(-140, 70, 18)]
+const RIVER: Array[Vector2] = [Vector2(-200, -170), Vector2(-150, -80), Vector2(-95, -10), Vector2(-100, 60), Vector2(-80, 130), Vector2(-40, 200)]
+const RIVER_HALF_WIDTH: float = 6.0
+const RIVER_BED: float = -2.5
+const WATER_LEVEL: float = -1.0
+const FARM_PATH: Array[Vector2] = [Vector2(7, 8), Vector2(20, 25), Vector2(36, 42), Vector2(55, 55), Vector2(75, 76), Vector2(92, 96), Vector2(104, 108)]
+const HAMLET_PATH: Array[Vector2] = [Vector2(-9, 6), Vector2(-30, 15), Vector2(-55, 26), Vector2(-80, 36), Vector2(-100, 42), Vector2(-118, 52), Vector2(-132, 64)]
+## Forest clusters: (center x, center z, radius).
+const FORESTS: Array[Vector3] = [Vector3(60, -60, 45), Vector3(-30, 125, 38), Vector3(150, -10, 45), Vector3(-150, -60, 40), Vector3(20, -150, 40), Vector3(150, 170, 30)]
+## Hedgerows: pairs of end points.
+const HEDGES: Array[Vector4] = [Vector4(30, 70, 85, 60), Vector4(40, 95, 48, 160), Vector4(140, 60, 170, 135), Vector4(-60, 50, -45, 100), Vector4(-40, -30, 30, -45), Vector4(60, 20, 120, 40)]
 
 const GRASS := Color(0.45, 0.68, 0.32)
 const ROCK := Color(0.58, 0.53, 0.47)
@@ -21,6 +32,7 @@ const ROOF := Color(0.74, 0.34, 0.22)
 const WOOD := Color(0.52, 0.34, 0.18)
 const LEAVES := Color(0.24, 0.52, 0.26)
 const PINE := Color(0.16, 0.42, 0.3)
+const HEDGE := Color(0.2, 0.45, 0.2)
 const PATH := Color(0.78, 0.65, 0.44)
 const WHEAT := Color(0.92, 0.78, 0.34)
 const CROPS := Color(0.5, 0.72, 0.2)
@@ -29,31 +41,37 @@ const WATER := Color(0.32, 0.58, 0.78)
 
 var _noise := FastNoiseLite.new()
 var _rng := RandomNumberGenerator.new()
-var _path_points := PackedVector2Array()
+var _path_points := PackedVector2Array()  # every path, for keeping trees off them
 
 
 func _ready() -> void:
 	_noise.seed = 7
-	_noise.frequency = 0.018
-	_noise.fractal_octaves = 3
+	_noise.frequency = 0.008
+	_noise.fractal_octaves = 4
 	_rng.seed = 42
 	_build_terrain()
-	_build_path()
+	_build_river()
+	_build_paths()
 	_build_town()
 	_build_farm()
+	_build_hamlet()
 	_build_tower()
+	_build_hedges()
 	_build_trees()
 	_build_villagers()
 
 
-## Ground height at a point. Hills everywhere except the flat zones.
+## Ground height at a point: hills, flattened around settlements, carved by the river.
 func height_at(x: float, z: float) -> float:
-	var raw := (_noise.get_noise_2d(x, z) * 0.5 + 0.5) * 18.0
+	var raw := (_noise.get_noise_2d(x, z) * 0.5 + 0.5) * 28.0
 	var flat := 1.0
 	for zone: Vector3 in FLAT_ZONES:
 		var d := Vector2(x - zone.x, z - zone.y).length()
-		flat = minf(flat, smoothstep(zone.z, zone.z + 18.0, d))
-	return raw * flat
+		flat = minf(flat, smoothstep(zone.z, zone.z + 30.0, d))
+	var h := raw * flat
+	var river_distance := _distance_to_polyline(Vector2(x, z), RIVER)
+	var carve := 1.0 - smoothstep(RIVER_HALF_WIDTH, RIVER_HALF_WIDTH + 25.0, river_distance)
+	return lerpf(h, RIVER_BED, carve)
 
 
 func ground_point(x: float, z: float) -> Vector3:
@@ -62,15 +80,15 @@ func ground_point(x: float, z: float) -> Vector3:
 
 ## Where a ray from the camera first hits the ground, or null if it misses the island.
 func raycast_ground(origin: Vector3, direction: Vector3) -> Variant:
-	var step := 0.5
+	var step := 1.0
 	var t := 0.0
-	while t < 600.0:
+	while t < 1500.0:
 		t += step
 		var p := origin + direction * t
 		if p.y <= height_at(p.x, p.z):
 			var a := t - step
 			var b := t
-			for i: int in 14:
+			for i: int in 16:
 				var m := (a + b) * 0.5
 				var q := origin + direction * m
 				if q.y <= height_at(q.x, q.z):
@@ -84,25 +102,56 @@ func raycast_ground(origin: Vector3, direction: Vector3) -> Variant:
 	return null
 
 
+func _distance_to_polyline(p: Vector2, points: Array[Vector2]) -> float:
+	var best := INF
+	for i: int in points.size() - 1:
+		var closest := Geometry2D.get_closest_point_to_segment(p, points[i], points[i + 1])
+		best = minf(best, p.distance_to(closest))
+	return best
+
+
+func _distance_to_paths(p: Vector2) -> float:
+	var best := INF
+	for q: Vector2 in _path_points:
+		best = minf(best, p.distance_squared_to(q))
+	return sqrt(best)
+
+
 # --- Terrain -----------------------------------------------------------------
 
 func _build_terrain() -> void:
+	var row := CELLS + 1
+	var step := SIZE / CELLS
+	var heights := PackedFloat32Array()
+	heights.resize(row * row)
+	for zi: int in row:
+		for xi: int in row:
+			heights[zi * row + xi] = height_at(-HALF + xi * step, -HALF + zi * step)
+
 	var verts := PackedVector3Array()
 	var normals := PackedVector3Array()
 	var indices := PackedInt32Array()
-	var step := SIZE / CELLS
-	for zi: int in CELLS + 1:
-		for xi: int in CELLS + 1:
-			var x := -HALF + xi * step
-			var z := -HALF + zi * step
-			verts.append(ground_point(x, z))
-			normals.append(_normal_at(x, z))
-	var row := CELLS + 1
+	for zi: int in row:
+		for xi: int in row:
+			verts.append(Vector3(-HALF + xi * step, heights[zi * row + xi], -HALF + zi * step))
+			var left := heights[zi * row + maxi(xi - 1, 0)]
+			var right := heights[zi * row + mini(xi + 1, CELLS)]
+			var back := heights[maxi(zi - 1, 0) * row + xi]
+			var front := heights[mini(zi + 1, CELLS) * row + xi]
+			normals.append(Vector3(left - right, 2.0 * step, back - front).normalized())
 	for zi: int in CELLS:
 		for xi: int in CELLS:
 			var i := zi * row + xi
 			# Godot treats clockwise triangles (seen from above) as front faces.
 			indices.append_array([i, i + 1, i + row, i + 1, i + row + 1, i + row])
+	var terrain := MeshInstance3D.new()
+	terrain.name = "Terrain"
+	terrain.mesh = _array_mesh(verts, normals, indices)
+	terrain.material_override = RevealMaterials.terrain(GRASS, ROCK)
+	add_child(terrain)
+
+
+func _array_mesh(verts: PackedVector3Array, normals: PackedVector3Array, indices: PackedInt32Array) -> ArrayMesh:
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = verts
@@ -110,78 +159,82 @@ func _build_terrain() -> void:
 	arrays[Mesh.ARRAY_INDEX] = indices
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	var terrain := MeshInstance3D.new()
-	terrain.name = "Terrain"
-	terrain.mesh = mesh
-	terrain.material_override = RevealMaterials.terrain(GRASS, ROCK)
-	add_child(terrain)
+	return mesh
 
 
-func _normal_at(x: float, z: float) -> Vector3:
-	var e := 0.5
-	return Vector3(
-			height_at(x - e, z) - height_at(x + e, z),
-			2.0 * e,
-			height_at(x, z - e) - height_at(x, z + e)).normalized()
+# --- Ribbons: paths and the river --------------------------------------------
 
-
-# --- Path from the town square to the farm ------------------------------------
-
-func _build_path() -> void:
+## A flat strip following a smooth curve through `control` points.
+## Returns the evenly spaced centre points. y_of(point) gives the strip's height.
+func _build_ribbon(node_name: String, control: Array[Vector2], half_width: float, material: Material, y_of: Callable) -> PackedVector2Array:
 	var curve := Curve2D.new()
-	var control := [Vector2(0, 10), Vector2(5, 22), Vector2(14, 31), Vector2(26, 36), Vector2(36, 42), Vector2(44, 46)]
 	for i: int in control.size():
 		var prev: Vector2 = control[maxi(i - 1, 0)]
 		var next: Vector2 = control[mini(i + 1, control.size() - 1)]
 		var handle: Vector2 = (next - prev) * 0.2
 		curve.add_point(control[i], -handle, handle)
-	_path_points = curve.tessellate_even_length(5, 1.0)
+	var points := curve.tessellate_even_length(5, 2.0)
 
 	var verts := PackedVector3Array()
 	var normals := PackedVector3Array()
 	var indices := PackedInt32Array()
-	var half_width := 1.3
-	for i: int in _path_points.size():
-		var p := _path_points[i]
-		var a := _path_points[maxi(i - 1, 0)]
-		var b := _path_points[mini(i + 1, _path_points.size() - 1)]
+	for i: int in points.size():
+		var a := points[maxi(i - 1, 0)]
+		var b := points[mini(i + 1, points.size() - 1)]
 		var tangent := (b - a).normalized()
 		var side := Vector2(-tangent.y, tangent.x) * half_width
-		for s: Vector2 in [p + side, p - side]:
-			verts.append(Vector3(s.x, height_at(s.x, s.y) + 0.12, s.y))
+		for s: Vector2 in [points[i] + side, points[i] - side]:
+			verts.append(Vector3(s.x, y_of.call(s), s.y))
 			normals.append(Vector3.UP)
-	for i: int in _path_points.size() - 1:
+	for i: int in points.size() - 1:
 		var l0 := i * 2
 		_add_up_triangle(verts, indices, l0, l0 + 1, l0 + 2)
 		_add_up_triangle(verts, indices, l0 + 1, l0 + 3, l0 + 2)
-	var arrays := []
-	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = verts
-	arrays[Mesh.ARRAY_NORMAL] = normals
-	arrays[Mesh.ARRAY_INDEX] = indices
-	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	var path := MeshInstance3D.new()
-	path.name = "PathToFarm"
-	path.mesh = mesh
-	path.material_override = RevealMaterials.path(PATH)
-	add_child(path)
+	var mi := MeshInstance3D.new()
+	mi.name = node_name
+	mi.mesh = _array_mesh(verts, normals, indices)
+	mi.material_override = material
+	add_child(mi)
+	return points
 
 
 ## Adds a triangle, flipping its winding if needed so it faces up.
 func _add_up_triangle(verts: PackedVector3Array, indices: PackedInt32Array, a: int, b: int, c: int) -> void:
-	var facing_up := (verts[c] - verts[a]).cross(verts[b] - verts[a]).y > 0.0
-	if facing_up:
+	if (verts[c] - verts[a]).cross(verts[b] - verts[a]).y > 0.0:
 		indices.append_array([a, b, c])
 	else:
 		indices.append_array([a, c, b])
 
 
-func _distance_to_path(p: Vector2) -> float:
-	var best := INF
-	for q: Vector2 in _path_points:
-		best = minf(best, p.distance_to(q))
-	return best
+func _build_river() -> void:
+	_build_ribbon("River", RIVER, RIVER_HALF_WIDTH + 2.0, RevealMaterials.surface(WATER, false),
+			func(_p: Vector2) -> float: return WATER_LEVEL)
+
+
+func _build_paths() -> void:
+	# Paths never dip below the water: where they cross the river they become a bridge.
+	var path_height := func(p: Vector2) -> float: return maxf(height_at(p.x, p.y) + 0.15, WATER_LEVEL + 0.6)
+	_path_points.append_array(_build_ribbon("PathToFarm", FARM_PATH, 1.5, RevealMaterials.path(PATH), path_height))
+	var hamlet_points := _build_ribbon("PathToHamlet", HAMLET_PATH, 1.5, RevealMaterials.path(PATH), path_height)
+	_path_points.append_array(hamlet_points)
+
+	# Bridge rails where the hamlet path crosses the river.
+	var best := 0
+	var best_distance := INF
+	for i: int in hamlet_points.size():
+		var d := _distance_to_polyline(hamlet_points[i], RIVER)
+		if d < best_distance:
+			best = i
+			best_distance = d
+	var here := hamlet_points[best]
+	var along := (hamlet_points[mini(best + 1, hamlet_points.size() - 1)] - hamlet_points[maxi(best - 1, 0)]).normalized()
+	var side := Vector2(-along.y, along.x)
+	var rail := BoxMesh.new()
+	rail.size = Vector3(0.3, 1.0, 22.0)
+	for s: float in [-1.8, 1.8]:
+		var spot := here + side * s
+		var mi := _add_shape(rail, WOOD, Vector3(spot.x, WATER_LEVEL + 1.3, spot.y))
+		mi.rotation.y = atan2(along.x, along.y)
 
 
 # --- Town --------------------------------------------------------------------
@@ -213,8 +266,8 @@ func _build_town() -> void:
 	spire.height = 4.0
 	_add_shape(spire, ROOF, ground_point(0, -17) + Vector3(0, 13.5, 0))
 
-	# Houses around the square, leaving gaps for the path (south) and the town hall (north).
-	for angle_deg: float in [40.0, 75.0, 110.0, 145.0, -40.0, -75.0, -110.0, -145.0]:
+	# Houses around the square, leaving gaps for the paths and the town hall.
+	for angle_deg: float in [20.0, 90.0, 115.0, 145.0, -20.0, -80.0, -115.0, -145.0]:
 		var a := deg_to_rad(angle_deg)
 		var spot := Vector2(sin(a), cos(a)) * 17.0
 		var size := Vector3(_rng.randf_range(4.5, 6.0), _rng.randf_range(3.5, 5.0), _rng.randf_range(4.0, 5.5))
@@ -236,18 +289,24 @@ func _add_building(spot: Vector2, rot_y: float, size: Vector3, wall_color: Color
 # --- Farm --------------------------------------------------------------------
 
 func _build_farm() -> void:
-	_add_building(FARM_CENTER + Vector2(4, -2), 0.3, Vector3(8, 5, 6), BARN, WOOD)
-	_add_building(FARM_CENTER + Vector2(-6, -6), -0.2, Vector3(5, 3.5, 4.5), PLASTER, ROOF)
+	_add_building(FARM_CENTER + Vector2(6, -4), 0.3, Vector3(9, 5.5, 7), BARN, WOOD)
+	_add_building(FARM_CENTER + Vector2(-8, -8), -0.2, Vector3(5, 3.5, 4.5), PLASTER, ROOF)
 
-	var field_colors: Array[Color] = [WHEAT, CROPS, WHEAT]
-	for i: int in 3:
+	# Fields, each surrounded by a low stone wall with a gap on the path side.
+	var field_colors: Array[Color] = [WHEAT, CROPS, WHEAT, CROPS]
+	for i: int in 4:
+		var center := FARM_CENTER + Vector2(-22 + i * 15, 22)
 		var field := BoxMesh.new()
-		field.size = Vector3(7, 0.3, 11)
-		var spot := FARM_CENTER + Vector2(-9 + i * 8.5, 10)
-		_add_shape(field, field_colors[i], ground_point(spot.x, spot.y) + Vector3(0, 0.15, 0), 0.0, false)
+		field.size = Vector3(12, 0.3, 16)
+		_add_shape(field, field_colors[i], ground_point(center.x, center.y) + Vector3(0, 0.15, 0), 0.0, false)
+		_add_wall(center + Vector2(-7, -9), center + Vector2(-1, -9), STONE, 0.6, 1.0)
+		_add_wall(center + Vector2(2, -9), center + Vector2(7, -9), STONE, 0.6, 1.0)
+		_add_wall(center + Vector2(-7, 9), center + Vector2(7, 9), STONE, 0.6, 1.0)
+		_add_wall(center + Vector2(-7, -9), center + Vector2(-7, 9), STONE, 0.6, 1.0)
+		_add_wall(center + Vector2(7, -9), center + Vector2(7, 9), STONE, 0.6, 1.0)
 
 	# Windmill.
-	var mill_spot := FARM_CENTER + Vector2(12, -9)
+	var mill_spot := FARM_CENTER + Vector2(16, -12)
 	var mill_base := ground_point(mill_spot.x, mill_spot.y)
 	var tower := CylinderMesh.new()
 	tower.top_radius = 1.2
@@ -266,6 +325,15 @@ func _build_farm() -> void:
 		mi.rotation = Vector3(0, 0, blade_angle + PI * 0.25)
 
 
+# --- Hamlet across the river -------------------------------------------------
+
+func _build_hamlet() -> void:
+	for i: int in 5:
+		var a := TAU * i / 5.0 + 0.4
+		var spot := HAMLET_CENTER + Vector2(cos(a), sin(a)) * 11.0
+		_add_building(spot, a, Vector3(4.5, 3.2, 4.0), PLASTER, ROOF)
+
+
 # --- Watchtower on a hill (a future tangent puzzle) ---------------------------
 
 func _build_tower() -> void:
@@ -273,53 +341,113 @@ func _build_tower() -> void:
 	var tower := CylinderMesh.new()
 	tower.top_radius = 1.4
 	tower.bottom_radius = 1.8
-	tower.height = 12.0
-	_add_shape(tower, STONE, base + Vector3(0, 6, 0))
+	tower.height = 14.0
+	_add_shape(tower, STONE, base + Vector3(0, 7, 0))
 	var roof := CylinderMesh.new()
 	roof.top_radius = 0.0
 	roof.bottom_radius = 2.3
 	roof.height = 3.0
-	_add_shape(roof, ROOF, base + Vector3(0, 13.5, 0))
+	_add_shape(roof, ROOF, base + Vector3(0, 15.5, 0))
 
 
-# --- Trees -------------------------------------------------------------------
+# --- Barriers: hedgerows and walls --------------------------------------------
+
+func _build_hedges() -> void:
+	for h: Vector4 in HEDGES:
+		_add_wall(Vector2(h.x, h.y), Vector2(h.z, h.w), HEDGE, 1.6, 2.2)
+
+
+## A straight wall or hedge from a to b, following the ground at its midpoint.
+## Long walls are split into pieces so they follow hills.
+func _add_wall(a: Vector2, b: Vector2, color: Color, thickness: float, height: float) -> void:
+	var length := a.distance_to(b)
+	var pieces := maxi(1, ceili(length / 8.0))
+	var piece_length := length / pieces
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3(thickness, height, piece_length + 0.2)
+	var rot_y := atan2(b.x - a.x, b.y - a.y)
+	for i: int in pieces:
+		var mid := a.lerp(b, (i + 0.5) / pieces)
+		_add_shape(mesh, color, ground_point(mid.x, mid.y) + Vector3(0, height * 0.5 - 0.2, 0), rot_y)
+
+
+# --- Trees (MultiMesh: hundreds of trees in a handful of draw calls) ----------
 
 func _build_trees() -> void:
+	var spots: Array[Vector2] = []
+	var tries := 0
+	while spots.size() < 600 and tries < 8000:
+		tries += 1
+		var spot: Vector2
+		if _rng.randf() < 0.7:
+			var forest: Vector3 = FORESTS[_rng.randi_range(0, FORESTS.size() - 1)]
+			var r := forest.z * sqrt(_rng.randf())
+			var a := _rng.randf() * TAU
+			spot = Vector2(forest.x, forest.y) + Vector2(cos(a), sin(a)) * r
+		else:
+			spot = Vector2(_rng.randf_range(-HALF + 4, HALF - 4), _rng.randf_range(-HALF + 4, HALF - 4))
+		if absf(spot.x) > HALF - 3 or absf(spot.y) > HALF - 3:
+			continue
+		if _too_close_to_landmark(spot):
+			continue
+		spots.append(spot)
+
 	var trunk := CylinderMesh.new()
-	trunk.top_radius = 0.22
-	trunk.bottom_radius = 0.3
-	trunk.height = 1.6
+	trunk.top_radius = 0.25
+	trunk.bottom_radius = 0.35
+	trunk.height = 2.0
 	var round_top := SphereMesh.new()
-	round_top.radius = 1.5
-	round_top.height = 3.0
+	round_top.radius = 1.9
+	round_top.height = 3.8
 	var pine_top := CylinderMesh.new()
 	pine_top.top_radius = 0.0
-	pine_top.bottom_radius = 1.4
-	pine_top.height = 3.4
+	pine_top.bottom_radius = 1.7
+	pine_top.height = 4.5
 
-	var placed := 0
-	var tries := 0
-	while placed < 90 and tries < 2000:
-		tries += 1
-		var spot := Vector2(_rng.randf_range(-HALF + 3, HALF - 3), _rng.randf_range(-HALF + 3, HALF - 3))
-		if spot.distance_to(TOWN_CENTER) < 26.0 or spot.distance_to(FARM_CENTER) < 22.0:
-			continue
-		if spot.distance_to(TOWER_SPOT) < 5.0 or _distance_to_path(spot) < 4.0:
-			continue
+	var trunks: Array[Transform3D] = []
+	var rounds: Array[Transform3D] = []
+	var pines: Array[Transform3D] = []
+	for spot: Vector2 in spots:
 		var base := ground_point(spot.x, spot.y)
-		_add_shape(trunk, WOOD, base + Vector3(0, 0.8, 0))
+		trunks.append(Transform3D(Basis(), base + Vector3(0, 1.0, 0)))
 		if _rng.randf() < 0.5:
-			_add_shape(round_top, LEAVES, base + Vector3(0, 2.8, 0))
+			rounds.append(Transform3D(Basis(), base + Vector3(0, 3.4, 0)))
 		else:
-			_add_shape(pine_top, PINE, base + Vector3(0, 3.2, 0))
-		placed += 1
+			pines.append(Transform3D(Basis(), base + Vector3(0, 4.1, 0)))
+	_add_multimesh("TreeTrunks", trunk, WOOD, trunks)
+	_add_multimesh("RoundTrees", round_top, LEAVES, rounds)
+	_add_multimesh("PineTrees", pine_top, PINE, pines)
+
+
+func _too_close_to_landmark(spot: Vector2) -> bool:
+	if spot.distance_to(TOWN_CENTER) < 30.0 or spot.distance_to(FARM_CENTER) < 40.0:
+		return true
+	if spot.distance_to(HAMLET_CENTER) < 22.0 or spot.distance_to(TOWER_SPOT) < 6.0:
+		return true
+	if _distance_to_paths(spot) < 5.0 or _distance_to_polyline(spot, RIVER) < RIVER_HALF_WIDTH + 4.0:
+		return true
+	return false
+
+
+func _add_multimesh(node_name: String, mesh: Mesh, color: Color, transforms: Array[Transform3D]) -> void:
+	var multimesh := MultiMesh.new()
+	multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	multimesh.mesh = mesh
+	multimesh.instance_count = transforms.size()
+	for i: int in transforms.size():
+		multimesh.set_instance_transform(i, transforms[i])
+	var mmi := MultiMeshInstance3D.new()
+	mmi.name = node_name
+	mmi.multimesh = multimesh
+	mmi.material_override = RevealMaterials.surface(color, true)
+	add_child(mmi)
 
 
 # --- Villagers: people are always visible, even in the blank world ------------
 
 func _build_villagers() -> void:
-	var spots: Array[Vector2] = [Vector2(4, 3), Vector2(-5, 2), Vector2(2, -6), FARM_CENTER + Vector2(-2, 3)]
-	var colors: Array[Color] = [Color(0.2, 0.4, 0.85), Color(0.85, 0.45, 0.1), Color(0.55, 0.25, 0.7), Color(0.1, 0.6, 0.55)]
+	var spots: Array[Vector2] = [Vector2(4, 3), Vector2(-5, 2), Vector2(2, -6), FARM_CENTER + Vector2(-3, 4), FARM_CENTER + Vector2(2, 8), HAMLET_CENTER + Vector2(2, 0), HAMLET_CENTER + Vector2(-3, 2)]
+	var colors: Array[Color] = [Color(0.2, 0.4, 0.85), Color(0.85, 0.45, 0.1), Color(0.55, 0.25, 0.7), Color(0.1, 0.6, 0.55), Color(0.8, 0.2, 0.45), Color(0.3, 0.3, 0.8), Color(0.75, 0.6, 0.1)]
 	var body := CapsuleMesh.new()
 	body.radius = 0.35
 	body.height = 1.7
@@ -329,7 +457,8 @@ func _build_villagers() -> void:
 		var person := MeshInstance3D.new()
 		person.mesh = body
 		person.material_override = mat
-		person.position = ground_point(spots[i].x, spots[i].y) + Vector3(0, 0.85 + (0.3 if spots[i].length() < 12.0 else 0.0), 0)
+		var on_plaza := spots[i].length() < 12.0
+		person.position = ground_point(spots[i].x, spots[i].y) + Vector3(0, 0.85 + (0.3 if on_plaza else 0.0), 0)
 		add_child(person)
 
 

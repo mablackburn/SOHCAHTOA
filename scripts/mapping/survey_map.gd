@@ -16,6 +16,9 @@ var positions := PackedVector3Array()
 var permanent: Array[bool] = []
 var links: Array[Vector2i] = []
 var strengths := PackedFloat32Array()
+## Whether each station links back (directly or through others) to a permanent station.
+## Unconnected stations can only sketch; they can't bring back color.
+var connected: Array[bool] = []
 ## Testing tool: show mapping confidence as a heat map instead of the normal look.
 var heat_map: bool = false
 
@@ -101,6 +104,7 @@ func save_defaults() -> Error:
 func _rebuild() -> void:
 	links = SurveyMath.find_links(positions, settings.link_range)
 	var counts := SurveyMath.link_counts(positions.size(), links)
+	connected = SurveyMath.connected_to_roots(positions.size(), links, permanent)
 	strengths.resize(positions.size())
 	var packed := PackedVector4Array()
 	for i: int in positions.size():
@@ -110,6 +114,8 @@ func _rebuild() -> void:
 			strengths[i] = SurveyMath.station_strength(
 					counts[i], settings.base_strength, settings.strength_per_link, settings.max_strength)
 		var p := positions[i]
-		packed.append(Vector4(p.x, p.y, p.z, strengths[i]))
+		# The shaders read a negative strength as "not connected: sketch only".
+		var shader_strength := maxf(strengths[i], 0.001) * (1.0 if connected[i] else -1.0)
+		packed.append(Vector4(p.x, p.y, p.z, shader_strength))
 	RevealMaterials.set_stations(packed)
 	changed.emit()

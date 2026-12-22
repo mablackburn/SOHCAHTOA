@@ -41,6 +41,16 @@ func _test_links() -> void:
 	_check(counts[0] == 1 and counts[1] == 1 and counts[2] == 0, "link counts per station")
 	_check(Survey.find_links(PackedVector3Array(), 15.0).is_empty(), "no stations, no links")
 
+	# Chain 0-1-2 with 0 as the town root; 3-4 linked to each other but not to the town.
+	var chain: Array[Vector2i] = [Vector2i(0, 1), Vector2i(1, 2), Vector2i(3, 4)]
+	var roots: Array[bool] = [true, false, false, false, false]
+	var connected := Survey.connected_to_roots(5, chain, roots)
+	var expected: Array[bool] = [true, true, true, false, false]
+	_check(connected == expected,
+			"stations linked back to the town are connected; a separate cluster is not")
+	var no_roots: Array[bool] = [false, false, false, false, false]
+	_check(not Survey.connected_to_roots(5, chain, no_roots).has(true), "with no town station, nothing is connected")
+
 
 func _test_strength() -> void:
 	_check(is_equal_approx(Survey.station_strength(0, 0.6, 0.25, 2.0), 0.6), "unlinked station has base strength")

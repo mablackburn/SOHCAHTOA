@@ -40,6 +40,33 @@ static func link_counts(station_count: int, links: Array[Vector2i]) -> PackedInt
 	return counts
 
 
+## Which stations can reach a root station (the town square) by following links.
+## Only connected stations can bring color back; the rest can only sketch.
+static func connected_to_roots(station_count: int, links: Array[Vector2i], is_root: Array[bool]) -> Array[bool]:
+	var neighbours: Array[PackedInt32Array] = []
+	neighbours.resize(station_count)
+	for i: int in station_count:
+		neighbours[i] = PackedInt32Array()
+	for link: Vector2i in links:
+		neighbours[link.x].append(link.y)
+		neighbours[link.y].append(link.x)
+	var connected: Array[bool] = []
+	connected.resize(station_count)
+	connected.fill(false)
+	var queue: Array[int] = []
+	for i: int in station_count:
+		if is_root[i]:
+			connected[i] = true
+			queue.append(i)
+	while not queue.is_empty():
+		var current: int = queue.pop_back()
+		for next: int in neighbours[current]:
+			if not connected[next]:
+				connected[next] = true
+				queue.append(next)
+	return connected
+
+
 ## A station's strength: a base amount plus a bonus per link, capped at max_strength.
 static func station_strength(link_count: int, base: float, per_link: float, max_strength: float) -> float:
 	return minf(base + per_link * link_count, max_strength)

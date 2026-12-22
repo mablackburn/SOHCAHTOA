@@ -25,7 +25,9 @@ void vertex() {
 
 void fragment() {
 	vec3 n = normalize(world_normal);
-	float eff = reveal_effective_distance(world_pos);
+	float eff_any;
+	float eff_connected;
+	reveal_effective_distances(world_pos, eff_any, eff_connected);
 
 	vec3 base = albedo;
 	if (steep_blend > 0.0) {
@@ -36,7 +38,7 @@ void fragment() {
 	float light = reveal_light(n);
 	vec3 full_c = base * light;
 	vec3 faded_c = vec3(reveal_luminance(full_c)) * 0.85 + 0.1;
-	vec3 paper_c = reveal_paper(n);
+	vec3 paper_c = reveal_sketch_paper(n);
 	vec3 sketched_c = mix(paper_c, vec3(reveal_luminance(base)) * light, sketch_tint);
 
 	if (contour_lines) {
@@ -48,5 +50,5 @@ void fragment() {
 		faded_c = mix(faded_c, reveal_ink_color.rgb, line * 0.3);
 	}
 
-	ALBEDO = reveal_compose(eff, full_c, faded_c, sketched_c, paper_c);
+	ALBEDO = reveal_compose(eff_any, eff_connected, full_c, faded_c, sketched_c);
 }

@@ -36,9 +36,11 @@ How finished an area looks depends on **how well it is mapped**, not just whethe
 | Full | Full color and texture; paths and roads visible |
 | Faded | Desaturated toward black and white; paths still visible |
 | Sketched | Ink outlines on white, like an unfinished drawing; paths faint |
-| Blank | Paper white |
+| Blank | Pure white, flat: nothing shows through — like an RTS fog of war, but white |
 
 - Bands blend smoothly into each other rather than having hard edges.
+- **Blank means invisible.** Trees, walls, hedges and buildings in blank areas can't be seen at all, so the vegetation, architecture, walls and fences that make travel hard are a real obstacle until they are mapped. People and the player's own survey stations stay visible.
+- **Color only comes from the town.** Stations whose links don't lead back (directly or through other stations) to the town square's surviving map can only bring land to the **Sketched** band. The player can survey separate chunks and see their outlines, but those chunks only fade in and gain color once the network connects them to the town.
 - So a well-mapped area is a pool of full color that fades to grey, then to outlines, then to blank paper at its edges. Adding more measurements and links grows and strengthens the color.
 - **Open question:** Do islanders need a route at the Full band, or is Faded (paths visible) enough to rescue them? Suggested: paths become visible from Faded upward, and that is what counts.
 - **Open question:** Should a careless measurement ever *reduce* confidence (a smudge), or only add less?

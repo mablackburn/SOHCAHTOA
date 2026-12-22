@@ -22,11 +22,15 @@ void fragment() {
 	if (reveal_debug_view == 1) {
 		discard;
 	}
-	float eff = reveal_effective_distance(world_pos);
-	float w = reveal_band_weight(eff, reveal_sketch_reach);
+	float eff_any;
+	float eff_connected;
+	reveal_effective_distances(world_pos, eff_any, eff_connected);
+	float w = reveal_band_weight(eff_any, reveal_sketch_reach);
 	// Dithered fade at the edge of the sketched band, so outlines don't need transparency.
+	// Kept to a narrow range around the halfway point so no stray ink specks appear far
+	// out in the blank white.
 	float noise = fract(sin(dot(floor(FRAGCOORD.xy), vec2(12.9898, 78.233))) * 43758.5453);
-	if (w <= noise) {
+	if (w <= mix(0.4, 0.6, noise)) {
 		discard;
 	}
 	ALBEDO = reveal_ink_color.rgb;

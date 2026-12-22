@@ -5,6 +5,7 @@ extends Node3D
 ## Testing options, passed after `--` on the command line:
 ##   --demo-stations       place a few stations along the path to the farm
 ##   --heatmap             start with the confidence heat map on
+##   --distance=<metres>   start with the camera this far away
 ##   --screenshot=<file>   save a PNG after a moment, then quit
 
 ## Tapping within this distance of a station takes it down instead of adding one.
@@ -43,8 +44,12 @@ func _on_tapped(screen_position: Vector2) -> void:
 func _handle_test_args() -> void:
 	for arg: String in OS.get_cmdline_user_args():
 		if arg == "--demo-stations":
-			for spot: Vector2 in [Vector2(5, 22), Vector2(15, 31), Vector2(27, 36), Vector2(40, 44), Vector2(-30, 12)]:
+			# A chain linked to the town toward the farm, and a cluster near the hamlet that isn't.
+			for spot: Vector2 in [Vector2(18, 20), Vector2(36, 40), Vector2(56, 56), Vector2(-122, 52), Vector2(-138, 38), Vector2(-150, 60)]:
 				SurveyMap.add_station(_world.ground_point(spot.x, spot.y))
+		elif arg.begins_with("--distance="):
+			_rig.distance = float(arg.trim_prefix("--distance="))
+			_rig._update_camera()
 		elif arg == "--heatmap":
 			SurveyMap.set_heat_map(true)
 		elif arg.begins_with("--screenshot="):

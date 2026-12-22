@@ -1,14 +1,18 @@
 extends Node3D
 ## Draws the survey stations as wooden posts with flags, and the links between them as
-## ink lines. These are the player's own tools, so they are always visible.
+## ink lines labelled with their length. These are the player's own tools, so they are
+## always visible.
+## Flag colors: gold = town square (permanent), red = linked back to the town,
+## pale blue = not connected to the town yet (can only sketch).
 
 const POST_HEIGHT: float = 1.8
 
 var _post_mesh := CylinderMesh.new()
 var _flag_mesh := BoxMesh.new()
 var _post_material := StandardMaterial3D.new()
-var _flag_material := StandardMaterial3D.new()
-var _permanent_flag_material := StandardMaterial3D.new()
+var _connected_flag := StandardMaterial3D.new()
+var _unconnected_flag := StandardMaterial3D.new()
+var _permanent_flag := StandardMaterial3D.new()
 var _line_material := StandardMaterial3D.new()
 var _line_mesh := ImmediateMesh.new()
 var _lines := MeshInstance3D.new()
@@ -21,8 +25,9 @@ func _ready() -> void:
 	_post_mesh.height = POST_HEIGHT
 	_flag_mesh.size = Vector3(0.6, 0.4, 0.04)
 	_post_material.albedo_color = Color(0.45, 0.3, 0.15)
-	_flag_material.albedo_color = Color(0.85, 0.15, 0.12)
-	_permanent_flag_material.albedo_color = Color(0.95, 0.75, 0.15)
+	_connected_flag.albedo_color = Color(0.85, 0.15, 0.12)
+	_unconnected_flag.albedo_color = Color(0.55, 0.75, 0.95)
+	_permanent_flag.albedo_color = Color(0.95, 0.75, 0.15)
 	_line_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_line_material.albedo_color = Color(0.12, 0.16, 0.35)
 	_line_material.no_depth_test = true
@@ -46,7 +51,12 @@ func _rebuild() -> void:
 		_markers.add_child(post)
 		var flag := MeshInstance3D.new()
 		flag.mesh = _flag_mesh
-		flag.material_override = _permanent_flag_material if SurveyMap.permanent[i] else _flag_material
+		if SurveyMap.permanent[i]:
+			flag.material_override = _permanent_flag
+		elif SurveyMap.connected[i]:
+			flag.material_override = _connected_flag
+		else:
+			flag.material_override = _unconnected_flag
 		flag.position = base + Vector3(0.3, POST_HEIGHT - 0.2, 0)
 		_markers.add_child(flag)
 
@@ -55,6 +65,24 @@ func _rebuild() -> void:
 		return
 	_line_mesh.surface_begin(Mesh.PRIMITIVE_LINES, _line_material)
 	for link: Vector2i in SurveyMap.links:
-		_line_mesh.surface_add_vertex(SurveyMap.positions[link.x] + Vector3(0, POST_HEIGHT, 0))
-		_line_mesh.surface_add_vertex(SurveyMap.positions[link.y] + Vector3(0, POST_HEIGHT, 0))
+		var a: Vector3 = SurveyMap.positions[link.x] + Vector3(0, POST_HEIGHT, 0)
+		var b: Vector3 = SurveyMap.positions[link.y] + Vector3(0, POST_HEIGHT, 0)
+		_line_mesh.surface_add_vertex(a)
+		_line_mesh.surface_add_vertex(b)
+		_markers.add_child(_distance_label(a.lerp(b, 0.5), SurveyMath.ground_distance(a, b)))
 	_line_mesh.surface_end()
+
+
+func _distance_label(at: Vector3, metres: float) -> Label3D:
+	var label := Label3D.new()
+	label.text = "%d m" % roundi(metres)
+	label.position = at
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	label.fixed_size = true
+	label.pixel_size = 0.0006
+	label.font_size = 32
+	label.outline_size = 10
+	label.modulate = Color(0.12, 0.16, 0.35)
+	label.outline_modulate = Color(1, 1, 1)
+	label.no_depth_test = true
+	return label

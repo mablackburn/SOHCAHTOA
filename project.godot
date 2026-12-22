@@ -77,7 +77,7 @@ reveal_sun_dir={
 }
 reveal_paper_color={
 "type": "color",
-"value": Color(0.97, 0.96, 0.93, 1)
+"value": Color(1, 1, 1, 1)
 }
 reveal_ink_color={
 "type": "color",

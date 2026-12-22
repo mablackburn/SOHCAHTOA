@@ -10,11 +10,11 @@ signal tapped(screen_position: Vector2)
 
 @export var yaw_degrees: float = 45.0
 @export var pitch_degrees: float = 55.0
-@export var distance: float = 75.0
+@export var distance: float = 110.0
 @export var min_distance: float = 10.0
-@export var max_distance: float = 140.0
+@export var max_distance: float = 380.0
 ## How far from the island's centre the camera can be panned.
-@export var bounds: float = 80.0
+@export var bounds: float = 200.0
 ## A touch that moves less than this many pixels counts as a tap.
 @export var tap_slop_pixels: float = 12.0
 

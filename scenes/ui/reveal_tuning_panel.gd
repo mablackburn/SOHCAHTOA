@@ -145,7 +145,8 @@ func _add_slider(spec: Dictionary) -> void:
 	slider.value_changed.connect(func(value: float) -> void:
 		SurveyMap.settings.set(property, value)
 		_show_value(property, value, spec["unit"])
-		SurveyMap.settings_changed())
+		SurveyMap.settings_changed()
+		_update_info())
 
 
 func _show_value(property: String, value: float, unit: String) -> void:
@@ -167,4 +168,9 @@ func _on_save() -> void:
 
 
 func _update_info() -> void:
-	_info.text = "Stations: %d   Links: %d" % [SurveyMap.station_count(), SurveyMap.links.size()]
+	var s := SurveyMap.settings
+	var unconnected := SurveyMap.connected.count(false)
+	_info.text = "Stations: %d   Links: %d   Not linked to town: %d\n" % [SurveyMap.station_count(), SurveyMap.links.size(), unconnected]
+	_info.text += "Town square reaches: full %d m · faded %d m · sketch %d m\n" % [
+			roundi(s.full_reach * s.town_strength), roundi(s.faded_reach * s.town_strength), roundi(s.sketch_reach * s.town_strength)]
+	_info.text += "A lone station sketches %d m (no color until linked to town)" % roundi(s.sketch_reach * s.base_strength)
