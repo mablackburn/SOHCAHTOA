@@ -3,7 +3,9 @@ extends Node3D
 ## (DESIGN.md, "Levels of finished" and "Trapped by your tools").
 ##
 ## Testing options, passed after `--` on the command line:
-##   --demo-stations       place a few stations south of the town square
+##   --demo-survey         a few stakes and readings south of the square (good and bad)
+##   --hook=<station>      take out the chain, hooked to this station
+##   --open-map            open the journal on the Map page
 ##   --heatmap             start with the coverage heat map on
 ##   --height-tool         start with the height tool unlocked
 ##   --chain               start with the measuring chain in hand
@@ -12,8 +14,6 @@ extends Node3D
 ##   --yaw=<deg> --pitch=<deg>   start with the camera at this angle
 ##   --screenshot=<file>   save a PNG after a moment, then quit
 
-## Survey lines of sight are checked this high above the ground at both ends.
-const INSTRUMENT_HEIGHT: float = 1.5
 ## Landmarks on the town's surviving map: a ring around the square, this far out.
 const TOWN_LANDMARK_RADIUS: float = 22.0
 
@@ -26,6 +26,7 @@ const TOWN_LANDMARK_RADIUS: float = 22.0
 @onready var _player: Player = $Player
 @onready var _chain: MeasuringChain = $MeasuringChain
 @onready var _tool_bar: CanvasLayer = $ToolBar
+@onready var _journal: CanvasLayer = $Journal
 
 
 func _ready() -> void:
@@ -43,8 +44,10 @@ func _ready() -> void:
 	_chain.player = _player
 	_chain.ground_height = _world.height_at
 	_tool_bar.setup(_chain)
+	_journal.setup(_chain)
+	_journal.opened.connect(func() -> void: _tool_bar.visible = false)
+	_journal.closed.connect(func() -> void: _tool_bar.visible = true)
 
-	SurveyMap.line_of_sight = _has_line_of_sight
 	SurveyMap.reset()
 	# Wait for the island's collision to be registered before checking lines of sight.
 	await get_tree().physics_frame
@@ -62,12 +65,6 @@ func _add_town_map() -> void:
 		var a := TAU * i / 6.0
 		var spot := Vector2(sin(a), cos(a)) * TOWN_LANDMARK_RADIUS
 		SurveyMap.add_station(_world.ground_point(spot.x, spot.y), true)
-
-
-func _has_line_of_sight(a: Vector3, b: Vector3) -> bool:
-	var up := Vector3(0, INSTRUMENT_HEIGHT, 0)
-	var query := PhysicsRayQueryParameters3D.create(a + up, b + up, 1)
-	return get_world_3d().direct_space_state.intersect_ray(query).is_empty()
 
 
 ## Game-level input: the tool buttons, and the mouse cursor.
@@ -130,9 +127,13 @@ func _ground_under(screen_position: Vector2) -> Variant:
 
 func _handle_test_args() -> void:
 	for arg: String in OS.get_cmdline_user_args():
-		if arg == "--demo-stations":
-			for spot: Vector2 in [Vector2(8, 36), Vector2(-8, 36), Vector2(0, 49), Vector2(14, 50), Vector2(-20, 44)]:
-				SurveyMap.add_station(_world.ground_point(spot.x, spot.y))
+		if arg == "--demo-survey":
+			_add_demo_survey()
+		elif arg.begins_with("--hook="):
+			_chain.active = true
+			_chain.hook(int(arg.trim_prefix("--hook=")))
+		elif arg == "--open-map":
+			_journal.set_open.call_deferred(true)
 		elif arg == "--height-tool":
 			SurveyMap.set_height_tool(true)
 		elif arg == "--chain":
@@ -152,6 +153,21 @@ func _handle_test_args() -> void:
 			SurveyMap.set_heat_map(true)
 		elif arg.begins_with("--screenshot="):
 			_save_screenshot_and_quit(arg.trim_prefix("--screenshot="))
+
+
+## A small survey south of the square, for screenshots:
+## stake 7 is measured well from landmarks 1 and 2 (fixed: a mapped triangle);
+## stake 8 is measured well from landmark 1 but read with a slack chain from stake 7.
+func _add_demo_survey() -> void:
+	var p := SurveyMap.add_station(_world.ground_point(13, 27))
+	var q := SurveyMap.add_station(_world.ground_point(0, 38))
+	for pair: Vector2i in [Vector2i(1, p), Vector2i(2, p), Vector2i(1, q)]:
+		var a := SurveyMap.positions[pair.x]
+		var b := SurveyMap.positions[pair.y]
+		SurveyMap.record_measurement(pair.x, pair.y, snappedf(a.distance_to(b), 0.1))
+	var slack := SurveyMap.positions[p].distance_to(SurveyMap.positions[q])
+	SurveyMap.record_measurement(p, q, SurveyMath.chain_reading(
+			PackedVector3Array([SurveyMap.positions[p], SurveyMap.positions[q]]), false, SurveyMath.sag_error(slack), false))
 
 
 func _save_screenshot_and_quit(path: String) -> void:

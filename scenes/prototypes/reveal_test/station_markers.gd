@@ -1,45 +1,56 @@
 extends Node3D
-## Draws the survey stations as wooden posts with flags, and the links between them as
-## ink lines labelled with their length. Nearest-neighbour pairs that couldn't be measured
-## get a red line ("too steep") or an orange one ("blocked": something is in the way).
-## These are the player's own tools, so they are always visible.
-## Flag colors: gold = town square (permanent), red = linked back to the town,
-## pale blue = not connected to the town yet (can only sketch).
+## Draws the survey stations as they'd look in the real world: the town's landmarks are
+## short stone markers with a brass cap, the player's stakes are plain wooden stakes with
+## a strip of red cloth. Nothing shows how they're connected or how far apart they are —
+## that only goes on the player's map.
+## Testing only: with SurveyMap.debug_truth on, every measurement is drawn as a line
+## (green = good, red = bad) with its reading.
 
-const POST_HEIGHT: float = 1.8
+const STAKE_HEIGHT: float = 1.1
+const MARKER_HEIGHT: float = 0.6
 
-var _post_mesh := CylinderMesh.new()
-var _flag_mesh := BoxMesh.new()
-var _post_material := StandardMaterial3D.new()
-var _connected_flag := StandardMaterial3D.new()
-var _unconnected_flag := StandardMaterial3D.new()
-var _permanent_flag := StandardMaterial3D.new()
-var _line_material := StandardMaterial3D.new()
-var _steep_material := StandardMaterial3D.new()
-var _blocked_material := StandardMaterial3D.new()
+var _stake_mesh := CylinderMesh.new()
+var _cloth_mesh := BoxMesh.new()
+var _marker_mesh := CylinderMesh.new()
+var _cap_mesh := CylinderMesh.new()
+var _wood := StandardMaterial3D.new()
+var _cloth := StandardMaterial3D.new()
+var _stone := StandardMaterial3D.new()
+var _brass := StandardMaterial3D.new()
+var _good_line := StandardMaterial3D.new()
+var _bad_line := StandardMaterial3D.new()
 var _line_mesh := ImmediateMesh.new()
 var _lines := MeshInstance3D.new()
 var _markers := Node3D.new()
 
 
 func _ready() -> void:
-	_post_mesh.top_radius = 0.07
-	_post_mesh.bottom_radius = 0.09
-	_post_mesh.height = POST_HEIGHT
-	_flag_mesh.size = Vector3(0.6, 0.4, 0.04)
-	_post_material.albedo_color = Color(0.45, 0.3, 0.15)
-	_connected_flag.albedo_color = Color(0.85, 0.15, 0.12)
-	_unconnected_flag.albedo_color = Color(0.55, 0.75, 0.95)
-	_permanent_flag.albedo_color = Color(0.95, 0.75, 0.15)
-	_line_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_line_material.albedo_color = Color(0.12, 0.16, 0.35)
-	_line_material.no_depth_test = true
-	_steep_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_steep_material.albedo_color = Color(0.85, 0.25, 0.2)
-	_steep_material.no_depth_test = true
-	_blocked_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_blocked_material.albedo_color = Color(0.95, 0.55, 0.1)
-	_blocked_material.no_depth_test = true
+	_stake_mesh.top_radius = 0.03
+	_stake_mesh.bottom_radius = 0.045
+	_stake_mesh.height = STAKE_HEIGHT
+	_stake_mesh.radial_segments = 8
+	_cloth_mesh.size = Vector3(0.04, 0.22, 0.12)
+	_marker_mesh.top_radius = 0.16
+	_marker_mesh.bottom_radius = 0.22
+	_marker_mesh.height = MARKER_HEIGHT
+	_marker_mesh.radial_segments = 8
+	_cap_mesh.top_radius = 0.07
+	_cap_mesh.bottom_radius = 0.07
+	_cap_mesh.height = 0.03
+	_wood.albedo_color = Color(0.55, 0.38, 0.2)
+	_wood.roughness = 0.9
+	_cloth.albedo_color = Color(0.8, 0.12, 0.1)
+	_cloth.roughness = 0.95
+	_stone.albedo_color = Color(0.62, 0.6, 0.56)
+	_stone.roughness = 0.95
+	_brass.albedo_color = Color(0.78, 0.6, 0.25)
+	_brass.metallic = 0.8
+	_brass.roughness = 0.35
+	for mat: StandardMaterial3D in [_good_line, _bad_line]:
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.no_depth_test = true
+	_good_line.albedo_color = Color(0.1, 0.65, 0.25)
+	_bad_line.albedo_color = Color(0.9, 0.2, 0.15)
 
 	_lines.mesh = _line_mesh
 	add_child(_lines)
@@ -53,44 +64,45 @@ func _rebuild() -> void:
 		child.queue_free()
 	for i: int in SurveyMap.positions.size():
 		var base: Vector3 = SurveyMap.positions[i]
-		var post := MeshInstance3D.new()
-		post.mesh = _post_mesh
-		post.material_override = _post_material
-		post.position = base + Vector3(0, POST_HEIGHT * 0.5, 0)
-		_markers.add_child(post)
-		var flag := MeshInstance3D.new()
-		flag.mesh = _flag_mesh
+		if SurveyMap.town_core[i]:
+			continue  # the town's own map has no marker of its own
 		if SurveyMap.permanent[i]:
-			flag.material_override = _permanent_flag
-		elif SurveyMap.connected[i]:
-			flag.material_override = _connected_flag
+			_add_mesh(_marker_mesh, _stone, base + Vector3(0, MARKER_HEIGHT * 0.5, 0))
+			_add_mesh(_cap_mesh, _brass, base + Vector3(0, MARKER_HEIGHT + 0.01, 0))
 		else:
-			flag.material_override = _unconnected_flag
-		flag.position = base + Vector3(0.3, POST_HEIGHT - 0.2, 0)
-		_markers.add_child(flag)
+			_add_mesh(_stake_mesh, _wood, base + Vector3(0, STAKE_HEIGHT * 0.5 - 0.1, 0))
+			_add_mesh(_cloth_mesh, _cloth, base + Vector3(0.04, STAKE_HEIGHT - 0.25, 0))
 
 	_line_mesh.clear_surfaces()
-	_draw_lines(SurveyMap.links, _line_material, SurveyMath.Measure.OK)
-	_draw_lines(SurveyMap.too_steep, _steep_material, SurveyMath.Measure.TOO_STEEP)
-	_draw_lines(SurveyMap.blocked, _blocked_material, SurveyMath.Measure.BLOCKED)
+	if OS.is_debug_build() and SurveyMap.debug_truth:
+		_draw_truth(true, _good_line)
+		_draw_truth(false, _bad_line)
 
 
-func _draw_lines(pairs: Array[Vector2i], material: StandardMaterial3D, kind: SurveyMath.Measure) -> void:
-	if pairs.is_empty():
-		return
-	_line_mesh.surface_begin(Mesh.PRIMITIVE_LINES, material)
-	for pair: Vector2i in pairs:
-		var a: Vector3 = SurveyMap.positions[pair.x] + Vector3(0, POST_HEIGHT, 0)
-		var b: Vector3 = SurveyMap.positions[pair.y] + Vector3(0, POST_HEIGHT, 0)
+func _add_mesh(mesh: Mesh, material: Material, at: Vector3) -> void:
+	var instance := MeshInstance3D.new()
+	instance.mesh = mesh
+	instance.material_override = material
+	instance.position = at
+	_markers.add_child(instance)
+
+
+func _draw_truth(good: bool, material: StandardMaterial3D) -> void:
+	var any := false
+	for m: Dictionary in SurveyMap.measurements:
+		if m["good"] != good:
+			continue
+		if not any:
+			_line_mesh.surface_begin(Mesh.PRIMITIVE_LINES, material)
+			any = true
+		var a: Vector3 = SurveyMap.positions[m["a"]] + Vector3(0, 1.0, 0)
+		var b: Vector3 = SurveyMap.positions[m["b"]] + Vector3(0, 1.0, 0)
 		_line_mesh.surface_add_vertex(a)
 		_line_mesh.surface_add_vertex(b)
-		var text := "%d m" % roundi(SurveyMath.ground_distance(a, b))
-		if kind == SurveyMath.Measure.TOO_STEEP:
-			text = "too steep (%d%%)" % roundi(SurveyMath.slope_between(a, b) * 100.0)
-		elif kind == SurveyMath.Measure.BLOCKED:
-			text = "blocked"
-		_markers.add_child(_label(a.lerp(b, 0.5), text, material.albedo_color))
-	_line_mesh.surface_end()
+		var true_distance := SurveyMath.ground_distance(a, b)
+		_markers.add_child(_label(a.lerp(b, 0.5), "%.1f m (true %.1f)" % [m["reading"], true_distance], material.albedo_color))
+	if any:
+		_line_mesh.surface_end()
 
 
 func _label(at: Vector3, text: String, color: Color) -> Label3D:

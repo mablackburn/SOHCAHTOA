@@ -1,0 +1,134 @@
+extends CanvasLayer
+## The journal (Tab / View button): the player's map and their backpack.
+## Opening it pauses the game and frees the mouse cursor; closing it puts things back.
+## Switch pages with the tabs, Q / E, or LB / RB.
+
+signal opened
+signal closed
+
+var _chain: MeasuringChain
+var _root: Control
+var _tabs: TabContainer
+var _map: FieldMap
+var _chain_button: Button
+var _mouse_mode_before: Input.MouseMode = Input.MOUSE_MODE_VISIBLE
+
+
+## Call once with the chain tool, so the backpack can hand it to the player.
+func setup(chain: MeasuringChain) -> void:
+	_chain = chain
+
+
+func is_open() -> bool:
+	return _root.visible
+
+
+func _ready() -> void:
+	layer = 20
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_root = Control.new()
+	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_root.visible = false
+	add_child(_root)
+
+	var dim := ColorRect.new()
+	dim.color = Color(0.1, 0.08, 0.06, 0.55)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_root.add_child(dim)
+
+	_tabs = TabContainer.new()
+	_tabs.set_anchors_preset(Control.PRESET_FULL_RECT)
+	for side: String in ["left", "right"]:
+		_tabs.set("offset_" + side, 60.0 if side == "left" else -60.0)
+	_tabs.offset_top = 40.0
+	_tabs.offset_bottom = -40.0
+	_root.add_child(_tabs)
+
+	_map = FieldMap.new()
+	_map.name = "Map"
+	_tabs.add_child(_map)
+
+	var backpack := MarginContainer.new()
+	backpack.name = "Backpack"
+	for side: String in ["left", "right", "top", "bottom"]:
+		backpack.add_theme_constant_override("margin_" + side, 24)
+	_tabs.add_child(backpack)
+	var list := VBoxContainer.new()
+	list.add_theme_constant_override("separation", 12)
+	backpack.add_child(list)
+
+	_chain_button = Button.new()
+	_chain_button.toggle_mode = true
+	_chain_button.custom_minimum_size = Vector2(360, 48)
+	_chain_button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_chain_button.toggled.connect(func(on: bool) -> void:
+		if _chain != null:
+			_chain.active = on
+		_refresh_backpack())
+	list.add_child(_chain_button)
+	list.add_child(_item_label("Survey stakes — a good bundle of them, with red cloth."))
+	list.add_child(_item_label("Field book — every chain reading goes in it, and onto the Map page."))
+	for i: int in 3:
+		list.add_child(_item_label("— empty —", 0.45))
+
+	var hint := Label.new()
+	hint.text = "Tab / View: close     Q / E or LB / RB: change page"
+	hint.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	hint.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	hint.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	hint.offset_bottom = -12.0
+	hint.add_theme_color_override("font_color", Color(1, 0.97, 0.9))
+	_root.add_child(hint)
+
+
+func _item_label(text: String, alpha: float = 1.0) -> Label:
+	var label := Label.new()
+	label.text = text
+	label.modulate.a = alpha
+	return label
+
+
+# _input, not _unhandled_input: otherwise a focused button would swallow Tab (focus next).
+func _input(event: InputEvent) -> void:
+	if event.is_action_pressed(&"open_journal"):
+		set_open(not is_open())
+		get_viewport().set_input_as_handled()
+	elif is_open() and (event.is_action_pressed(&"journal_prev_page") or event.is_action_pressed(&"journal_next_page")):
+		var step := -1 if event.is_action_pressed(&"journal_prev_page") else 1
+		_tabs.current_tab = wrapi(_tabs.current_tab + step, 0, _tabs.get_tab_count())
+		_focus_page()
+		get_viewport().set_input_as_handled()
+	elif is_open() and event.is_action_pressed(&"ui_cancel"):
+		set_open(false)
+		get_viewport().set_input_as_handled()
+
+
+func set_open(open: bool) -> void:
+	if open == is_open():
+		return
+	_root.visible = open
+	get_tree().paused = open
+	if open:
+		_mouse_mode_before = Input.mouse_mode
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		_map.refresh()
+		_refresh_backpack()
+		_focus_page()
+		opened.emit()
+	else:
+		Input.mouse_mode = _mouse_mode_before
+		closed.emit()
+
+
+func _focus_page() -> void:
+	if _tabs.get_current_tab_control().name == &"Backpack":
+		_chain_button.grab_focus()
+	else:
+		_tabs.get_tab_bar().grab_focus()
+
+
+func _refresh_backpack() -> void:
+	var out := _chain != null and _chain.active
+	_chain_button.set_pressed_no_signal(out)
+	_chain_button.text = "Measuring chain (%d m)  —  %s" % [
+			roundi(SurveyMap.settings.chain_length), "in hand" if out else "packed away"]

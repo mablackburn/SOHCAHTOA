@@ -14,7 +14,9 @@ The distinguishing idea: **it's an adventure first.** Fun comes first; learning 
 - **Learning by accident.** Players pick up real surveying and trigonometry because it makes them better at the game. Nothing is graded.
 - **No forced tutorials.** All teaching is optional and comes from visiting Grandfather. Players who already know what they're doing can just play.
 - **Controller or keyboard and mouse.** Touch and mobile are no longer the focus.
-- **Authentic, diegetic tools.** No floating UI rings or always-on overlays. Information comes from the instruments themselves (a chain you can see go slack and tight, a stake in the ground, a notebook), not from heads-up graphics.
+- **Authentic, diegetic tools.** No floating UI rings or always-on overlays. Information comes from the instruments themselves (a chain you can see go slack and tight, a stake in the ground, the map in the journal), not from heads-up graphics. Stakes in the world don't show what they're connected to or how far apart they are.
+- **Real cartography, unexplained.** Doing it wrong means the map doesn't come back; the game never says why. Grandfather does, if asked.
+- **Looks:** Forward+ renderer (real lighting, shadows, ambient occlusion). Blank paper stays pure white.
 - **Platforms:** PC and Mac first, Nintendo Switch later. Web, mobile and classroom versions are no longer goals (see "Ideas set aside").
 
 ## The central mechanic: the world exists only when it is mapped
@@ -34,17 +36,39 @@ In this world, places are only visible when they are recorded on the island's sp
 
 ### Surveying with the measuring chain
 
-The first tool is a **20 m measuring chain**. It works like a real one:
+The first tool is a **20 m measuring chain** (metal links, a brass tally tag every 2 m). It works like a real one:
 
-1. The player hooks one end of the chain to a **known point** — a town landmark or a stake they've already surveyed.
-2. They walk away. The chain pays out behind them, **sagging on the ground** while slack. It can't stretch past 20 m.
-3. When they reach the spot they want, they **pull the chain tight**. A taut, straight chain gives a measurement; if a tree, wall, building or hill is in the way, the chain can't lie straight and there's no measurement.
-4. They **drive a stake** at that end. The stake now has one measured distance.
-5. To fix the stake's position, they measure to it from a **second known point**.
+1. The player **hooks** one end of the chain to a stake or a town landmark.
+2. They walk away. The chain pays out behind them and drags on the ground. It's a physical tether: **they can't walk more than 20 m from where it's hooked.**
+3. The chain **catches on trees, walls and buildings**. Walk round one and it wraps round it; walk back the way you came to unwrap it.
+4. They **pull the chain tight** (hold a button; they stop walking while pulling).
+5. They **read the chain**: at another stake, or on open ground, driving a new stake. The reading goes into the field book. The chain stays hooked at the stake just reached, ready for the next leg.
 
-No floating range ring or preview lines: the chain itself shows its reach (it pulls taut at 20 m) and whether the way is clear.
+**Decided:** links come **only from chain measurements the player makes**. Nothing links automatically.
 
-**Decided:** links come **only from chain measurements the player makes**. Nothing links automatically; the player chooses which points to measure between. (This replaces the prototype's automatic nearest-two linking.)
+### The rules of real surveying, never spelled out
+
+The game follows real cartography. **When the player does something wrong, the map simply doesn't come back** — no error messages, no warnings, no hints on screen. If they're stuck, Grandfather explains.
+
+- **A reading is the chain's real length along its path.** It's only a good measurement if it matches the true horizontal distance (within about 15 cm).
+  - **Kinked round an obstacle**: the chain's path is longer than the straight line → reads long → no good.
+  - **Slack** (not pulled tight): the sag adds length → no good. (Walking the chain out to its full 20 m pulls it tight on its own.)
+  - **On a slope**: a chain laid along a slope reads longer than the horizontal distance → no good beyond gentle slopes. A height tool later lets the chain be held level.
+- **One distance doesn't fix a point.** A stake is **fixed** once good measurements reach it from **two fixed points** (town landmarks or other fixed stakes) — two distances from two known points pin down where it is.
+- **Thin triangles don't count.** If the two lines meet at a very shallow or very wide angle (under 20°, or over 160°), the stake isn't fixed — just like a real surveyor's "weak geometry".
+- Bad readings stay in the field book as written; re-measuring the same pair replaces the old reading.
+
+### The journal: map and backpack
+
+Pressing **Tab** (View button on a controller) opens the journal and pauses the game.
+
+- **Map page:** the player's own map, plotted the way a surveyor plots a field book — only from what they recorded, never from the true world.
+  - The town's surviving map: the square and its landmarks (△).
+  - A stake with one reading from a plotted point: a short **compass arc** at that distance.
+  - A stake with readings from two plotted points: drawn **where the two arcs cross**, using the readings. Bad readings put it in the wrong place, or the arcs don't meet.
+  - Every reading between plotted points: a pencil line labelled with the reading. Stakes in the world show none of this.
+  - A north arrow and a scale bar.
+- **Backpack page:** what the player carries — the chain, survey stakes, the field book, and empty slots for tools still to be found. Take tools out or put them away here.
 
 ### Levels of "finished"
 
@@ -52,10 +76,10 @@ How finished an area looks depends on **how well it is surveyed**:
 
 | Band | Look | What it takes |
 |---|---|---|
-| Full | Full color and texture; paths and roads visible | Inside a triangle of **fixed** points |
-| Faded | Desaturated toward black and white; paths still visible | Along measured distances and around stakes |
-| Sketched | Ink outlines on white, like an unfinished drawing | The edges of surveyed ground; anything not tied to the town |
-| Blank | Pure white, flat: nothing shows through | Unsurveyed |
+| Full | Full color and texture; paths and roads visible | Inside a triangle of **fixed** points whose sides are all good measurements (or two town landmarks) |
+| Faded | Desaturated toward black and white; paths still visible | Along good measurements tied back to the town |
+| Sketched | Ink outlines on white, like an unfinished drawing | The edges of surveyed ground; good measurements not tied to the town |
+| Blank | Pure white, flat: nothing shows through | Unsurveyed, or measured badly. A stake on its own reveals nothing. |
 
 - **A single distance is not enough for color.** A measured distance only brings the land along it to Faded or Sketched.
 - **Full color needs verified triangulation.** A stake becomes **fixed** when it has been measured from **two known points** (town landmarks or other fixed stakes). Two distances from two known points pin down exactly where a point is. Land inside a triangle of fixed points comes back in full color.
@@ -95,7 +119,7 @@ The look and feel draws on classic third-person adventure games — exploration,
 The player's **grandfather** is the cartographer who made the island's great map. When the map is destroyed he is in poor health and can't survey the island himself.
 
 - He lives in town (**Open question:** where — a workshop near the town hall? a house with a view over the square?).
-- **The player can visit him at any time.** He'll explain how to survey, how to use a newly found tool, or give a hint about a problem — but only when asked.
+- **The player can visit him at any time.** He'll explain how to survey, how to use a newly found tool, or give a hint about a problem — but only when asked. He's where the hidden rules come out: "pull the chain tight or it reads long", "a chain bent round a tree measures the tree, not the distance", "you need two known points to fix a stake", "don't make your triangles too thin".
 - This replaces forced tutorials: experienced players can ignore him; anyone stuck knows where to go.
 - His health and spirits could improve as the island comes back to life.
 
@@ -195,9 +219,13 @@ Controller or keyboard and mouse.
 |---|---|---|
 | Move (relative to the camera) | Left stick | W A S D |
 | Rotate the camera (horizontally and vertically) | Right stick | Mouse |
-| Zoom the camera | **Open question** (e.g. click right stick to cycle) | Scroll wheel |
-| Interact / use tool | **Open question** (e.g. A) | E or left click |
-| Switch tool | **Open question** (e.g. D-pad) | Number keys or Q |
+| Zoom the camera | D-pad up / down | Scroll wheel |
+| Swing the camera behind the player | Click right stick | Middle mouse |
+| Use tool (hook, read the chain, drive a stake) | A | E or left click |
+| Pull the chain tight (hold) | RT | Right mouse or F |
+| Take out / put away the tool | Y | Q |
+| Journal (map and backpack) | View | Tab |
+| Change journal page | LB / RB | Q / E |
 
 - **Camera:** third-person, orbiting the player like classic 3D adventure games. The player rotates it freely, independent of which way the character is moving.
 - Movement is relative to the camera: pushing forward walks away from the camera.
@@ -216,6 +244,7 @@ Tools for tuning the game while it is being made. They appear only in debug/test
 
 - **Reveal tuning panel:** sliders for how far each band spreads, chain length, the town map's radius, the steepest slope allowed without a height tool, and a switch to unlock the height tool.
 - **Coverage view:** a heat map showing why an area looks the way it does.
+- **Measurement truth:** draws every measurement in the world, green if good and red if bad, with its reading and the true distance.
 - A way to save tuned values so the best settings become the game's defaults.
 
 ## Ideas set aside

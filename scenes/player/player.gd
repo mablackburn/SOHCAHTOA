@@ -23,11 +23,49 @@ var can_move: bool = true
 @onready var _body: Node3D = $Body
 
 var _bob_time: float = 0.0
+var _leash_on: bool = false
+var _leash_point := Vector3.ZERO
+var _leash_radius: float = 0.0
 
 
 ## Turn to face a direction at once. Yaw in radians; 0 faces +Z (south), PI faces north.
 func face(yaw: float) -> void:
 	_body.rotation.y = yaw
+
+
+## Where the player holds things (the end of the chain).
+func hand_position() -> Vector3:
+	return global_position + Vector3(0, 0.9, 0) + _body.global_basis.z * 0.35
+
+
+## Keep the player within `radius` metres (across the ground) of `point`, like the end of
+## a chain hooked there. Call every frame the chain changes.
+func set_leash(point: Vector3, radius: float) -> void:
+	_leash_on = true
+	_leash_point = point
+	_leash_radius = maxf(radius, 0.0)
+
+
+func clear_leash() -> void:
+	_leash_on = false
+
+
+func _apply_leash() -> void:
+	if not _leash_on:
+		return
+	var offset := Vector2(global_position.x - _leash_point.x, global_position.z - _leash_point.z)
+	var length := offset.length()
+	if length <= _leash_radius or length < 0.001:
+		return
+	# Pulled back to the end of the chain, and stop moving outward.
+	var dir := offset / length
+	var held := Vector2(_leash_point.x, _leash_point.z) + dir * _leash_radius
+	global_position.x = held.x
+	global_position.z = held.y
+	var outward := velocity.x * dir.x + velocity.z * dir.y
+	if outward > 0.0:
+		velocity.x -= dir.x * outward
+		velocity.z -= dir.y * outward
 
 
 func _physics_process(delta: float) -> void:
@@ -47,6 +85,7 @@ func _physics_process(delta: float) -> void:
 	else:
 		velocity.y -= gravity * delta
 	move_and_slide()
+	_apply_leash()
 
 	if wish.length() > 0.1:
 		var target_yaw := atan2(wish.x, wish.z)

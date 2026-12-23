@@ -11,7 +11,9 @@ var _checks: int = 0
 
 func _init() -> void:
 	_test_distances()
-	_test_links()
+	_test_chain_readings()
+	_test_fixing()
+	_test_circles()
 	_test_triangles()
 	_test_connectivity()
 	_test_bands()
@@ -45,32 +47,60 @@ func _test_distances() -> void:
 			"outside a triangle is the distance to its nearest edge")
 
 
-func _test_links() -> void:
-	var positions := PackedVector3Array([Vector3(0, 0, 0), Vector3(10, 0, 0), Vector3(50, 0, 0)])
-	var result := Survey.evaluate_links(positions, 15.0, INF)
-	_check(result.links.size() == 1 and result.links[0] == Vector2i(0, 1), "only stations within the chain's length are linked")
-	_check(Survey.evaluate_links(PackedVector3Array(), 15.0, INF).links.is_empty(), "no stations, no links")
+func _test_chain_readings() -> void:
+	var a := Vector3(0, 0, 0)
+	var b := Vector3(12, 0, 0)
+	var straight := PackedVector3Array([a, b])
+	var tol := 0.15
+	_check(is_equal_approx(Survey.chain_reading(straight, true, 0.5, false), 12.0), "a straight, tight chain reads the true distance")
+	_check(Survey.is_good_reading(Survey.chain_reading(straight, true, 0.5, false), a, b, tol), "...and that is a good measurement")
 
-	# Five stations in a row, 5 m apart: each links only to its nearest two.
-	var row := PackedVector3Array([Vector3(0, 0, 0), Vector3(5, 0, 0), Vector3(10, 0, 0), Vector3(15, 0, 0), Vector3(20, 0, 0)])
-	var row_links := Survey.evaluate_links(row, 50.0, INF).links
-	_check(not row_links.has(Vector2i(0, 4)) and not row_links.has(Vector2i(0, 3)), "stations don't link past their nearest two")
-	_check(row_links.has(Vector2i(0, 1)) and row_links.has(Vector2i(0, 2)), "each station links to its nearest two")
+	var slack := Survey.chain_reading(straight, false, Survey.sag_error(12.0), false)
+	_check(slack > 12.0 and not Survey.is_good_reading(slack, a, b, tol), "a slack chain reads long: not a good measurement")
 
-	var hill := PackedVector3Array([Vector3(0, 0, 0), Vector3(10, 5, 0)])
-	var steep_result := Survey.evaluate_links(hill, 15.0, 0.1)
-	var steep_pairs := steep_result.too_steep
-	_check(steep_result.links.is_empty() and steep_pairs.size() == 1 and steep_pairs[0] == Vector2i(0, 1),
-			"too steep to link without a height tool, and reported as too steep")
-	_check(Survey.evaluate_links(hill, 15.0, INF).links.size() == 1, "links across slopes once slope is unlimited")
+	# Bent round a tree at (6, 0, 2): the chain's path is longer than the straight line.
+	var bent := Survey.chain_reading(PackedVector3Array([a, Vector3(6, 0, 2), b]), true, 0.5, false)
+	_check(not Survey.is_good_reading(bent, a, b, tol), "a chain kinked round an obstacle reads long: not good")
 
-	# A wall between station 0 and station 1 (anything crossing x = 3 is blocked).
-	var wall := func(a: Vector3, b: Vector3) -> bool: return not ((a.x < 3.0) != (b.x < 3.0))
-	var walled := PackedVector3Array([Vector3(0, 0, 0), Vector3(6, 0, 0), Vector3(0, 0, 8), Vector3(0, 0, 30)])
-	var walled_result := Survey.evaluate_links(walled, 20.0, INF, 2, wall)
-	_check(walled_result.blocked.has(Vector2i(0, 1)) and not walled_result.links.has(Vector2i(0, 1)),
-			"a blocked line of sight is not measured, and reported as blocked")
-	_check(not walled_result.links.has(Vector2i(0, 3)), "a blocked neighbour is not replaced by a farther station")
+	# 20 m across, 6 m up: along the slope it reads ~20.9 m.
+	var low := Vector3(0, 0, 0)
+	var high := Vector3(20, 6, 0)
+	var on_slope := Survey.chain_reading(PackedVector3Array([low, high]), true, 0.5, false)
+	_check(not Survey.is_good_reading(on_slope, low, high, tol), "a chain laid along a steep slope reads long: not good")
+	var levelled := Survey.chain_reading(PackedVector3Array([low, high]), true, 0.5, true)
+	_check(Survey.is_good_reading(levelled, low, high, tol), "held level (height tool), the same slope measures fine")
+	var gentle := Survey.chain_reading(PackedVector3Array([low, Vector3(20, 1, 0)]), true, 0.5, false)
+	_check(Survey.is_good_reading(gentle, low, Vector3(20, 1, 0), tol), "a gentle slope is within tolerance")
+
+
+func _test_fixing() -> void:
+	# Landmarks 0 and 1, 20 m apart. Stake 2 off to the side; stake 3 in line with both.
+	var positions := PackedVector3Array([Vector3(0, 0, 0), Vector3(20, 0, 0), Vector3(10, 0, 12), Vector3(30, 0, 0)])
+	var known: Array[bool] = [true, true, false, false]
+	var one: Array[Vector2i] = [Vector2i(0, 2)]
+	_check(not Survey.fixed_stations(positions, known, one, 20.0)[2], "one measurement doesn't fix a stake")
+	var two: Array[Vector2i] = [Vector2i(0, 2), Vector2i(1, 2)]
+	var fixed := Survey.fixed_stations(positions, known, two, 20.0)
+	_check(fixed[2], "measurements from two known points fix a stake")
+	var in_line: Array[Vector2i] = [Vector2i(0, 3), Vector2i(1, 3)]
+	_check(not Survey.fixed_stations(positions, known, in_line, 20.0)[3], "two known points in line with the stake don't fix it (no angle)")
+	# Stake 3 measured from fixed stake 2 and landmark 1: fixed in a second round.
+	var chained: Array[Vector2i] = [Vector2i(0, 2), Vector2i(1, 2), Vector2i(2, 3), Vector2i(1, 3)]
+	positions[3] = Vector3(28, 0, 14)
+	_check(Survey.fixed_stations(positions, known, chained, 20.0)[3], "a fixed stake can help fix the next one")
+
+	var sides: Array[Vector2i] = [Vector2i(0, 1), Vector2i(0, 2), Vector2i(1, 2)]
+	var mapped := Survey.mapped_triangles(4, fixed, sides)
+	_check(mapped.size() == 1 and mapped[0] == Vector3i(0, 1, 2), "a triangle of fixed points with known sides is mapped")
+	var unfixed: Array[bool] = [true, true, false, false]
+	_check(Survey.mapped_triangles(4, unfixed, sides).is_empty(), "a triangle with an unfixed corner is not mapped")
+
+
+func _test_circles() -> void:
+	var hits := Survey.circle_intersections(Vector2(0, 0), 5.0, Vector2(8, 0), 5.0)
+	_check(hits.size() == 2 and is_equal_approx(hits[0].x, 4.0) and is_equal_approx(absf(hits[0].y), 3.0),
+			"two arcs cross where a 3-4-5 triangle says they should")
+	_check(Survey.circle_intersections(Vector2(0, 0), 2.0, Vector2(10, 0), 2.0).is_empty(), "arcs too short to meet don't cross")
 
 
 func _test_triangles() -> void:

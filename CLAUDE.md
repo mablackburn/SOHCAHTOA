@@ -15,7 +15,7 @@ The full game design lives in [DESIGN.md](DESIGN.md). Read it before designing o
 ## Engine and tools
 
 - Godot 4.8 stable, standard build (GDScript, not .NET/C#).
-- Renderer: **Compatibility** (OpenGL). Chosen originally for web export (no longer a goal); kept for now because it suits Switch-level hardware. Switching to Mobile or Forward+ is possible later if the look needs it.
+- Renderer: **Forward+** (switched from Compatibility on 2026-12-23 for better looks: real lighting, shadows, SSAO). Mobile renderer is set for mobile-class targets; a Switch port may need it. Linear tone mapping keeps blank paper (emission 1.0) pure white — check that if tone mapping changes.
 - Physics: Jolt.
 - Editor: `C:\Program Files\Godot_v4.8-stable_win64.exe\Godot_v4.8-stable_win64.exe`
 - Console build for command-line checks: `C:\Program Files\Godot_v4.8-stable_win64.exe\Godot_v4.8-stable_win64_console.exe`
@@ -51,24 +51,25 @@ Web, mobile and classroom versions were dropped (see DESIGN.md, "Ideas set aside
 ## Checking work
 
 - Math tests: `& "<console exe>" --headless --path . --script res://tests/run_tests.gd` (exit code 0 = all pass).
-- See the game without the developer: run the windowed console exe with user args after `--`, e.g. `& "<console exe>" --path . -- --demo-stations --screenshot=<scratchpad>\shot.png`, then read the PNG. Also `--heatmap`, `--height-tool`, `--chain`, `--player-at=x,z`, `--distance=m`, `--yaw=deg`, `--pitch=deg` (screenshot runs don't capture the mouse). These args are handled in `scenes/prototypes/reveal_test/reveal_test.gd` (debug builds only).
+- See the game without the developer: run the windowed console exe with user args after `--`, e.g. `& "<console exe>" --path . -- --demo-survey --screenshot=<scratchpad>\shot.png`, then read the PNG. Also `--hook=<station>`, `--open-map`, `--heatmap`, `--height-tool`, `--chain`, `--player-at=x,z`, `--distance=m`, `--yaw=deg`, `--pitch=deg` (screenshot runs don't capture the mouse). These args are handled in `scenes/prototypes/reveal_test/reveal_test.gd` (debug builds only).
 
 ## Mapping reveal (how it's built)
 
-> The prototype below predates the new direction (touch controls, tap-to-walk, auto nearest-two links, chain ring overlay). DESIGN.md describes where it's going: controller/KBM, orbit camera, a physical chain hooked to known points and pulled tight, full color only from triangles of fixed points.
-
-- `scripts/mapping/survey_math.gd` — pure math: links (with slope limit), triangles, connectivity to town, distances, bands. Tested.
-- `scripts/mapping/survey_map.gd` — autoload `SurveyMap`: stations, links, triangles, tool unlocks, settings; pushes the network to shaders.
-- Links: each station tries its nearest `links_per_station` (2) stations within `chain_length` (20 m); a link fails if too steep (no height tool) or line of sight is blocked (physics ray on layer 1, 1.5 m above ground at both ends). Failed links aren't replaced by farther stations.
-- The town's surviving map = a core station (fully mapped circle) + 6 permanent landmark stations on a 22 m ring that player stakes tie into.
+- Never tell the player whether a measurement is good (DESIGN.md, "The rules of real surveying, never spelled out"). Prompts may say what a button does, not whether it worked.
+- `scripts/mapping/survey_math.gd` — pure math: chain readings (path length, slack, slope), good-reading check, fixed stations (two fixed neighbours at ≥ min angle), mapped triangles, connectivity, circle intersections, bands. Tested.
+- `scripts/mapping/survey_map.gd` — autoload `SurveyMap`: stations, `measurements` (field book: {a, b, reading, good}), derived `good_pairs`, `fixed`, `connected`, `triangles`; pushes them to shaders.
+- Measurements come only from the chain (`record_measurement`). Good = reading within `measure_tolerance` of the true horizontal distance.
+- The town's surviving map = a core station (fully mapped circle) + 6 permanent landmark stations on a 22 m ring; landmark pairs count as known triangle sides.
 - Physics layers: 1 = world (terrain, buildings, trees, walls — blocks walking and sight), 2 = player.
 - Player: `scenes/player/player.tscn` (floating capsule, camera-relative movement from the `move_*` actions).
 - Camera: `scenes/camera/camera_rig.gd` — third-person orbit (mouse while captured, or `camera_*` stick actions), zoom, recenter, pulls in when terrain/walls block it.
-- Input actions (Project Settings > Input Map): `move_forward/back/left/right`, `camera_left/right/up/down`, `camera_zoom_in/out`, `camera_recenter`, `tool_toggle`, `tool_use`, `free_cursor`. Each has a controller and a keyboard/mouse binding. Mouse is captured while playing; Esc frees it.
-- Tools: `scenes/tools/measuring_chain.gd` (preview ring/lines, drive/pull stakes), UI in `scenes/ui/tool_bar.gd`.
-- Coverage model: inside a triangle (or the town circle) = fully mapped; bands spread a few metres past triangle edges, links and lone stations. Parts not linked to the town only sketch.
+- Input actions (Project Settings > Input Map): `move_forward/back/left/right`, `camera_left/right/up/down`, `camera_zoom_in/out`, `camera_recenter`, `tool_toggle`, `tool_use`, `chain_pull`, `open_journal`, `journal_prev_page/next_page`, `free_cursor`. Each has a controller and a keyboard/mouse binding. Mouse is captured while playing; Esc frees it.
+- Chain: `scenes/tools/measuring_chain.gd` — hook to a station, physical leash (`Player.set_leash`), wraps round obstacles (rays on layer 1, unwraps when the player swings back), pull tight, read at a stake or drive one. Drawn as MultiMesh links.
+- Stakes/landmarks in the world: `scenes/prototypes/reveal_test/station_markers.gd` (no lines or numbers; testing-only "measurement truth" overlay).
+- UI: `scenes/ui/tool_bar.gd` (context prompt only), `scenes/ui/journal.gd` (Tab: pauses; Map + Backpack pages), `scenes/ui/field_map.gd` (map plotted from readings: arcs, arc crossings).
+- Coverage model: full color only inside mapped triangles and the town circle; good measurements give faded (tied to town) or sketched (not tied); stakes alone reveal nothing.
 - Per-pixel cost grows with stations + links + triangles; if it gets slow on low-end devices, switch to a pre-rendered coverage texture.
-- `scripts/mapping/reveal_*.gdshader(inc)` — the four-band look; band reach values are Project Settings shader globals.
+- `scripts/mapping/reveal_*.gdshader(inc)` — the four-band look; band reach values are Project Settings shader globals. Faded/full are lit ALBEDO; blank/sketched paper is EMISSION (so shadows never touch blank paper).
 - `scripts/mapping/reveal_materials.gd` — use `RevealMaterials.surface/terrain/path()` for anything that should start as blank paper. People and the player's tools use normal materials (always visible).
 - `scripts/mapping/reveal_settings.gd` — tunables; saved defaults live in `res://config/reveal_defaults.tres`.
 

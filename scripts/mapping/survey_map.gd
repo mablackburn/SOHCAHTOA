@@ -1,38 +1,47 @@
 extends Node
-## Autoload "SurveyMap": the island's survey network — the stations that have been set up,
-## the links and triangles between them, and which tools the player has. Whenever it
-## changes, it sends the network to the reveal shaders and emits `changed`.
+## Autoload "SurveyMap": the island's survey — the stations (town landmarks and the
+## player's stakes), the chain measurements taken between them (as recorded in the field
+## book), and which tools the player has. Works out which stakes are fixed and which
+## triangles are mapped (see SurveyMath), sends that to the reveal shaders, and emits
+## `changed`.
 
 signal changed
 signal heat_map_changed(on: bool)
 signal height_tool_changed(on: bool)
+signal debug_truth_changed(on: bool)
 
 const DEFAULTS_PATH: String = "res://config/reveal_defaults.tres"
 
 var settings: RevealSettings
 ## Station positions in world space (at ground level).
 var positions := PackedVector3Array()
-## Permanent stations belong to the town square's surviving map and can't be removed.
+## Permanent stations: the town square's surviving map. They are known points and can't
+## be removed.
 var permanent: Array[bool] = []
 ## The town core station covers a fully mapped circle of settings.town_radius.
 var town_core: Array[bool] = []
-var links: Array[Vector2i] = []
-## Nearest-neighbour pairs that couldn't be measured, and why.
-var too_steep: Array[Vector2i] = []
-var blocked: Array[Vector2i] = []
-var triangles: Array[Vector3i] = []
-## Whether each station links back (directly or through others) to a permanent station.
-## Unconnected stations can only sketch; they can't bring back color.
+## Chain measurements, one per pair of stations (re-measuring replaces the old one).
+## Each: {"a": int, "b": int, "reading": float, "good": bool}. a < b.
+var measurements: Array[Dictionary] = []
+
+## Worked out from the above:
+## Pairs with a good measurement.
+var good_pairs: Array[Vector2i] = []
+## Whether each station is fixed (known for certain).
+var fixed: Array[bool] = []
+## Whether each station is tied back to the town by good measurements.
 var connected: Array[bool] = []
-## Tool unlock: with a height tool, links work on any slope and contour lines appear.
+## Triangles that are fully mapped.
+var triangles: Array[Vector3i] = []
+
+## Tool unlock: with a height tool, the chain is held level on slopes and contours appear.
 var height_tool: bool = false
 ## Testing tool: show coverage as a heat map instead of the normal look.
 var heat_map: bool = false
-## Testing tool: tapping the ground places or removes stations instead of walking.
+## Testing tool: show every measurement as a line (green = good, red = bad).
+var debug_truth: bool = false
+## Testing tool: clicking the ground places or removes stations.
 var tap_places_stations: bool = false
-## Checks line of sight between two ground positions: (a: Vector3, b: Vector3) -> bool.
-## Set by the scene that owns the physics world. Empty = always clear.
-var line_of_sight: Callable = Callable()
 
 
 func _ready() -> void:
@@ -49,15 +58,15 @@ func station_count() -> int:
 	return positions.size()
 
 
-## Returns false if the station limit is reached.
-func add_station(position: Vector3, is_permanent: bool = false, is_town_core: bool = false) -> bool:
+## Adds a station and returns its index, or -1 if the station limit is reached.
+func add_station(position: Vector3, is_permanent: bool = false, is_town_core: bool = false) -> int:
 	if positions.size() >= RevealMaterials.MAX_STATIONS:
-		return false
+		return -1
 	positions.append(position)
 	permanent.append(is_permanent)
 	town_core.append(is_town_core)
 	_rebuild()
-	return true
+	return positions.size() - 1
 
 
 func remove_station(index: int) -> void:
@@ -66,11 +75,22 @@ func remove_station(index: int) -> void:
 	positions.remove_at(index)
 	permanent.remove_at(index)
 	town_core.remove_at(index)
+	var kept: Array[Dictionary] = []
+	for m: Dictionary in measurements:
+		if m["a"] == index or m["b"] == index:
+			continue
+		if m["a"] > index:
+			m["a"] -= 1
+		if m["b"] > index:
+			m["b"] -= 1
+		kept.append(m)
+	measurements = kept
 	_rebuild()
 
 
-## Removes the player's stations, keeping permanent ones.
+## Removes the player's stakes and all measurements, keeping the town's landmarks.
 func clear_player_stations() -> void:
+	measurements.clear()
 	for i: int in range(positions.size() - 1, -1, -1):
 		if not permanent[i]:
 			positions.remove_at(i)
@@ -84,26 +104,32 @@ func reset() -> void:
 	positions.clear()
 	permanent.clear()
 	town_core.clear()
+	measurements.clear()
 	_rebuild()
 
 
 ## Index of the nearest station within max_distance (across the ground), or -1.
-func nearest_station(position: Vector3, max_distance: float) -> int:
-	var nearest := SurveyMath.nearest_stations(positions, position, max_distance, 1)
+func nearest_station(position: Vector3, max_distance: float, skip: int = -1) -> int:
+	var nearest := SurveyMath.nearest_stations(positions, position, max_distance, 1, skip)
 	return nearest[0] if not nearest.is_empty() else -1
 
 
-## What would happen if a station were placed at `point`: for each of its nearest
-## stations within the chain's length, a Dictionary {index, distance, result: Measure}.
-func preview_station(point: Vector3) -> Array[Dictionary]:
-	var result: Array[Dictionary] = []
-	for i: int in SurveyMath.nearest_stations(positions, point, settings.chain_length, settings.links_per_station):
-		result.append({
-			"index": i,
-			"distance": SurveyMath.ground_distance(point, positions[i]),
-			"result": SurveyMath.measure(point, positions[i], _max_slope(), line_of_sight),
-		})
-	return result
+## Record a chain reading between two stations. Whether it's good is decided here, from
+## the true positions, and never shown to the player.
+func record_measurement(a: int, b: int, reading: float) -> void:
+	if a == b or a < 0 or b < 0:
+		return
+	var lo := mini(a, b)
+	var hi := maxi(a, b)
+	var good := SurveyMath.is_good_reading(reading, positions[lo], positions[hi], settings.measure_tolerance)
+	for m: Dictionary in measurements:
+		if m["a"] == lo and m["b"] == hi:
+			m["reading"] = reading
+			m["good"] = good
+			_rebuild()
+			return
+	measurements.append({"a": lo, "b": hi, "reading": reading, "good": good})
+	_rebuild()
 
 
 func set_height_tool(on: bool) -> void:
@@ -119,9 +145,17 @@ func set_heat_map(on: bool) -> void:
 	heat_map_changed.emit(on)
 
 
-## Call after changing any value in `settings`, or after the world changes shape.
+func set_debug_truth(on: bool) -> void:
+	debug_truth = on
+	debug_truth_changed.emit(on)
+	changed.emit()
+
+
+## Call after changing any value in `settings`.
 func settings_changed() -> void:
 	settings.apply_shader_globals()
+	for m: Dictionary in measurements:
+		m["good"] = SurveyMath.is_good_reading(m["reading"], positions[m["a"]], positions[m["b"]], settings.measure_tolerance)
 	_rebuild()
 
 
@@ -132,40 +166,47 @@ func save_defaults() -> Error:
 	return ResourceSaver.save(settings, DEFAULTS_PATH)
 
 
-func _max_slope() -> float:
-	return INF if height_tool else settings.max_slope_without_height_tool
-
-
 func _rebuild() -> void:
-	var evaluated := SurveyMath.evaluate_links(
-			positions, settings.chain_length, _max_slope(), settings.links_per_station, line_of_sight)
-	links = evaluated.links
-	too_steep = evaluated.too_steep
-	blocked = evaluated.blocked
-	triangles = SurveyMath.find_triangles(positions.size(), links)
-	connected = SurveyMath.connected_to_roots(positions.size(), links, permanent)
+	var count := positions.size()
+	good_pairs.clear()
+	for m: Dictionary in measurements:
+		if m["good"]:
+			good_pairs.append(Vector2i(m["a"], m["b"]))
+	fixed = SurveyMath.fixed_stations(positions, permanent, good_pairs, settings.min_fix_angle)
+	connected = SurveyMath.connected_to_roots(count, good_pairs, permanent)
+
+	# Known sides: good measurements, plus any two landmarks of the surviving map.
+	var known_sides: Array[Vector2i] = good_pairs.duplicate()
+	for i: int in count:
+		for j: int in range(i + 1, count):
+			if permanent[i] and permanent[j]:
+				known_sides.append(Vector2i(i, j))
+	triangles = SurveyMath.mapped_triangles(count, fixed, known_sides)
+	if triangles.size() > RevealMaterials.MAX_TRIANGLES:
+		triangles.resize(RevealMaterials.MAX_TRIANGLES)
 	_send_to_shaders()
 	changed.emit()
 
 
-## Packs the network for the shaders. Negative values mark parts not connected to the town.
+## Packs the survey for the shaders.
+## Points: only the town core (a fully mapped circle); stakes on their own reveal nothing.
+## Links: good measurements, faded if tied to the town (+), sketch-only if not (-).
+## Triangles: mapped triangles, full color.
 func _send_to_shaders() -> void:
 	var points := PackedVector4Array()
 	for i: int in positions.size():
-		var p := positions[i]
-		var town_side := 1.0 if connected[i] else -1.0
 		if town_core[i]:
-			points.append(Vector4(p.x, p.z, settings.town_radius, town_side))
-		else:
-			points.append(Vector4(p.x, p.z, 0.0, maxf(settings.station_reach_scale, 0.001) * town_side))
+			points.append(Vector4(positions[i].x, positions[i].z, settings.town_radius, 1.0))
 
 	var link_ends := PackedVector4Array()
 	var link_scales := PackedFloat32Array()
-	for link: Vector2i in links:
-		var a := positions[link.x]
-		var b := positions[link.y]
+	for pair: Vector2i in good_pairs:
+		if link_ends.size() >= RevealMaterials.MAX_LINKS:
+			break
+		var a := positions[pair.x]
+		var b := positions[pair.y]
 		link_ends.append(Vector4(a.x, a.z, b.x, b.z))
-		link_scales.append(maxf(settings.link_reach_scale, 0.001) * (1.0 if connected[link.x] else -1.0))
+		link_scales.append(maxf(settings.link_reach_scale, 0.001) * (1.0 if connected[pair.x] else -1.0))
 
 	var tri_ab := PackedVector4Array()
 	var tri_extra := PackedVector4Array()
@@ -174,6 +215,6 @@ func _send_to_shaders() -> void:
 		var b := positions[tri.y]
 		var c := positions[tri.z]
 		tri_ab.append(Vector4(a.x, a.z, b.x, b.z))
-		tri_extra.append(Vector4(c.x, c.z, 1.0 if connected[tri.x] else -1.0, 0.0))
+		tri_extra.append(Vector4(c.x, c.z, 1.0, 0.0))
 
 	RevealMaterials.set_network(points, link_ends, link_scales, tri_ab, tri_extra)

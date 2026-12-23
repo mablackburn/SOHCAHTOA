@@ -54,18 +54,23 @@ void reveal_take(float d, float connected_sign, inout float eff_any, inout float
 	}
 }
 
-// How far (in metres, scaled) this point is from mapped land.
-// 0 = inside a triangle or the town's map. eff_any counts the whole network (sketching);
-// eff_connected counts only what's linked to the town (fading in and color).
-void reveal_effective_distances(vec3 world_pos, out float eff_any, out float eff_connected) {
+// How far (in metres, scaled) this point is from surveyed land.
+// eff_any: the whole survey (sketching). eff_connected: only what's tied to the town
+// (fading in). eff_full: only mapped triangles and the town's map (full color) — a single
+// measurement never brings full color.
+void reveal_effective_distances(vec3 world_pos, out float eff_any, out float eff_connected, out float eff_full) {
 	vec2 p = world_pos.xz;
 	eff_any = 1000000.0;
 	eff_connected = 1000000.0;
+	eff_full = 1000000.0;
 	for (int i = 0; i < net_tri_count; i++) {
 		vec4 ab = net_tris[i];
 		vec4 extra = net_tri_extra[i];
 		float d = max(reveal_sd_triangle(p, ab.xy, ab.zw, extra.xy), 0.0);
 		reveal_take(d, extra.z, eff_any, eff_connected);
+		if (extra.z > 0.0) {
+			eff_full = min(eff_full, d);
+		}
 	}
 	for (int i = 0; i < net_link_count; i++) {
 		vec4 l = net_links[i];
@@ -80,6 +85,9 @@ void reveal_effective_distances(vec3 world_pos, out float eff_any, out float eff
 		vec4 s = net_points[i];
 		float d = max(distance(p, s.xy) - s.z, 0.0) / max(abs(s.w), 0.001);
 		reveal_take(d, s.w, eff_any, eff_connected);
+		if (s.z > 0.0 && s.w > 0.0) {
+			eff_full = min(eff_full, d);
+		}
 	}
 }
 
@@ -92,12 +100,6 @@ float reveal_luminance(vec3 c) {
 	return dot(c, vec3(0.299, 0.587, 0.114));
 }
 
-// Simple soft lighting. Unshaded rendering + our own light keeps it cheap on low-end devices.
-float reveal_light(vec3 world_normal) {
-	float ndl = max(dot(world_normal, normalize(reveal_sun_dir)), 0.0);
-	return 0.6 + 0.4 * ndl;
-}
-
 // Paper in the sketched band: very faint shading so drawn shapes read as solid.
 vec3 reveal_sketch_paper(vec3 world_normal) {
 	float ndl = max(dot(world_normal, normalize(reveal_sun_dir)), 0.0);
@@ -105,22 +107,18 @@ vec3 reveal_sketch_paper(vec3 world_normal) {
 }
 
 // Heat-map colors for the testing view: yellow = full, teal = faded, blue = sketched, purple = blank.
-vec3 reveal_debug_color(float eff_any, float eff_connected) {
+vec3 reveal_debug_color(float eff_any, float eff_connected, float eff_full) {
 	vec3 c = vec3(0.27, 0.0, 0.33);
 	c = mix(c, vec3(0.23, 0.32, 0.55), reveal_band_weight(eff_any, reveal_sketch_reach));
 	c = mix(c, vec3(0.13, 0.57, 0.55), reveal_band_weight(eff_connected, reveal_faded_reach));
-	c = mix(c, vec3(0.99, 0.91, 0.14), reveal_band_weight(eff_connected, reveal_full_reach));
+	c = mix(c, vec3(0.99, 0.91, 0.14), reveal_band_weight(eff_full, reveal_full_reach));
 	return c;
 }
 
-// Layer the bands: blank paper (flat, nothing shows), then sketched, then faded, then full.
-vec3 reveal_compose(float eff_any, float eff_connected, vec3 full_c, vec3 faded_c, vec3 sketched_c) {
-	if (reveal_debug_view == 1) {
-		return reveal_debug_color(eff_any, eff_connected);
-	}
-	vec3 c = reveal_paper_color.rgb;
-	c = mix(c, sketched_c, reveal_band_weight(eff_any, reveal_sketch_reach));
-	c = mix(c, faded_c, reveal_band_weight(eff_connected, reveal_faded_reach));
-	c = mix(c, full_c, reveal_band_weight(eff_connected, reveal_full_reach));
-	return c;
+// How much of each band shows here, layered blank -> sketched -> faded -> full.
+// The final look is mix(mix(mix(paper, sketched, s), faded, f), full, u).
+void reveal_weights(float eff_any, float eff_connected, float eff_full, out float s, out float f, out float u) {
+	s = reveal_band_weight(eff_any, reveal_sketch_reach);
+	f = reveal_band_weight(eff_connected, reveal_faded_reach);
+	u = reveal_band_weight(eff_full, reveal_full_reach);
 }

@@ -7,12 +7,11 @@ const SLIDERS: Array[Dictionary] = [
 	{"property": "faded_reach", "label": "Faded past edge", "min": 0.0, "max": 30.0, "step": 0.5, "unit": " m"},
 	{"property": "sketch_reach", "label": "Sketch past edge", "min": 0.0, "max": 50.0, "step": 0.5, "unit": " m"},
 	{"property": "softness", "label": "Fade-out width", "min": 0.0, "max": 15.0, "step": 0.5, "unit": " m"},
-	{"property": "link_reach_scale", "label": "Single link reach ×", "min": 0.0, "max": 3.0, "step": 0.05, "unit": ""},
-	{"property": "station_reach_scale", "label": "Lone station reach ×", "min": 0.0, "max": 3.0, "step": 0.05, "unit": ""},
+	{"property": "link_reach_scale", "label": "Single measurement reach ×", "min": 0.0, "max": 3.0, "step": 0.05, "unit": ""},
 	{"property": "town_radius", "label": "Town map radius", "min": 0.0, "max": 80.0, "step": 1.0, "unit": " m"},
 	{"property": "chain_length", "label": "Chain length", "min": 1.0, "max": 100.0, "step": 1.0, "unit": " m"},
-	{"property": "links_per_station", "label": "Links per station", "min": 1.0, "max": 4.0, "step": 1.0, "unit": ""},
-	{"property": "max_slope_without_height_tool", "label": "Max slope (no height tool)", "min": 0.0, "max": 1.0, "step": 0.01, "unit": ""},
+	{"property": "measure_tolerance", "label": "Reading tolerance", "min": 0.0, "max": 1.0, "step": 0.01, "unit": " m"},
+	{"property": "min_fix_angle", "label": "Min angle to fix a stake", "min": 0.0, "max": 60.0, "step": 1.0, "unit": "°"},
 	{"property": "contour_spacing", "label": "Contour spacing", "min": 0.25, "max": 6.0, "step": 0.25, "unit": " m"},
 ]
 
@@ -67,7 +66,7 @@ func _build() -> void:
 	column.add_child(_body)
 
 	var note := Label.new()
-	note.text = "Inside a triangle of linked stations = fully mapped.\n\"Past edge\" = how far each band spreads beyond a triangle."
+	note.text = "Full color only inside triangles of fixed points.\n\"Past edge\" = how far each band spreads beyond a triangle (or a measurement)."
 	note.add_theme_font_size_override("font_size", 12)
 	note.modulate = Color(1, 1, 1, 0.7)
 	_body.add_child(note)
@@ -82,7 +81,7 @@ func _build() -> void:
 	_body.add_child(tap_places)
 
 	var height_tool := CheckButton.new()
-	height_tool.text = "Height tool unlocked (slopes + contours)"
+	height_tool.text = "Height tool unlocked (level chain + contours)"
 	height_tool.button_pressed = SurveyMap.height_tool
 	height_tool.toggled.connect(SurveyMap.set_height_tool)
 	SurveyMap.height_tool_changed.connect(height_tool.set_pressed_no_signal)
@@ -94,6 +93,13 @@ func _build() -> void:
 	heat_map.toggled.connect(SurveyMap.set_heat_map)
 	SurveyMap.heat_map_changed.connect(heat_map.set_pressed_no_signal)
 	_body.add_child(heat_map)
+
+	var truth := CheckButton.new()
+	truth.text = "Show measurement truth (green good, red bad)"
+	truth.button_pressed = SurveyMap.debug_truth
+	truth.toggled.connect(SurveyMap.set_debug_truth)
+	SurveyMap.debug_truth_changed.connect(truth.set_pressed_no_signal)
+	_body.add_child(truth)
 
 	var buttons := HBoxContainer.new()
 	_body.add_child(buttons)
@@ -177,8 +183,9 @@ func _on_save() -> void:
 
 func _update_info() -> void:
 	var s := SurveyMap.settings
-	_info.text = "Stations: %d   Links: %d   Triangles: %d\n" % [SurveyMap.station_count(), SurveyMap.links.size(), SurveyMap.triangles.size()]
-	_info.text += "Not linked to town: %d   Too steep: %d   Blocked: %d\n" % [
-			SurveyMap.connected.count(false), SurveyMap.too_steep.size(), SurveyMap.blocked.size()]
-	_info.text += "Single link sketches %.1f m to each side; lone station %.1f m" % [
-			s.sketch_reach * s.link_reach_scale, s.sketch_reach * s.station_reach_scale]
+	_info.text = "Stations: %d   Fixed: %d   Mapped triangles: %d\n" % [
+			SurveyMap.station_count(), SurveyMap.fixed.count(true), SurveyMap.triangles.size()]
+	_info.text += "Measurements: %d   Good: %d   Not tied to town: %d\n" % [
+			SurveyMap.measurements.size(), SurveyMap.good_pairs.size(), SurveyMap.connected.count(false)]
+	_info.text += "A single measurement fades %.1f m and sketches %.1f m to each side" % [
+			s.faded_reach * s.link_reach_scale, s.sketch_reach * s.link_reach_scale]

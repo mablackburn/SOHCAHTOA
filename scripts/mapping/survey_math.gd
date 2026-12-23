@@ -1,18 +1,21 @@
 class_name SurveyMath
 extends RefCounted
-## Pure functions for the survey network and mapping coverage.
+## Pure functions for surveying and mapping coverage.
 ## No nodes and no scene access, so everything here can be tested on its own.
 ##
-## How coverage works (see DESIGN.md, "Levels of finished"):
-## - Each station tries to link to its nearest two stations within the measuring tool's
-##   length. A link fails if something blocks the line of sight, or if the ground is too
-##   steep for the player's tools. A failed link is not replaced by a farther station.
-## - Any three stations all linked to each other form a triangle. Inside a triangle the
-##   land is fully mapped.
-## - Outside triangles, coverage fades over a short distance from triangle edges, single
-##   links and lone stations. That distance ("effective distance") picks the band.
-## - Only parts of the network connected to the town square can go past Sketched.
-## The reveal shader (reveal_common.gdshaderinc) does the same sums per pixel.
+## The rules follow real chain surveying (DESIGN.md, "Surveying with the measuring chain"):
+## - A measurement is what the chain reads: its length along the path it actually lies on.
+##   Bent round an obstacle, sagging (not pulled tight) or laid along a slope, it reads
+##   long. A measurement is good only if the reading matches the true horizontal distance
+##   within a small tolerance. The game never says so; bad readings just reveal nothing.
+## - Known points: the town's surviving landmarks. A stake becomes fixed once good
+##   measurements reach it from two fixed points at a decent angle (thin triangles pin a
+##   point down badly, so surveyors avoid them).
+## - Full color: inside triangles whose corners are all fixed and whose sides are all
+##   known (good measurements, or two landmarks of the surviving map).
+## - Faded: along good measurements connected back to the town. Sketched: further out,
+##   and along good measurements not connected to the town.
+## The reveal shader (reveal_common.gdshaderinc) does the coverage sums per pixel.
 
 enum Band { FULL, FADED, SKETCHED, BLANK }
 
@@ -28,18 +31,6 @@ static func slope_between(a: Vector3, b: Vector3) -> float:
 	if run < 0.001:
 		return 0.0
 	return absf(a.y - b.y) / run
-
-
-## Which pairs of stations measured successfully, and which tried and failed (and why).
-## Each pair is Vector2i(lower index, higher index).
-class LinkResult:
-	var links: Array[Vector2i] = []
-	var too_steep: Array[Vector2i] = []
-	var blocked: Array[Vector2i] = []
-
-
-## How one attempted measurement went.
-enum Measure { OK, TOO_STEEP, BLOCKED }
 
 
 ## Indices of up to `count` stations nearest to `point` (across the ground) within
@@ -59,56 +50,89 @@ static func nearest_stations(positions: PackedVector3Array, point: Vector3, max_
 	return result
 
 
-## Whether a measurement between a and b works with the current tools.
-## can_see(a, b) -> bool checks line of sight; an empty Callable means always clear.
-static func measure(a: Vector3, b: Vector3, max_slope: float, can_see: Callable = Callable()) -> Measure:
-	if slope_between(a, b) > max_slope:
-		return Measure.TOO_STEEP
-	if can_see.is_valid() and not can_see.call(a, b):
-		return Measure.BLOCKED
-	return Measure.OK
+## What the chain reads, in metres (to the nearest 0.1 m, like reading its links).
+## path: the points the chain lies along, end to end (bends included).
+## pulled_tight: false adds the sag of a slack chain (sag_error metres).
+## levelled: with a height tool the chain is held level, so slopes don't add length.
+static func chain_reading(path: PackedVector3Array, pulled_tight: bool, sag_error: float, levelled: bool) -> float:
+	var length := 0.0
+	for i: int in range(1, path.size()):
+		length += ground_distance(path[i - 1], path[i]) if levelled else path[i - 1].distance_to(path[i])
+	if not pulled_tight:
+		length += sag_error
+	return snappedf(length, 0.1)
 
 
-## Each station tries its `neighbours` nearest stations within max_length.
-static func evaluate_links(positions: PackedVector3Array, max_length: float, max_slope: float,
-		neighbours: int = 2, can_see: Callable = Callable()) -> LinkResult:
-	var tried := {}
-	var result := LinkResult.new()
-	for i: int in positions.size():
-		for j: int in nearest_stations(positions, positions[i], max_length, neighbours, i):
-			var pair := Vector2i(mini(i, j), maxi(i, j))
-			if tried.has(pair):
+## How much a slack chain over-reads: grows with the length paid out.
+static func sag_error(length: float) -> float:
+	return 0.25 + 0.03 * length
+
+
+## Whether a reading is a good measurement of the distance between two ground points.
+static func is_good_reading(reading: float, a: Vector3, b: Vector3, tolerance: float) -> bool:
+	return absf(reading - ground_distance(a, b)) <= tolerance
+
+
+## Which stations are fixed: known ones, plus any reached by good measurements from two
+## fixed stations whose lines meet at an angle between min_angle and 180° - min_angle.
+## Repeats, so newly fixed stakes can fix others.
+static func fixed_stations(positions: PackedVector3Array, known: Array[bool], good: Array[Vector2i], min_angle_degrees: float) -> Array[bool]:
+	var count := positions.size()
+	var fixed: Array[bool] = known.duplicate()
+	var neighbours: Array[PackedInt32Array] = []
+	neighbours.resize(count)
+	for i: int in count:
+		neighbours[i] = PackedInt32Array()
+	for pair: Vector2i in good:
+		neighbours[pair.x].append(pair.y)
+		neighbours[pair.y].append(pair.x)
+	var min_angle := deg_to_rad(min_angle_degrees)
+	var changed := true
+	while changed:
+		changed = false
+		for i: int in count:
+			if fixed[i]:
 				continue
-			tried[pair] = true
-			match measure(positions[pair.x], positions[pair.y], max_slope, can_see):
-				Measure.OK:
-					result.links.append(pair)
-				Measure.TOO_STEEP:
-					result.too_steep.append(pair)
-				Measure.BLOCKED:
-					result.blocked.append(pair)
-	result.links.sort()
-	result.too_steep.sort()
-	result.blocked.sort()
+			var p := Vector2(positions[i].x, positions[i].z)
+			var anchors: Array[Vector2] = []
+			for j: int in neighbours[i]:
+				if fixed[j]:
+					anchors.append((Vector2(positions[j].x, positions[j].z) - p).normalized())
+			for a: int in anchors.size():
+				for b: int in range(a + 1, anchors.size()):
+					var angle := anchors[a].angle_to(anchors[b])
+					if absf(angle) >= min_angle and absf(angle) <= PI - min_angle:
+						fixed[i] = true
+			if fixed[i]:
+				changed = true
+	return fixed
+
+
+## Every set of three stations joined pairwise by `edges` (pairs with x < y).
+static func find_triangles(station_count: int, edges: Array[Vector2i]) -> Array[Vector3i]:
+	var linked := {}
+	for edge: Vector2i in edges:
+		linked[edge] = true
+	var result: Array[Vector3i] = []
+	for edge: Vector2i in linked.keys():
+		# edge.x < edge.y; look for a third station above edge.y so each triangle is found once.
+		for k: int in range(edge.y + 1, station_count):
+			if linked.has(Vector2i(edge.x, k)) and linked.has(Vector2i(edge.y, k)):
+				result.append(Vector3i(edge.x, edge.y, k))
+	result.sort()
 	return result
 
 
-## Every set of three stations that are all linked to each other.
-static func find_triangles(station_count: int, links: Array[Vector2i]) -> Array[Vector3i]:
-	var linked := {}
-	for link: Vector2i in links:
-		linked[link] = true
+## Triangles that bring back full color: all corners fixed, all sides known.
+static func mapped_triangles(station_count: int, fixed: Array[bool], known_sides: Array[Vector2i]) -> Array[Vector3i]:
 	var result: Array[Vector3i] = []
-	for link: Vector2i in links:
-		# link.x < link.y; look for a third station above link.y so each triangle is found once.
-		for k: int in range(link.y + 1, station_count):
-			if linked.has(Vector2i(link.x, k)) and linked.has(Vector2i(link.y, k)):
-				result.append(Vector3i(link.x, link.y, k))
+	for tri: Vector3i in find_triangles(station_count, known_sides):
+		if fixed[tri.x] and fixed[tri.y] and fixed[tri.z]:
+			result.append(tri)
 	return result
 
 
 ## Which stations can reach a root station (the town square) by following links.
-## Only connected stations can bring color back; the rest can only sketch.
 static func connected_to_roots(station_count: int, links: Array[Vector2i], is_root: Array[bool]) -> Array[bool]:
 	var neighbours: Array[PackedInt32Array] = []
 	neighbours.resize(station_count)
@@ -132,6 +156,23 @@ static func connected_to_roots(station_count: int, links: Array[Vector2i], is_ro
 				connected[next] = true
 				queue.append(next)
 	return connected
+
+
+## Where two circles cross (0, 1 or 2 points). Used to plot a stake on the player's map
+## from two measured distances, the way a surveyor swings two compass arcs.
+static func circle_intersections(c1: Vector2, r1: float, c2: Vector2, r2: float) -> PackedVector2Array:
+	var result := PackedVector2Array()
+	var d := c1.distance_to(c2)
+	if d < 0.0001 or d > r1 + r2 or d < absf(r1 - r2):
+		return result
+	var a := (r1 * r1 - r2 * r2 + d * d) / (2.0 * d)
+	var h := sqrt(maxf(r1 * r1 - a * a, 0.0))
+	var mid := c1 + (c2 - c1) * (a / d)
+	var perp := Vector2(-(c2.y - c1.y), c2.x - c1.x) / d
+	result.append(mid + perp * h)
+	if h > 0.0001:
+		result.append(mid - perp * h)
+	return result
 
 
 ## Distance from p to the segment a-b (2D).

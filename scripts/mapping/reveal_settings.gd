@@ -5,8 +5,9 @@ extends Resource
 ## res://config/reveal_defaults.tres so they become the game's defaults.
 ## That file can also be opened and edited in the Godot Inspector.
 ##
-## Land inside a survey triangle (or the town square's surviving map) is fully mapped.
-## The reach values say how far coverage spreads beyond that.
+## Land inside a mapped triangle (or the town square's surviving map) is in full color.
+## The reach values say how far each band spreads beyond that, and along single
+## measurements (scaled by link_reach_scale; single measurements never give full color).
 
 @export_group("Reach beyond mapped triangles (metres)")
 ## Full color continues this far past a triangle's edge.
@@ -18,20 +19,19 @@ extends Resource
 ## Each band fades out over this many metres past its reach.
 @export_range(0.0, 15.0, 0.5) var softness: float = 2.0
 
-@export_group("Survey network")
-## Reach around a single link (not part of a triangle), as a multiple of the reach above.
-@export_range(0.0, 3.0, 0.05) var link_reach_scale: float = 0.75
-## Reach around a lone station, as a multiple of the reach above.
-@export_range(0.0, 3.0, 0.05) var station_reach_scale: float = 0.5
+@export_group("Survey")
+## Reach along a single good measurement, as a multiple of the reach above.
+@export_range(0.0, 3.0, 0.05) var link_reach_scale: float = 1.0
 ## Radius of the town square's surviving map, fully mapped from the start.
 @export_range(0.0, 80.0, 1.0) var town_radius: float = 24.0
-## The measuring chain's length: stations farther apart than this can't be measured.
+## The measuring chain's length: you can't walk farther than this from where it's hooked.
 @export_range(1.0, 100.0, 1.0) var chain_length: float = 20.0
-## Each station tries to link to this many of its nearest stations.
-@export_range(1, 4, 1) var links_per_station: int = 2
-## Without a height tool, stations can't be linked across ground steeper than this
-## (rise over run: 0.1 = 1 m up for every 10 m across).
-@export_range(0.0, 1.0, 0.01) var max_slope_without_height_tool: float = 0.1
+## A reading counts as a good measurement if it's within this many metres of the true
+## horizontal distance. (A 20 m chain on a 12% slope reads about 0.15 m long.)
+@export_range(0.0, 1.0, 0.01) var measure_tolerance: float = 0.15
+## Two measurements fix a stake only if their lines meet at least this sharply
+## (and no more than 180° minus this). Thin triangles pin a point down badly.
+@export_range(0.0, 60.0, 1.0) var min_fix_angle: float = 20.0
 
 @export_group("Look")
 ## Height between contour lines on sketched terrain (shown once the height tool is unlocked).
