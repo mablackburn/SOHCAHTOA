@@ -84,6 +84,30 @@ How finished an area looks depends on **how well it is surveyed**:
 - **A single distance is not enough for color.** A measured distance only brings the land along it to Faded or Sketched.
 - **Full color needs verified triangulation.** A stake becomes **fixed** when it has been measured from **two known points** (town landmarks or other fixed stakes). Two distances from two known points pin down exactly where a point is. Land inside a triangle of fixed points comes back in full color.
 - **Color only comes from the town.** Work not tied back to the founding triangle can only reach Sketched.
+- Bands blend smoothly into each other.
+- **Open question:** Do islanders need a route in full color, or is Faded (paths visible) enough to rescue them?
+
+### Two ways to play: Explore and Cartographer
+
+The player picks how much of the paperwork they want to do. **The fieldwork is the same in both:** the chain, stakes, pulling tight, obstacles and the hidden rules of real surveying all apply. The modes differ only in what happens on the map.
+
+**Explore mode** (for players who just want to drive stakes):
+- The map draws itself from the field book.
+- A stake measured from two known points is fixed. That's the whole job.
+- Any triangle of fixed points with at least two measured sides fills in. The third side is implied, because the distance between two fixed points is already settled. Example: a four-sided patch with a house blocking both diagonals still fills, as long as all four corners are fixed.
+
+**Cartographer mode** (for map lovers and mathematicians):
+- The field book records readings, but the map stays the player's own drawing. They plot each stake themselves from its readings.
+- They rule lines between plotted points and enter each line's length themselves, working it out from the triangles (law of cosines, and angles once angle tools exist).
+- Land fills in only where the player's drawing is right. A wrong plot or a wrong length leaves it blank, and the game never says which one is wrong (same rule as in the field).
+- **Ruled lines:** a line can only be ruled between two fixed points, closing a triangle whose other two sides were measured, so drawing never invents anything the survey doesn't already pin down.
+
+**Decided:** both modes exist; the math is required only in Cartographer mode, which the player opts into.
+
+**Open questions:**
+- Can the player switch modes mid-game, and what happens to land already filled in? (Proposal: switch any time from Grandfather or the settings; filled land stays filled.)
+- What exactly does the player draw in Cartographer mode: compass arcs with dividers, or typed distances, or both?
+- Does Cartographer mode earn anything extra (a finer-looking map, a title from the town), or is the satisfaction the reward?
 
 ### The Founding Triangle
 
@@ -92,8 +116,6 @@ How finished an area looks depends on **how well it is surveyed**:
 - **Proposed shape:** a 3-4-5 right triangle (24, 32 and 40 m), the simplest right triangle there is, which suits a town (and a game) built on trigonometry. Easy to change.
 - **The first thing the player does, with Grandfather:** draw the founding triangle on their map. This brings the town square back into view and makes its corners known points. Until then nothing is known and nothing is revealed.
 - The founding triangle's sides count as known; the player never has to measure them.
-- Bands blend smoothly into each other.
-- **Open question:** Do islanders need a route in full color, or is Faded (paths visible) enough to rescue them?
 
 ### Trapped by your tools
 
@@ -189,6 +211,7 @@ The math is never the point, but it is always real:
 - Instruments start simple and grow more capable; the ideas behind them come along naturally.
 - Grandfather can explain the "why" to anyone who asks; nobody has to.
 - No quizzes, no grades, no "solve this to open the door".
+- The one exception is opt-in: in **Cartographer mode** the player chose to do the map's math themselves (see "Two ways to play"). Explore mode never asks for a number.
 
 ## Puzzle and mission ideas
 

@@ -32,7 +32,7 @@ Web, mobile and classroom versions were dropped (see DESIGN.md, "Ideas set aside
 
 ## Hard design constraints
 
-- **Fun first; learning by accident.** No forced tutorials, quizzes or "solve this to open the door". Optional teaching comes only from visiting Grandfather.
+- **Fun first; learning by accident.** No forced tutorials, quizzes or "solve this to open the door". Optional teaching comes only from visiting Grandfather. Exception: the opt-in Cartographer mode, where the player does the map's math (DESIGN.md, "Two ways to play"); Explore mode never asks for a number.
 - **Controller or keyboard and mouse.** Both must fully work. Use Input Map actions (Project Settings > Input Map), never raw keys in gameplay code, so every action has a controller and a keyboard/mouse binding.
 - **Third-person orbiting camera**, rotated freely by right stick or mouse, independent of movement. Movement is relative to the camera.
 - **Diegetic, authentic tools.** Avoid floating rings, always-on overlays and HUD previews; show information through the instruments and the world. Testing-only debug visuals are fine.
