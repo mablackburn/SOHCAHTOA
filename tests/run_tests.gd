@@ -95,6 +95,14 @@ func _test_fixing() -> void:
 	var unfixed: Array[bool] = [true, true, false, false]
 	_check(Survey.mapped_triangles(4, unfixed, sides).is_empty(), "a triangle with an unfixed corner is not mapped")
 
+	# A house blocks both diagonals of a four-sided patch 0-1-2-3: only its sides are measured.
+	var all_fixed: Array[bool] = [true, true, true, true]
+	var ring: Array[Vector2i] = [Vector2i(0, 1), Vector2i(1, 2), Vector2i(2, 3), Vector2i(0, 3)]
+	_check(Survey.mapped_triangles(4, all_fixed, ring, 3).is_empty(), "every-side rule: a patch without a diagonal isn't mapped")
+	var explore := Survey.mapped_triangles(4, all_fixed, ring, 2)
+	_check(explore.size() == 4, "Explore rule: two measured sides between fixed corners fill the patch (got %d)" % explore.size())
+	_check(Survey.mapped_triangles(4, [true, true, false, true] as Array[bool], ring, 2).size() == 1, "Explore rule: an unfixed corner still blocks its triangles")
+
 
 func _test_circles() -> void:
 	var hits := Survey.circle_intersections(Vector2(0, 0), 5.0, Vector2(8, 0), 5.0)

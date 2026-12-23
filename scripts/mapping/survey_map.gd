@@ -10,6 +10,7 @@ signal heat_map_changed(on: bool)
 signal height_tool_changed(on: bool)
 signal debug_truth_changed(on: bool)
 signal founding_drawn_changed(on: bool)
+signal cartographer_mode_changed(on: bool)
 
 const DEFAULTS_PATH: String = "res://config/reveal_defaults.tres"
 ## Heights of the markers, from the ground to the top where the chain hooks on.
@@ -25,6 +26,10 @@ var permanent: Array[bool] = []
 ## Whether the founding triangle has been drawn on the player's map (Grandfather helps
 ## with this at the start). Until then nothing is known and nothing is revealed.
 var founding_drawn: bool = true
+## Play mode (DESIGN.md, "Two ways to play"). Explore (false): a triangle of fixed points with
+## two measured sides fills in. Cartographer (true): for now, every side must be measured;
+## later the player will draw and rule lines on the map themselves.
+var cartographer_mode: bool = false
 ## Chain measurements, one per pair of stations (re-measuring replaces the old one).
 ## Each: {"a": int, "b": int, "reading": float, "good": bool}. a < b.
 var measurements: Array[Dictionary] = []
@@ -76,6 +81,12 @@ func add_station(position: Vector3, is_permanent: bool = false) -> int:
 ## How tall a station's marker is (where the chain hooks on).
 func marker_height(station: int) -> float:
 	return FOUNDING_MARKER_HEIGHT if permanent[station] else STAKE_HEIGHT
+
+
+func set_cartographer_mode(on: bool) -> void:
+	cartographer_mode = on
+	cartographer_mode_changed.emit(on)
+	_rebuild()
 
 
 func set_founding_drawn(on: bool) -> void:
@@ -197,7 +208,8 @@ func _rebuild() -> void:
 		for j: int in range(i + 1, count):
 			if known[i] and known[j]:
 				known_sides.append(Vector2i(i, j))
-	triangles = SurveyMath.mapped_triangles(count, fixed, known_sides)
+	var min_sides := 3 if cartographer_mode else 2
+	triangles = SurveyMath.mapped_triangles(count, fixed, known_sides, min_sides)
 	if triangles.size() > RevealMaterials.MAX_TRIANGLES:
 		triangles.resize(RevealMaterials.MAX_TRIANGLES)
 	_send_to_shaders()

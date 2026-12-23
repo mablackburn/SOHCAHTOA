@@ -80,6 +80,13 @@ func _build() -> void:
 	SurveyMap.founding_drawn_changed.connect(founding.set_pressed_no_signal)
 	_body.add_child(founding)
 
+	var cartographer := CheckButton.new()
+	cartographer.text = "Cartographer mode (every triangle side must be measured)"
+	cartographer.button_pressed = SurveyMap.cartographer_mode
+	cartographer.toggled.connect(SurveyMap.set_cartographer_mode)
+	SurveyMap.cartographer_mode_changed.connect(cartographer.set_pressed_no_signal)
+	_body.add_child(cartographer)
+
 	var tap_places := CheckButton.new()
 	tap_places.text = "Click the ground to place stations (while the cursor is free)"
 	tap_places.button_pressed = SurveyMap.tap_places_stations

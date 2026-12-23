@@ -123,12 +123,36 @@ static func find_triangles(station_count: int, edges: Array[Vector2i]) -> Array[
 	return result
 
 
-## Triangles that bring back full color: all corners fixed, all sides known.
-static func mapped_triangles(station_count: int, fixed: Array[bool], known_sides: Array[Vector2i]) -> Array[Vector3i]:
+## Triangles that bring back full color: all corners fixed, and at least `min_known_sides`
+## of the three sides known (pairs with x < y).
+## 3 = every side measured. 2 = Explore mode: the third side is implied, because the
+## distance between two fixed points is already settled even if nobody could chain it.
+static func mapped_triangles(station_count: int, fixed: Array[bool], known_sides: Array[Vector2i], min_known_sides: int = 3) -> Array[Vector3i]:
+	if min_known_sides >= 3:
+		var full: Array[Vector3i] = []
+		for tri: Vector3i in find_triangles(station_count, known_sides):
+			if fixed[tri.x] and fixed[tri.y] and fixed[tri.z]:
+				full.append(tri)
+		return full
+	# Two known sides meeting at a corner: look at each station's known neighbours in pairs.
+	var neighbours: Array[PackedInt32Array] = []
+	neighbours.resize(station_count)
+	for side: Vector2i in known_sides:
+		if fixed[side.x] and fixed[side.y]:
+			neighbours[side.x].append(side.y)
+			neighbours[side.y].append(side.x)
+	var found := {}
+	for corner: int in station_count:
+		var near: PackedInt32Array = neighbours[corner]
+		for a: int in near.size():
+			for b: int in range(a + 1, near.size()):
+				var tri := [corner, near[a], near[b]]
+				tri.sort()
+				if tri[0] != tri[1] and tri[1] != tri[2]:
+					found[Vector3i(tri[0], tri[1], tri[2])] = true
 	var result: Array[Vector3i] = []
-	for tri: Vector3i in find_triangles(station_count, known_sides):
-		if fixed[tri.x] and fixed[tri.y] and fixed[tri.z]:
-			result.append(tri)
+	result.assign(found.keys())
+	result.sort()
 	return result
 
 
