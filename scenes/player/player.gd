@@ -1,66 +1,56 @@
 class_name Player
 extends CharacterBody3D
 ## Stand-in player: a floating capsule.
-## It walks to a point you tap, or toward your finger while you hold it down.
-## No pathfinding yet: it walks straight and slides along walls, and gives up if stuck.
+## Walks with the left stick or WASD, relative to the camera: pushing forward walks away
+## from the camera. Turns smoothly to face where it's going.
 ## Its origin is at its feet. People are always visible, so it uses a normal material.
 
 @export var speed: float = 6.0
+## How quickly it reaches full speed and stops (metres per second, per second).
+@export var acceleration: float = 40.0
+## How quickly it turns to face its direction of travel (higher = snappier).
+@export var turn_sharpness: float = 12.0
 @export var gravity: float = 20.0
 ## How high the capsule floats and bobs.
 @export var float_height: float = 1.25
 @export var bob_amount: float = 0.12
 
+## The camera whose view movement is relative to. Set by the scene.
+var view: CameraRig
+## False while something else (a menu, a cutscene) has control.
+var can_move: bool = true
+
 @onready var _body: Node3D = $Body
 
-var _target := Vector3.ZERO
-var _has_target: bool = false
-var _stuck_time: float = 0.0
 var _bob_time: float = 0.0
 
 
-## Walk to this point (on the ground).
-func move_to(point: Vector3) -> void:
-	_target = point
-	_has_target = true
-	_stuck_time = 0.0
-
-
-func stop() -> void:
-	_has_target = false
-
-
-func is_moving() -> bool:
-	return _has_target
+## Turn to face a direction at once. Yaw in radians; 0 faces +Z (south), PI faces north.
+func face(yaw: float) -> void:
+	_body.rotation.y = yaw
 
 
 func _physics_process(delta: float) -> void:
-	var horizontal := Vector3.ZERO
-	if _has_target:
-		var to_target := Vector3(_target.x - global_position.x, 0.0, _target.z - global_position.z)
-		if to_target.length() < 0.3:
-			_has_target = false
-		else:
-			horizontal = to_target.normalized() * speed
-			_body.rotation.y = atan2(horizontal.x, horizontal.z)
+	var stick := Vector2.ZERO
+	if can_move:
+		stick = Input.get_vector(&"move_left", &"move_right", &"move_forward", &"move_back")
+	var wish := Vector3(stick.x, 0.0, stick.y)
+	if view != null:
+		wish = view.flat_right() * stick.x - view.flat_forward() * stick.y
+
+	var target := wish * speed  # analog sticks give partial speed
+	var horizontal := Vector3(velocity.x, 0.0, velocity.z).move_toward(target, acceleration * delta)
 	velocity.x = horizontal.x
 	velocity.z = horizontal.z
 	if is_on_floor():
 		velocity.y = 0.0
 	else:
 		velocity.y -= gravity * delta
-
-	var before := global_position
 	move_and_slide()
 
-	# Give up if we're barely moving (pressed against a wall or a slope too steep).
-	var moved := Vector2(global_position.x - before.x, global_position.z - before.z).length()
-	if _has_target and moved < speed * delta * 0.2:
-		_stuck_time += delta
-		if _stuck_time > 0.4:
-			_has_target = false
-	else:
-		_stuck_time = 0.0
+	if wish.length() > 0.1:
+		var target_yaw := atan2(wish.x, wish.z)
+		_body.rotation.y = lerp_angle(_body.rotation.y, target_yaw, 1.0 - exp(-turn_sharpness * delta))
 
 	_bob_time += delta
 	_body.position.y = float_height + sin(_bob_time * 2.5) * bob_amount

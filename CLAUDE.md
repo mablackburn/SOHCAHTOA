@@ -51,7 +51,7 @@ Web, mobile and classroom versions were dropped (see DESIGN.md, "Ideas set aside
 ## Checking work
 
 - Math tests: `& "<console exe>" --headless --path . --script res://tests/run_tests.gd` (exit code 0 = all pass).
-- See the game without the developer: run the windowed console exe with user args after `--`, e.g. `& "<console exe>" --path . -- --demo-stations --screenshot=<scratchpad>\shot.png`, then read the PNG. Also `--heatmap`, `--height-tool`, `--chain`, `--player-at=x,z`, `--distance=m`. These args are handled in `scenes/prototypes/reveal_test/reveal_test.gd` (debug builds only).
+- See the game without the developer: run the windowed console exe with user args after `--`, e.g. `& "<console exe>" --path . -- --demo-stations --screenshot=<scratchpad>\shot.png`, then read the PNG. Also `--heatmap`, `--height-tool`, `--chain`, `--player-at=x,z`, `--distance=m`, `--yaw=deg`, `--pitch=deg` (screenshot runs don't capture the mouse). These args are handled in `scenes/prototypes/reveal_test/reveal_test.gd` (debug builds only).
 
 ## Mapping reveal (how it's built)
 
@@ -62,7 +62,9 @@ Web, mobile and classroom versions were dropped (see DESIGN.md, "Ideas set aside
 - Links: each station tries its nearest `links_per_station` (2) stations within `chain_length` (20 m); a link fails if too steep (no height tool) or line of sight is blocked (physics ray on layer 1, 1.5 m above ground at both ends). Failed links aren't replaced by farther stations.
 - The town's surviving map = a core station (fully mapped circle) + 6 permanent landmark stations on a 22 m ring that player stakes tie into.
 - Physics layers: 1 = world (terrain, buildings, trees, walls — blocks walking and sight), 2 = player.
-- Player: `scenes/player/player.tscn` (floating capsule, tap-to-walk / hold-to-steer, no pathfinding yet). Camera follows it.
+- Player: `scenes/player/player.tscn` (floating capsule, camera-relative movement from the `move_*` actions).
+- Camera: `scenes/camera/camera_rig.gd` — third-person orbit (mouse while captured, or `camera_*` stick actions), zoom, recenter, pulls in when terrain/walls block it.
+- Input actions (Project Settings > Input Map): `move_forward/back/left/right`, `camera_left/right/up/down`, `camera_zoom_in/out`, `camera_recenter`, `tool_toggle`, `tool_use`, `free_cursor`. Each has a controller and a keyboard/mouse binding. Mouse is captured while playing; Esc frees it.
 - Tools: `scenes/tools/measuring_chain.gd` (preview ring/lines, drive/pull stakes), UI in `scenes/ui/tool_bar.gd`.
 - Coverage model: inside a triangle (or the town circle) = fully mapped; bands spread a few metres past triangle edges, links and lone stations. Parts not linked to the town only sketch.
 - Per-pixel cost grows with stations + links + triangles; if it gets slow on low-end devices, switch to a pre-rendered coverage texture.

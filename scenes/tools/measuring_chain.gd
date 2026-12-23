@@ -72,8 +72,18 @@ func drive_stake() -> bool:
 
 ## Pull up the stake the player is standing at (not the town's landmarks).
 func pull_up_stake() -> void:
-	if stake_here >= 0:
+	if stake_here >= 0 and not SurveyMap.permanent[stake_here]:
 		SurveyMap.remove_station(stake_here)
+
+
+## The "use tool" button: drive a stake, or pull up the one you're standing at.
+func use() -> void:
+	if not active:
+		return
+	if stake_here >= 0:
+		pull_up_stake()
+	else:
+		drive_stake()
 
 
 func _draw(feet: Vector3) -> void:

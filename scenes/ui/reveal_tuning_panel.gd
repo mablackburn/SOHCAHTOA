@@ -76,7 +76,7 @@ func _build() -> void:
 		_add_slider(spec)
 
 	var tap_places := CheckButton.new()
-	tap_places.text = "Tap places stations (instead of walking)"
+	tap_places.text = "Click the ground to place stations (while the cursor is free)"
 	tap_places.button_pressed = SurveyMap.tap_places_stations
 	tap_places.toggled.connect(func(on: bool) -> void: SurveyMap.tap_places_stations = on)
 	_body.add_child(tap_places)

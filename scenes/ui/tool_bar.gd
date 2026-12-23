@@ -1,8 +1,9 @@
 extends CanvasLayer
 ## The player's tool bar (part of the game, not a testing tool).
 ## Pick up the measuring chain, then drive or pull up stakes where you stand.
-## Big buttons for fingers; everything here is in the "ui_blocker" group so taps on it
-## don't also walk the player.
+## Driven by the tool_toggle and tool_use input actions (see reveal_test.gd); the buttons
+## also work with the mouse while the cursor is free (Esc). Buttons never take keyboard or
+## controller focus, so pressing A / E doesn't trigger them a second time.
 
 var _chain: MeasuringChain
 var _chain_button: Button
@@ -44,16 +45,18 @@ func _ready() -> void:
 	column.add_child(row)
 	_chain_button = Button.new()
 	_chain_button.toggle_mode = true
-	_chain_button.custom_minimum_size = Vector2(200, 56)
+	_chain_button.custom_minimum_size = Vector2(220, 44)
+	_chain_button.focus_mode = Control.FOCUS_NONE
 	_chain_button.toggled.connect(func(on: bool) -> void: _chain.active = on)
 	row.add_child(_chain_button)
 	_action_button = Button.new()
-	_action_button.custom_minimum_size = Vector2(200, 56)
-	_action_button.pressed.connect(_on_action)
+	_action_button.custom_minimum_size = Vector2(220, 44)
+	_action_button.focus_mode = Control.FOCUS_NONE
+	_action_button.pressed.connect(func() -> void: _chain.use())
 	row.add_child(_action_button)
 
 	var help := Label.new()
-	help.text = "Tap to walk  •  Hold and drag to steer  •  Pinch or scroll to zoom"
+	help.text = "Move: WASD / left stick   •   Camera: mouse / right stick   •   Zoom: wheel / D-pad ↑↓\nRecenter camera: middle mouse / R3   •   Esc frees the mouse cursor (click to look again)"
 	help.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	help.offset_left = 12.0
 	help.offset_top = 10.0
@@ -64,21 +67,14 @@ func _ready() -> void:
 	add_child(help)
 
 
-func _on_action() -> void:
-	if _chain.stake_here >= 0:
-		_chain.pull_up_stake()
-	else:
-		_chain.drive_stake()
-
-
 func _refresh() -> void:
 	if _chain == null:
 		return
-	_chain_button.text = "Measuring chain (%d m)" % roundi(SurveyMap.settings.chain_length)
+	_chain_button.text = "[Q / Y]  Measuring chain (%d m)" % roundi(SurveyMap.settings.chain_length)
 	_chain_button.set_pressed_no_signal(_chain.active)
 	_action_button.visible = _chain.active
 	if not _chain.active:
-		_status.text = "Pick up the measuring chain to start surveying."
+		_status.text = "Press Q / Y to pick up the measuring chain."
 		return
 
 	if _chain.stake_here >= 0:
@@ -89,11 +85,11 @@ func _refresh() -> void:
 		else:
 			_status.text = "You're standing at one of your stakes."
 			_action_button.disabled = false
-			_action_button.text = "Pull up stake"
+			_action_button.text = "[E / A]  Pull up stake"
 		return
 
 	_action_button.disabled = false
-	_action_button.text = "Drive stake here"
+	_action_button.text = "[E / A]  Drive stake here"
 	if _chain.preview.is_empty():
 		_status.text = "Nothing within %d m. A stake here would stand alone." % roundi(SurveyMap.settings.chain_length)
 		return
