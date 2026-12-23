@@ -4,12 +4,7 @@
 
 [resource]
 script = ExtResource("1_45agj")
-full_reach = 1.0
-faded_reach = 3.0
-sketch_reach = 6.0
-softness = 2.0
-link_reach_scale = 1.0
-chain_length = 20.0
-measure_tolerance = 0.15
-min_fix_angle = 20.0
-contour_spacing = 2.0
+full_reach = 0.0
+faded_reach = 0.0
+softness = 6.0
+link_reach_scale = 0.55
