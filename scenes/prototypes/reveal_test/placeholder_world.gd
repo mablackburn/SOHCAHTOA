@@ -10,6 +10,10 @@ const SIZE: float = 400.0
 const HALF: float = SIZE * 0.5
 const CELLS: int = 200  # 2 m grid
 const TOWN_CENTER := Vector2(0.0, 0.0)
+## The town's founding triangle: the corners of the triangular town square, each marked
+## by a stone pillar. A 3-4-5 right triangle (24, 32 and 40 m), right angle at the first
+## corner. The town's culture grows from it; every survey on the island starts from it.
+const FOUNDING_CORNERS: Array[Vector2] = [Vector2(-12, -8), Vector2(20, -8), Vector2(-12, 16)]
 const FARM_CENTER := Vector2(110.0, 115.0)
 const HAMLET_CENTER := Vector2(-140.0, 70.0)
 const TOWER_SPOT := Vector2(-60.0, -95.0)
@@ -269,38 +273,71 @@ func _build_paths() -> void:
 # --- Town --------------------------------------------------------------------
 
 func _build_town() -> void:
-	var plaza := CylinderMesh.new()
-	plaza.top_radius = 11.0
-	plaza.bottom_radius = 11.0
-	plaza.height = 0.1
-	plaza.radial_segments = 32
-	_add_shape(plaza, STONE, Vector3(0, 0.05, 0), 0.0, true, false)
+	_build_plaza()
 
+	# The fountain stands at the triangle's incentre (equally far from all three sides).
+	var fountain := Vector2(-4, 0)
 	var basin := CylinderMesh.new()
 	basin.top_radius = 1.8
 	basin.bottom_radius = 1.8
 	basin.height = 0.7
-	_add_shape(basin, STONE, Vector3(0, 0.35, 0))
+	_add_shape(basin, STONE, Vector3(fountain.x, 0.35, fountain.y))
 	var water := CylinderMesh.new()
 	water.top_radius = 1.5
 	water.bottom_radius = 1.5
 	water.height = 0.1
-	_add_shape(water, WATER, Vector3(0, 0.7, 0), 0.0, false, false)
+	_add_shape(water, WATER, Vector3(fountain.x, 0.7, fountain.y), 0.0, false, false)
 
 	# Town hall on the north side, where the great map is kept.
-	_add_building(Vector2(0, -17), 0.0, Vector3(10, 7, 7), PLASTER, ROOF)
+	_add_building(Vector2(4, -16), 0.0, Vector3(10, 7, 7), PLASTER, ROOF)
 	var spire := CylinderMesh.new()
 	spire.top_radius = 0.0
 	spire.bottom_radius = 1.4
 	spire.height = 4.0
-	_add_shape(spire, ROOF, ground_point(0, -17) + Vector3(0, 13.5, 0))
+	_add_shape(spire, ROOF, ground_point(4, -16) + Vector3(0, 13.5, 0))
 
-	# Houses around the square, leaving gaps for the paths and the town hall.
-	for angle_deg: float in [20.0, 90.0, 115.0, 145.0, -20.0, -80.0, -115.0, -145.0]:
-		var a := deg_to_rad(angle_deg)
-		var spot := Vector2(sin(a), cos(a)) * 17.0
+	# Houses facing the square from outside its three sides, leaving gaps for the paths.
+	var houses: Array[Vector2] = [Vector2(-6, -15), Vector2(15, -15), Vector2(-19, -8), Vector2(-19, 21),
+			Vector2(18, 3), Vector2(-1, 17)]
+	var centre := (FOUNDING_CORNERS[0] + FOUNDING_CORNERS[1] + FOUNDING_CORNERS[2]) / 3.0
+	for spot: Vector2 in houses:
 		var size := Vector3(_rng.randf_range(4.5, 6.0), _rng.randf_range(3.5, 5.0), _rng.randf_range(4.0, 5.5))
-		_add_building(spot, a, size, PLASTER, ROOF)
+		var facing := atan2(centre.x - spot.x, centre.y - spot.y)
+		_add_building(spot, facing, size, PLASTER, ROOF)
+
+
+## The triangular town square: a low stone slab whose corners are the founding markers.
+func _build_plaza() -> void:
+	var top := 0.1
+	var verts := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var indices := PackedInt32Array()
+	for c: Vector2 in FOUNDING_CORNERS:
+		verts.append(Vector3(c.x, top, c.y))
+		normals.append(Vector3.UP)
+	_add_up_triangle(verts, indices, 0, 1, 2)
+	# Side faces, so the slab's edge reads as a kerb.
+	for i: int in 3:
+		var a: Vector2 = FOUNDING_CORNERS[i]
+		var b: Vector2 = FOUNDING_CORNERS[(i + 1) % 3]
+		var out := Vector3(b.y - a.y, 0.0, a.x - b.x).normalized()
+		var centre := (FOUNDING_CORNERS[0] + FOUNDING_CORNERS[1] + FOUNDING_CORNERS[2]) / 3.0
+		if out.dot(Vector3(a.x - centre.x, 0.0, a.y - centre.y)) < 0.0:
+			out = -out
+		var base := verts.size()
+		for p: Vector3 in [Vector3(a.x, top, a.y), Vector3(b.x, top, b.y), Vector3(b.x, -0.2, b.y), Vector3(a.x, -0.2, a.y)]:
+			verts.append(p)
+			normals.append(out)
+		# Wind each quad so it faces outward.
+		if (verts[base + 1] - verts[base]).cross(verts[base + 2] - verts[base]).dot(out) > 0.0:
+			indices.append_array([base, base + 2, base + 1, base, base + 3, base + 2])
+		else:
+			indices.append_array([base, base + 1, base + 2, base, base + 2, base + 3])
+	var mi := MeshInstance3D.new()
+	mi.name = "TownSquare"
+	mi.mesh = _array_mesh(verts, normals, indices)
+	mi.material_override = RevealMaterials.surface(STONE, false)
+	add_child(mi)
 
 
 ## Box walls with a triangular roof, standing on the ground.

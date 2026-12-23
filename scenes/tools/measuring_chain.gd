@@ -7,6 +7,7 @@ extends Node3D
 ## - Use it at a stake or town landmark to hook one end there.
 ## - Walk away: the chain pays out behind you and drags on the ground. You can't walk
 ##   farther than its length from where it's hooked.
+## - It hooks to the top of the stake or marker and hangs between there and your hand.
 ## - It catches on trees, walls and buildings: walk round one and the chain wraps round
 ##   it (walk back the way you came to unwrap it).
 ## - Hold "pull" to pull it tight (you stop walking while you pull).
@@ -20,8 +21,11 @@ signal prompt_changed(text: String)
 
 ## Standing this close to a stake counts as "at" it.
 const STAKE_PICK_RADIUS: float = 1.3
-## The chain is hooked this far up a stake, and measured between these points.
-const HOOK_HEIGHT: float = 0.25
+## Readings are taken between points this high above each station's ground (the same
+## at both ends, so the marker's own height never changes a reading).
+const MEASURE_HEIGHT: float = 1.0
+## The chain never dips closer to the ground than this.
+const GROUND_CLEARANCE: float = 0.3
 const LINK_LENGTH: float = 0.2
 const MAX_LINKS: int = 220
 const TAG_EVERY: float = 2.0
@@ -135,9 +139,10 @@ func use() -> void:
 		target = SurveyMap.add_station(feet)
 		if target < 0:
 			return
-	var path := PackedVector3Array([_hook_point(anchor)])
+	var up := Vector3(0, MEASURE_HEIGHT, 0)
+	var path := PackedVector3Array([SurveyMap.positions[anchor] + up])
 	path.append_array(PackedVector3Array(_bends))
-	path.append(_hook_point(target))
+	path.append(SurveyMap.positions[target] + up)
 	var paid_out := _length_of(path)
 	var reading := SurveyMath.chain_reading(path, is_tight(), SurveyMath.sag_error(paid_out), SurveyMap.height_tool)
 	SurveyMap.record_measurement(anchor, target, reading)
@@ -174,8 +179,9 @@ func _on_survey_changed() -> void:
 		unhook()
 
 
+## The top of the stake or marker, where the chain's ring hooks on.
 func _hook_point(station: int) -> Vector3:
-	return SurveyMap.positions[station] + Vector3(0, HOOK_HEIGHT, 0)
+	return SurveyMap.positions[station] + Vector3(0, SurveyMap.marker_height(station), 0)
 
 
 func _last_point() -> Vector3:
@@ -242,13 +248,13 @@ func _is_clear(from: Vector3, to: Vector3) -> bool:
 	return _ray(from, to).is_empty()
 
 
-## Lay the chain's links along its path. Slack chain sags to the ground between the
-## points it hangs from; pulled tight it runs straight.
+## Lay the chain's links along its path. Slack, it droops between the points it hangs
+## from; pulled tight it runs nearly straight. It never drops below GROUND_CLEARANCE.
 func _draw_chain(hand: Vector3) -> void:
 	var points := PackedVector3Array([_hook_point(anchor)])
 	points.append_array(PackedVector3Array(_bends))
 	points.append(hand)
-	var sag := 0.03 if is_tight() else 0.7
+	var sag := 0.008 if is_tight() else 0.05
 
 	var samples := PackedVector3Array()
 	samples.append(points[0])
@@ -262,7 +268,7 @@ func _draw_chain(hand: Vector3) -> void:
 			var p := a.lerp(b, t)
 			p.y -= sag * span * 4.0 * t * (1.0 - t)
 			if ground_height.is_valid():
-				p.y = maxf(p.y, float(ground_height.call(p.x, p.z)) + 0.02)
+				p.y = maxf(p.y, float(ground_height.call(p.x, p.z)) + GROUND_CLEARANCE)
 			samples.append(p)
 
 	var links := _links.multimesh

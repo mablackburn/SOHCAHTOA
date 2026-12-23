@@ -8,7 +8,6 @@ const SLIDERS: Array[Dictionary] = [
 	{"property": "sketch_reach", "label": "Sketch past edge", "min": 0.0, "max": 50.0, "step": 0.5, "unit": " m"},
 	{"property": "softness", "label": "Fade-out width", "min": 0.0, "max": 15.0, "step": 0.5, "unit": " m"},
 	{"property": "link_reach_scale", "label": "Single measurement reach ×", "min": 0.0, "max": 3.0, "step": 0.05, "unit": ""},
-	{"property": "town_radius", "label": "Town map radius", "min": 0.0, "max": 80.0, "step": 1.0, "unit": " m"},
 	{"property": "chain_length", "label": "Chain length", "min": 1.0, "max": 100.0, "step": 1.0, "unit": " m"},
 	{"property": "measure_tolerance", "label": "Reading tolerance", "min": 0.0, "max": 1.0, "step": 0.01, "unit": " m"},
 	{"property": "min_fix_angle", "label": "Min angle to fix a stake", "min": 0.0, "max": 60.0, "step": 1.0, "unit": "°"},
@@ -73,6 +72,13 @@ func _build() -> void:
 
 	for spec: Dictionary in SLIDERS:
 		_add_slider(spec)
+
+	var founding := CheckButton.new()
+	founding.text = "Founding triangle drawn (Grandfather will do this)"
+	founding.button_pressed = SurveyMap.founding_drawn
+	founding.toggled.connect(SurveyMap.set_founding_drawn)
+	SurveyMap.founding_drawn_changed.connect(founding.set_pressed_no_signal)
+	_body.add_child(founding)
 
 	var tap_places := CheckButton.new()
 	tap_places.text = "Click the ground to place stations (while the cursor is free)"

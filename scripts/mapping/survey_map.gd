@@ -9,17 +9,22 @@ signal changed
 signal heat_map_changed(on: bool)
 signal height_tool_changed(on: bool)
 signal debug_truth_changed(on: bool)
+signal founding_drawn_changed(on: bool)
 
 const DEFAULTS_PATH: String = "res://config/reveal_defaults.tres"
+## Heights of the markers, from the ground to the top where the chain hooks on.
+const FOUNDING_MARKER_HEIGHT: float = 1.3
+const STAKE_HEIGHT: float = 1.1
 
 var settings: RevealSettings
 ## Station positions in world space (at ground level).
 var positions := PackedVector3Array()
-## Permanent stations: the town square's surviving map. They are known points and can't
-## be removed.
+## Permanent stations: the corners of the town's founding triangle. Once the triangle is
+## drawn on the map they're known points, and they can never be removed.
 var permanent: Array[bool] = []
-## The town core station covers a fully mapped circle of settings.town_radius.
-var town_core: Array[bool] = []
+## Whether the founding triangle has been drawn on the player's map (Grandfather helps
+## with this at the start). Until then nothing is known and nothing is revealed.
+var founding_drawn: bool = true
 ## Chain measurements, one per pair of stations (re-measuring replaces the old one).
 ## Each: {"a": int, "b": int, "reading": float, "good": bool}. a < b.
 var measurements: Array[Dictionary] = []
@@ -59,14 +64,24 @@ func station_count() -> int:
 
 
 ## Adds a station and returns its index, or -1 if the station limit is reached.
-func add_station(position: Vector3, is_permanent: bool = false, is_town_core: bool = false) -> int:
+func add_station(position: Vector3, is_permanent: bool = false) -> int:
 	if positions.size() >= RevealMaterials.MAX_STATIONS:
 		return -1
 	positions.append(position)
 	permanent.append(is_permanent)
-	town_core.append(is_town_core)
 	_rebuild()
 	return positions.size() - 1
+
+
+## How tall a station's marker is (where the chain hooks on).
+func marker_height(station: int) -> float:
+	return FOUNDING_MARKER_HEIGHT if permanent[station] else STAKE_HEIGHT
+
+
+func set_founding_drawn(on: bool) -> void:
+	founding_drawn = on
+	founding_drawn_changed.emit(on)
+	_rebuild()
 
 
 func remove_station(index: int) -> void:
@@ -74,7 +89,6 @@ func remove_station(index: int) -> void:
 		return
 	positions.remove_at(index)
 	permanent.remove_at(index)
-	town_core.remove_at(index)
 	var kept: Array[Dictionary] = []
 	for m: Dictionary in measurements:
 		if m["a"] == index or m["b"] == index:
@@ -95,7 +109,6 @@ func clear_player_stations() -> void:
 		if not permanent[i]:
 			positions.remove_at(i)
 			permanent.remove_at(i)
-			town_core.remove_at(i)
 	_rebuild()
 
 
@@ -103,7 +116,6 @@ func clear_player_stations() -> void:
 func reset() -> void:
 	positions.clear()
 	permanent.clear()
-	town_core.clear()
 	measurements.clear()
 	_rebuild()
 
@@ -172,14 +184,18 @@ func _rebuild() -> void:
 	for m: Dictionary in measurements:
 		if m["good"]:
 			good_pairs.append(Vector2i(m["a"], m["b"]))
-	fixed = SurveyMath.fixed_stations(positions, permanent, good_pairs, settings.min_fix_angle)
-	connected = SurveyMath.connected_to_roots(count, good_pairs, permanent)
+	# The founding corners are only known once the founding triangle is on the map.
+	var known: Array[bool] = []
+	for i: int in count:
+		known.append(permanent[i] and founding_drawn)
+	fixed = SurveyMath.fixed_stations(positions, known, good_pairs, settings.min_fix_angle)
+	connected = SurveyMath.connected_to_roots(count, good_pairs, known)
 
-	# Known sides: good measurements, plus any two landmarks of the surviving map.
+	# Known sides: good measurements, plus the founding triangle's own sides.
 	var known_sides: Array[Vector2i] = good_pairs.duplicate()
 	for i: int in count:
 		for j: int in range(i + 1, count):
-			if permanent[i] and permanent[j]:
+			if known[i] and known[j]:
 				known_sides.append(Vector2i(i, j))
 	triangles = SurveyMath.mapped_triangles(count, fixed, known_sides)
 	if triangles.size() > RevealMaterials.MAX_TRIANGLES:
@@ -189,14 +205,11 @@ func _rebuild() -> void:
 
 
 ## Packs the survey for the shaders.
-## Points: only the town core (a fully mapped circle); stakes on their own reveal nothing.
+## Points: none (stakes on their own reveal nothing; the town is its founding triangle).
 ## Links: good measurements, faded if tied to the town (+), sketch-only if not (-).
-## Triangles: mapped triangles, full color.
+## Triangles: mapped triangles (the founding triangle among them), full color.
 func _send_to_shaders() -> void:
 	var points := PackedVector4Array()
-	for i: int in positions.size():
-		if town_core[i]:
-			points.append(Vector4(positions[i].x, positions[i].z, settings.town_radius, 1.0))
 
 	var link_ends := PackedVector4Array()
 	var link_scales := PackedFloat32Array()

@@ -2,7 +2,8 @@ class_name FieldMap
 extends Control
 ## The player's own map, drawn the way a surveyor plots a field book: only from what was
 ## recorded, never from the true world.
-## - The town's surviving map: the square and its landmarks (△), in their true places.
+## - The founding triangle: the town square's three corner markers (△) and its sides,
+##   once it has been drawn (Grandfather helps with that). Before then the page is blank.
 ## - A stake with a reading from one plotted point: a short compass arc at that distance,
 ##   swung roughly the way the stake lies (the surveyor knows which way they walked).
 ## - A stake with readings from two plotted points: drawn where the two arcs cross, using
@@ -31,6 +32,9 @@ func _ready() -> void:
 func refresh() -> void:
 	_plotted.clear()
 	_arcs.clear()
+	if not SurveyMap.founding_drawn:
+		queue_redraw()
+		return
 	for i: int in SurveyMap.station_count():
 		if SurveyMap.permanent[i]:
 			_plotted[i] = _xz(i)
@@ -95,28 +99,46 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), PAPER)
 	var font := get_theme_default_font()
 
-	# Fit everything plotted (and the town) on the page.
-	var bounds := Rect2(Vector2(-SurveyMap.settings.town_radius, -SurveyMap.settings.town_radius),
-			Vector2.ONE * SurveyMap.settings.town_radius * 2.0)
+	if _plotted.is_empty():
+		return  # a blank page until the founding triangle is drawn
+
+	# Fit everything plotted on the page.
+	var bounds := Rect2(_plotted.values()[0], Vector2.ZERO)
 	for p: Vector2 in _plotted.values():
 		bounds = bounds.expand(p)
 	for arc: Array in _arcs:
 		bounds = bounds.expand(arc[0] + Vector2.from_angle(arc[2]) * float(arc[1]))
-	bounds = bounds.grow(8.0)
+	bounds = bounds.grow(12.0)
 	var scale := minf(size.x / bounds.size.x, size.y / bounds.size.y)
 	var origin := size * 0.5 - bounds.get_center() * scale
 	var to_page := func(world: Vector2) -> Vector2: return origin + world * scale
 
-	# The town square's surviving map.
+	# The founding triangle: the town square. Its sides are known by heart in town.
+	var corners: Array[int] = []
 	for i: int in SurveyMap.station_count():
-		if SurveyMap.town_core[i]:
-			var centre: Vector2 = to_page.call(_xz(i))
-			draw_circle(centre, SurveyMap.settings.town_radius * scale, Color(0.78, 0.72, 0.58, 0.5))
-			draw_arc(centre, SurveyMap.settings.town_radius * scale, 0.0, TAU, 96, INK, 1.5, true)
-			draw_string(font, centre + Vector2(-48, 6), "Town square", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, INK)
+		if SurveyMap.permanent[i]:
+			corners.append(i)
+	if corners.size() == 3:
+		var page := PackedVector2Array()
+		for i: int in corners:
+			page.append(to_page.call(_xz(i)))
+		draw_colored_polygon(page, Color(0.78, 0.72, 0.58, 0.6))
+		for k: int in 3:
+			var a := page[k]
+			var b := page[(k + 1) % 3]
+			draw_line(a, b, INK, 2.5, true)
+			var side := _xz(corners[k]).distance_to(_xz(corners[(k + 1) % 3]))
+			_draw_label_along(font, a, b, "%.0f m" % side)
+		_draw_right_angle_marks(page)
+		var middle := (page[0] + page[1] + page[2]) / 3.0
+		var title := "The Founding Triangle"
+		var width := font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+		draw_string(font, middle + Vector2(-width * 0.5, 5), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, INK)
 
-	# Readings between plotted points.
+	# Readings between plotted points (the founding triangle's sides are already drawn).
 	for m: Dictionary in SurveyMap.measurements:
+		if SurveyMap.permanent[m["a"]] and SurveyMap.permanent[m["b"]]:
+			continue
 		if _plotted.has(m["a"]) and _plotted.has(m["b"]):
 			var a: Vector2 = to_page.call(_plotted[m["a"]])
 			var b: Vector2 = to_page.call(_plotted[m["b"]])
@@ -133,8 +155,6 @@ func _draw() -> void:
 
 	# Station symbols.
 	for i: int in _plotted.keys():
-		if SurveyMap.town_core[i]:
-			continue
 		var p: Vector2 = to_page.call(_plotted[i])
 		if SurveyMap.permanent[i]:
 			var tri := PackedVector2Array([p + Vector2(0, -8), p + Vector2(7, 5), p + Vector2(-7, 5), p + Vector2(0, -8)])
@@ -144,6 +164,19 @@ func _draw() -> void:
 			draw_circle(p, 1.5, INK)
 
 	_draw_compass_and_scale(font, scale)
+
+
+## The little square surveyors draw in a right-angled corner.
+func _draw_right_angle_marks(page: PackedVector2Array) -> void:
+	for k: int in 3:
+		var corner := page[k]
+		var to_a := page[(k + 1) % 3] - corner
+		var to_b := page[(k + 2) % 3] - corner
+		if absf(to_a.normalized().dot(to_b.normalized())) < 0.02:
+			var s := 10.0
+			var p1 := corner + to_a.normalized() * s
+			var p2 := corner + to_b.normalized() * s
+			draw_polyline(PackedVector2Array([p1, p1 + to_b.normalized() * s, p2]), INK, 1.5, true)
 
 
 ## Text along a line, kept the right way up.

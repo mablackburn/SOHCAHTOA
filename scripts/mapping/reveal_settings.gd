@@ -22,8 +22,6 @@ extends Resource
 @export_group("Survey")
 ## Reach along a single good measurement, as a multiple of the reach above.
 @export_range(0.0, 3.0, 0.05) var link_reach_scale: float = 1.0
-## Radius of the town square's surviving map, fully mapped from the start.
-@export_range(0.0, 80.0, 1.0) var town_radius: float = 24.0
 ## The measuring chain's length: you can't walk farther than this from where it's hooked.
 @export_range(1.0, 100.0, 1.0) var chain_length: float = 20.0
 ## A reading counts as a good measurement if it's within this many metres of the true

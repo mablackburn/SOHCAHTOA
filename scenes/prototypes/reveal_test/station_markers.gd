@@ -1,13 +1,13 @@
 extends Node3D
-## Draws the survey stations as they'd look in the real world: the town's landmarks are
-## short stone markers with a brass cap, the player's stakes are plain wooden stakes with
-## a strip of red cloth. Nothing shows how they're connected or how far apart they are —
+## Draws the survey stations as they'd look in the real world: the corners of the town's
+## founding triangle are carved stone pillars with a brass cap and hook ring, the player's
+## stakes are plain wooden stakes with a strip of red cloth. Nothing shows how they're connected or how far apart they are —
 ## that only goes on the player's map.
 ## Testing only: with SurveyMap.debug_truth on, every measurement is drawn as a line
 ## (green = good, red = bad) with its reading.
 
-const STAKE_HEIGHT: float = 1.1
-const MARKER_HEIGHT: float = 0.6
+const STAKE_HEIGHT: float = SurveyMap.STAKE_HEIGHT
+const MARKER_HEIGHT: float = SurveyMap.FOUNDING_MARKER_HEIGHT
 
 var _stake_mesh := CylinderMesh.new()
 var _cloth_mesh := BoxMesh.new()
@@ -30,13 +30,13 @@ func _ready() -> void:
 	_stake_mesh.height = STAKE_HEIGHT
 	_stake_mesh.radial_segments = 8
 	_cloth_mesh.size = Vector3(0.04, 0.22, 0.12)
-	_marker_mesh.top_radius = 0.16
-	_marker_mesh.bottom_radius = 0.22
+	_marker_mesh.top_radius = 0.14
+	_marker_mesh.bottom_radius = 0.26
 	_marker_mesh.height = MARKER_HEIGHT
-	_marker_mesh.radial_segments = 8
-	_cap_mesh.top_radius = 0.07
-	_cap_mesh.bottom_radius = 0.07
-	_cap_mesh.height = 0.03
+	_marker_mesh.radial_segments = 4
+	_cap_mesh.top_radius = 0.1
+	_cap_mesh.bottom_radius = 0.12
+	_cap_mesh.height = 0.06
 	_wood.albedo_color = Color(0.55, 0.38, 0.2)
 	_wood.roughness = 0.9
 	_cloth.albedo_color = Color(0.8, 0.12, 0.1)
@@ -64,14 +64,13 @@ func _rebuild() -> void:
 		child.queue_free()
 	for i: int in SurveyMap.positions.size():
 		var base: Vector3 = SurveyMap.positions[i]
-		if SurveyMap.town_core[i]:
-			continue  # the town's own map has no marker of its own
 		if SurveyMap.permanent[i]:
-			_add_mesh(_marker_mesh, _stone, base + Vector3(0, MARKER_HEIGHT * 0.5, 0))
-			_add_mesh(_cap_mesh, _brass, base + Vector3(0, MARKER_HEIGHT + 0.01, 0))
+			var pillar := _add_mesh(_marker_mesh, _stone, base + Vector3(0, MARKER_HEIGHT * 0.5 - 0.03, 0))
+			pillar.rotation.y = PI * 0.25
+			_add_mesh(_cap_mesh, _brass, base + Vector3(0, MARKER_HEIGHT - 0.03, 0))
 		else:
-			_add_mesh(_stake_mesh, _wood, base + Vector3(0, STAKE_HEIGHT * 0.5 - 0.1, 0))
-			_add_mesh(_cloth_mesh, _cloth, base + Vector3(0.04, STAKE_HEIGHT - 0.25, 0))
+			_add_mesh(_stake_mesh, _wood, base + Vector3(0, STAKE_HEIGHT * 0.5, 0))
+			_add_mesh(_cloth_mesh, _cloth, base + Vector3(0.04, STAKE_HEIGHT - 0.2, 0))
 
 	_line_mesh.clear_surfaces()
 	if OS.is_debug_build() and SurveyMap.debug_truth:
@@ -79,12 +78,13 @@ func _rebuild() -> void:
 		_draw_truth(false, _bad_line)
 
 
-func _add_mesh(mesh: Mesh, material: Material, at: Vector3) -> void:
+func _add_mesh(mesh: Mesh, material: Material, at: Vector3) -> MeshInstance3D:
 	var instance := MeshInstance3D.new()
 	instance.mesh = mesh
 	instance.material_override = material
 	instance.position = at
 	_markers.add_child(instance)
+	return instance
 
 
 func _draw_truth(good: bool, material: StandardMaterial3D) -> void:

@@ -3,9 +3,10 @@ extends Node3D
 ## (DESIGN.md, "Levels of finished" and "Trapped by your tools").
 ##
 ## Testing options, passed after `--` on the command line:
-##   --demo-survey         a few stakes and readings south of the square (good and bad)
+##   --demo-survey         a few stakes and readings west of the square (good and bad)
 ##   --hook=<station>      take out the chain, hooked to this station
 ##   --open-map            open the journal on the Map page
+##   --before-founding     start before the founding triangle is drawn (nothing revealed)
 ##   --heatmap             start with the coverage heat map on
 ##   --height-tool         start with the height tool unlocked
 ##   --chain               start with the measuring chain in hand
@@ -13,9 +14,6 @@ extends Node3D
 ##   --distance=<metres>   start with the camera this far away
 ##   --yaw=<deg> --pitch=<deg>   start with the camera at this angle
 ##   --screenshot=<file>   save a PNG after a moment, then quit
-
-## Landmarks on the town's surviving map: a ring around the square, this far out.
-const TOWN_LANDMARK_RADIUS: float = 22.0
 
 ## Clicking within this distance of a station takes it down (testing mode only).
 @export var pick_radius: float = 2.5
@@ -34,9 +32,9 @@ func _ready() -> void:
 	var sun_dir: Vector3 = ProjectSettings.get_setting("shader_globals/reveal_sun_dir")["value"]
 	_sun.look_at_from_position(sun_dir.normalized() * 10.0, Vector3.ZERO)
 
-	_player.global_position = Vector3(0, 0.5, 5)
+	_player.global_position = Vector3(2, 0.5, 4)
 	_player.view = _rig
-	_player.face(PI)  # toward the fountain, away from the camera
+	_player.face(PI)  # facing north across the square, away from the camera
 	_rig.follow = _player
 	_rig.snap_to_follow()
 	_capture_mouse(true)
@@ -57,14 +55,11 @@ func _ready() -> void:
 		_handle_test_args()
 
 
-## The one piece of the great map that survived: the town square (a fully mapped circle),
-## plus landmarks around its edge that new survey lines can tie into.
+## The town's founding triangle: its three corner markers are stations 0, 1 and 2, the
+## known points every survey starts from.
 func _add_town_map() -> void:
-	SurveyMap.add_station(Vector3.ZERO, true, true)
-	for i: int in 6:
-		var a := TAU * i / 6.0
-		var spot := Vector2(sin(a), cos(a)) * TOWN_LANDMARK_RADIUS
-		SurveyMap.add_station(_world.ground_point(spot.x, spot.y), true)
+	for corner: Vector2 in PlaceholderWorld.FOUNDING_CORNERS:
+		SurveyMap.add_station(_world.ground_point(corner.x, corner.y), true)
 
 
 ## Game-level input: the tool buttons, and the mouse cursor.
@@ -132,6 +127,8 @@ func _handle_test_args() -> void:
 		elif arg.begins_with("--hook="):
 			_chain.active = true
 			_chain.hook(int(arg.trim_prefix("--hook=")))
+		elif arg == "--before-founding":
+			SurveyMap.set_founding_drawn(false)
 		elif arg == "--open-map":
 			_journal.set_open.call_deferred(true)
 		elif arg == "--height-tool":
@@ -155,13 +152,13 @@ func _handle_test_args() -> void:
 			_save_screenshot_and_quit(arg.trim_prefix("--screenshot="))
 
 
-## A small survey south of the square, for screenshots:
-## stake 7 is measured well from landmarks 1 and 2 (fixed: a mapped triangle);
-## stake 8 is measured well from landmark 1 but read with a slack chain from stake 7.
+## A small survey west of the square, for screenshots:
+## stake 3 is measured well from founding corners 0 and 2 (fixed: a mapped triangle);
+## stake 4 is measured well from corner 0 but read with a slack chain from stake 3.
 func _add_demo_survey() -> void:
-	var p := SurveyMap.add_station(_world.ground_point(13, 27))
-	var q := SurveyMap.add_station(_world.ground_point(0, 38))
-	for pair: Vector2i in [Vector2i(1, p), Vector2i(2, p), Vector2i(1, q)]:
+	var p := SurveyMap.add_station(_world.ground_point(-24, 4))
+	var q := SurveyMap.add_station(_world.ground_point(-26, -12))
+	for pair: Vector2i in [Vector2i(0, p), Vector2i(2, p), Vector2i(0, q)]:
 		var a := SurveyMap.positions[pair.x]
 		var b := SurveyMap.positions[pair.y]
 		SurveyMap.record_measurement(pair.x, pair.y, snappedf(a.distance_to(b), 0.1))

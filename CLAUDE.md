@@ -51,7 +51,7 @@ Web, mobile and classroom versions were dropped (see DESIGN.md, "Ideas set aside
 ## Checking work
 
 - Math tests: `& "<console exe>" --headless --path . --script res://tests/run_tests.gd` (exit code 0 = all pass).
-- See the game without the developer: run the windowed console exe with user args after `--`, e.g. `& "<console exe>" --path . -- --demo-survey --screenshot=<scratchpad>\shot.png`, then read the PNG. Also `--hook=<station>`, `--open-map`, `--heatmap`, `--height-tool`, `--chain`, `--player-at=x,z`, `--distance=m`, `--yaw=deg`, `--pitch=deg` (screenshot runs don't capture the mouse). These args are handled in `scenes/prototypes/reveal_test/reveal_test.gd` (debug builds only).
+- See the game without the developer: run the windowed console exe with user args after `--`, e.g. `& "<console exe>" --path . -- --demo-survey --screenshot=<scratchpad>\shot.png`, then read the PNG. Also `--hook=<station>` (demo stakes are 3 and 4), `--open-map`, `--before-founding`, `--heatmap`, `--height-tool`, `--chain`, `--player-at=x,z`, `--distance=m`, `--yaw=deg`, `--pitch=deg` (screenshot runs don't capture the mouse). These args are handled in `scenes/prototypes/reveal_test/reveal_test.gd` (debug builds only).
 
 ## Mapping reveal (how it's built)
 
@@ -59,7 +59,8 @@ Web, mobile and classroom versions were dropped (see DESIGN.md, "Ideas set aside
 - `scripts/mapping/survey_math.gd` — pure math: chain readings (path length, slack, slope), good-reading check, fixed stations (two fixed neighbours at ≥ min angle), mapped triangles, connectivity, circle intersections, bands. Tested.
 - `scripts/mapping/survey_map.gd` — autoload `SurveyMap`: stations, `measurements` (field book: {a, b, reading, good}), derived `good_pairs`, `fixed`, `connected`, `triangles`; pushes them to shaders.
 - Measurements come only from the chain (`record_measurement`). Good = reading within `measure_tolerance` of the true horizontal distance.
-- The town's surviving map = a core station (fully mapped circle) + 6 permanent landmark stations on a 22 m ring; landmark pairs count as known triangle sides.
+- The Founding Triangle: the triangular town square (`PlaceholderWorld.FOUNDING_CORNERS`, a 3-4-5 triangle). Its corners are permanent stations 0-2; once `SurveyMap.founding_drawn` (Grandfather, later; on by default for now) they're known and its sides count as known, so it's the first mapped triangle. There's no other town reveal.
+- The chain hooks at the top of markers (`SurveyMap.marker_height`) and stays ≥ 0.3 m above the ground; readings are taken at a fixed 1 m above each station's ground, so marker height never changes a reading.
 - Physics layers: 1 = world (terrain, buildings, trees, walls — blocks walking and sight), 2 = player.
 - Player: `scenes/player/player.tscn` (floating capsule, camera-relative movement from the `move_*` actions).
 - Camera: `scenes/camera/camera_rig.gd` — third-person orbit (mouse while captured, or `camera_*` stick actions), zoom, recenter, pulls in when terrain/walls block it.
@@ -67,7 +68,7 @@ Web, mobile and classroom versions were dropped (see DESIGN.md, "Ideas set aside
 - Chain: `scenes/tools/measuring_chain.gd` — hook to a station, physical leash (`Player.set_leash`), wraps round obstacles (rays on layer 1, unwraps when the player swings back), pull tight, read at a stake or drive one. Drawn as MultiMesh links.
 - Stakes/landmarks in the world: `scenes/prototypes/reveal_test/station_markers.gd` (no lines or numbers; testing-only "measurement truth" overlay).
 - UI: `scenes/ui/tool_bar.gd` (context prompt only), `scenes/ui/journal.gd` (Tab: pauses; Map + Backpack pages), `scenes/ui/field_map.gd` (map plotted from readings: arcs, arc crossings).
-- Coverage model: full color only inside mapped triangles and the town circle; good measurements give faded (tied to town) or sketched (not tied); stakes alone reveal nothing.
+- Coverage model: full color only inside mapped triangles (the founding triangle first); good measurements give faded (tied to town) or sketched (not tied); stakes alone reveal nothing.
 - Per-pixel cost grows with stations + links + triangles; if it gets slow on low-end devices, switch to a pre-rendered coverage texture.
 - `scripts/mapping/reveal_*.gdshader(inc)` — the four-band look; band reach values are Project Settings shader globals. Faded/full are lit ALBEDO; blank/sketched paper is EMISSION (so shadows never touch blank paper).
 - `scripts/mapping/reveal_materials.gd` — use `RevealMaterials.surface/terrain/path()` for anything that should start as blank paper. People and the player's tools use normal materials (always visible).

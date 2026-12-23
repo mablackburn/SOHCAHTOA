@@ -38,8 +38,8 @@ In this world, places are only visible when they are recorded on the island's sp
 
 The first tool is a **20 m measuring chain** (metal links, a brass tally tag every 2 m). It works like a real one:
 
-1. The player **hooks** one end of the chain to a stake or a town landmark.
-2. They walk away. The chain pays out behind them and drags on the ground. It's a physical tether: **they can't walk more than 20 m from where it's hooked.**
+1. The player **hooks** one end of the chain to the top of a stake or a founding marker.
+2. They walk away. The chain pays out behind them, hanging between the marker and their hand (never down at ground level). It's a physical tether: **they can't walk more than 20 m from where it's hooked.**
 3. The chain **catches on trees, walls and buildings**. Walk round one and it wraps round it; walk back the way you came to unwrap it.
 4. They **pull the chain tight** (hold a button; they stop walking while pulling).
 5. They **read the chain**: at another stake, or on open ground, driving a new stake. The reading goes into the field book. The chain stays hooked at the stake just reached, ready for the next leg.
@@ -63,7 +63,7 @@ The game follows real cartography. **When the player does something wrong, the m
 Pressing **Tab** (View button on a controller) opens the journal and pauses the game.
 
 - **Map page:** the player's own map, plotted the way a surveyor plots a field book — only from what they recorded, never from the true world.
-  - The town's surviving map: the square and its landmarks (△).
+  - The Founding Triangle: the town square's corners (△), its sides labelled 24, 32 and 40 m, and a right-angle mark. The page is blank until it's drawn.
   - A stake with one reading from a plotted point: a short **compass arc** at that distance.
   - A stake with readings from two plotted points: drawn **where the two arcs cross**, using the readings. Bad readings put it in the wrong place, or the arcs don't meet.
   - Every reading between plotted points: a pencil line labelled with the reading. Stakes in the world show none of this.
@@ -83,8 +83,15 @@ How finished an area looks depends on **how well it is surveyed**:
 
 - **A single distance is not enough for color.** A measured distance only brings the land along it to Faded or Sketched.
 - **Full color needs verified triangulation.** A stake becomes **fixed** when it has been measured from **two known points** (town landmarks or other fixed stakes). Two distances from two known points pin down exactly where a point is. Land inside a triangle of fixed points comes back in full color.
-- **Color only comes from the town.** Work not tied back to the town's surviving map can only reach Sketched.
-- The town square's surviving map is fully mapped from the start, with landmarks around its edge that count as known points.
+- **Color only comes from the town.** Work not tied back to the founding triangle can only reach Sketched.
+
+### The Founding Triangle
+
+- **The town square is a triangle.** Its three corners are marked by old carved stone pillars with brass caps. They are permanent, and every survey on the island starts from them.
+- **Lore and culture:** the town was founded on this triangle. Its sides are known by heart, and its shape runs through the town's traditions, buildings and sayings (**Open question:** festivals, the town crest, a founding story, the "first surveyors").
+- **Proposed shape:** a 3-4-5 right triangle (24, 32 and 40 m), the simplest right triangle there is, which suits a town (and a game) built on trigonometry. Easy to change.
+- **The first thing the player does, with Grandfather:** draw the founding triangle on their map. This brings the town square back into view and makes its corners known points. Until then nothing is known and nothing is revealed.
+- The founding triangle's sides count as known; the player never has to measure them.
 - Bands blend smoothly into each other.
 - **Open question:** Do islanders need a route in full color, or is Faded (paths visible) enough to rescue them?
 
@@ -119,6 +126,7 @@ The look and feel draws on classic third-person adventure games — exploration,
 The player's **grandfather** is the cartographer who made the island's great map. When the map is destroyed he is in poor health and can't survey the island himself.
 
 - He lives in town (**Open question:** where — a workshop near the town hall? a house with a view over the square?).
+- **At the start he helps the player draw the Founding Triangle on their map**, which brings the town square back. Everything after that builds on its corners.
 - **The player can visit him at any time.** He'll explain how to survey, how to use a newly found tool, or give a hint about a problem — but only when asked. He's where the hidden rules come out: "pull the chain tight or it reads long", "a chain bent round a tree measures the tree, not the distance", "you need two known points to fix a stake", "don't make your triangles too thin".
 - This replaces forced tutorials: experienced players can ignore him; anyone stuck knows where to go.
 - His health and spirits could improve as the island comes back to life.
