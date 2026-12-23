@@ -1,6 +1,6 @@
 # SOHCAHTOA
 
-A 3D top-down/three-quarter adventure game (exploration, dungeons, items that open new areas) whose puzzles are built on trigonometry, geometry and map making. Original world, characters and art — inspired by the classic adventure genre, never copying any existing game.
+A third-person 3D adventure game (exploration, a living town, tools that open new areas) where the player brings an erased island back into view by surveying it. Fun first: trigonometry and geometry are learned by accident, never taught at the player. Original world, characters and art — inspired by the classic adventure genre, never copying any existing game.
 
 The full game design lives in [DESIGN.md](DESIGN.md). Read it before designing or building any feature.
 
@@ -15,7 +15,7 @@ The full game design lives in [DESIGN.md](DESIGN.md). Read it before designing o
 ## Engine and tools
 
 - Godot 4.8 stable, standard build (GDScript, not .NET/C#).
-- Renderer: **Compatibility** (OpenGL / WebGL 2). Required for web export; keep it.
+- Renderer: **Compatibility** (OpenGL). Chosen originally for web export (no longer a goal); kept for now because it suits Switch-level hardware. Switching to Mobile or Forward+ is possible later if the look needs it.
 - Physics: Jolt.
 - Editor: `C:\Program Files\Godot_v4.8-stable_win64.exe\Godot_v4.8-stable_win64.exe`
 - Console build for command-line checks: `C:\Program Files\Godot_v4.8-stable_win64.exe\Godot_v4.8-stable_win64_console.exe`
@@ -26,17 +26,18 @@ The full game design lives in [DESIGN.md](DESIGN.md). Read it before designing o
 ## Target platforms (in priority order)
 
 1. PC (Windows) and Mac — development and first release.
-2. Web browser — the route into schools (Chromebooks). Needs Compatibility renderer and GDScript.
-3. Android and iOS.
-4. Nintendo Switch — later, via a console porting partner. Keep performance budgets low enough for it.
+2. Nintendo Switch — later, via a console porting partner. Keep performance budgets low enough for it.
+
+Web, mobile and classroom versions were dropped (see DESIGN.md, "Ideas set aside").
 
 ## Hard design constraints
 
-- **Touch first, one pointer.** The whole game must be playable with a single finger or mouse: tap to move, tap to interact, drag to aim/rotate tools, pinch/drag on maps. No keyboard or controller required. Controller/keyboard may be added later as optional.
-  - Gameplay input code handles `InputEventScreenTouch` / `InputEventScreenDrag` (mouse is emulated as touch via project settings), so there is one input path.
-- **Low-end hardware.** Cheap phones, school Chromebooks, Switch. Stylized low-poly art, few lights, no heavy post-processing.
-- **School-ready.** No accounts, no personal data collection, no ads, works offline once loaded. Colorblind-safe puzzle cues, readable text, no time pressure on math.
-- **Landscape orientation**, scales to any screen size (base viewport 1280×720, stretch mode canvas_items, aspect expand).
+- **Fun first; learning by accident.** No forced tutorials, quizzes or "solve this to open the door". Optional teaching comes only from visiting Grandfather.
+- **Controller or keyboard and mouse.** Both must fully work. Use Input Map actions (Project Settings > Input Map), never raw keys in gameplay code, so every action has a controller and a keyboard/mouse binding.
+- **Third-person orbiting camera**, rotated freely by right stick or mouse, independent of movement. Movement is relative to the camera.
+- **Diegetic, authentic tools.** Avoid floating rings, always-on overlays and HUD previews; show information through the instruments and the world. Testing-only debug visuals are fine.
+- **Modest hardware (Switch-level).** Stylized low-poly art, few lights, no heavy post-processing.
+- **Readable for everyone:** colorblind-safe cues, readable text.
 
 ## Code conventions
 
@@ -53,6 +54,8 @@ The full game design lives in [DESIGN.md](DESIGN.md). Read it before designing o
 - See the game without the developer: run the windowed console exe with user args after `--`, e.g. `& "<console exe>" --path . -- --demo-stations --screenshot=<scratchpad>\shot.png`, then read the PNG. Also `--heatmap`, `--height-tool`, `--chain`, `--player-at=x,z`, `--distance=m`. These args are handled in `scenes/prototypes/reveal_test/reveal_test.gd` (debug builds only).
 
 ## Mapping reveal (how it's built)
+
+> The prototype below predates the new direction (touch controls, tap-to-walk, auto nearest-two links, chain ring overlay). DESIGN.md describes where it's going: controller/KBM, orbit camera, a physical chain hooked to known points and pulled tight, full color only from triangles of fixed points.
 
 - `scripts/mapping/survey_math.gd` — pure math: links (with slope limit), triangles, connectivity to town, distances, bands. Tested.
 - `scripts/mapping/survey_map.gd` — autoload `SurveyMap`: stations, links, triangles, tool unlocks, settings; pushes the network to shaders.
