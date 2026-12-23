@@ -123,37 +123,90 @@ static func find_triangles(station_count: int, edges: Array[Vector2i]) -> Array[
 	return result
 
 
-## Triangles that bring back full color: all corners fixed, and at least `min_known_sides`
-## of the three sides known (pairs with x < y).
-## 3 = every side measured. 2 = Explore mode: the third side is implied, because the
-## distance between two fixed points is already settled even if nobody could chain it.
-static func mapped_triangles(station_count: int, fixed: Array[bool], known_sides: Array[Vector2i], min_known_sides: int = 3) -> Array[Vector3i]:
-	if min_known_sides >= 3:
-		var full: Array[Vector3i] = []
-		for tri: Vector3i in find_triangles(station_count, known_sides):
-			if fixed[tri.x] and fixed[tri.y] and fixed[tri.z]:
-				full.append(tri)
-		return full
-	# Two known sides meeting at a corner: look at each station's known neighbours in pairs.
+## Triangles that bring back full color: all corners fixed, all three sides known
+## (pairs with x < y). Cartographer mode, for now.
+static func mapped_triangles(station_count: int, fixed: Array[bool], known_sides: Array[Vector2i]) -> Array[Vector3i]:
+	var result: Array[Vector3i] = []
+	for tri: Vector3i in find_triangles(station_count, known_sides):
+		if fixed[tri.x] and fixed[tri.y] and fixed[tri.z]:
+			result.append(tri)
+	return result
+
+
+## Explore mode: every shape closed all the way round by known sides between fixed points,
+## with up to `max_sides` corners, cut into triangles for drawing. A four-sided patch whose
+## diagonals are blocked by a house still fills; two sides meeting at a corner (an open
+## shape) never do. Only "chordless" rings are used: a ring with a known side across it is
+## already covered by the smaller rings that side makes. Rings whose sides cross are skipped.
+static func enclosed_triangles(positions: PackedVector3Array, fixed: Array[bool], known_sides: Array[Vector2i], max_sides: int = 8) -> Array[Vector3i]:
+	var count := positions.size()
 	var neighbours: Array[PackedInt32Array] = []
-	neighbours.resize(station_count)
+	neighbours.resize(count)
+	var linked := {}
 	for side: Vector2i in known_sides:
-		if fixed[side.x] and fixed[side.y]:
+		if side.x != side.y and fixed[side.x] and fixed[side.y]:
 			neighbours[side.x].append(side.y)
 			neighbours[side.y].append(side.x)
+			linked[Vector2i(mini(side.x, side.y), maxi(side.x, side.y))] = true
+	var rings: Array[PackedInt32Array] = []
+	for start: int in count:
+		_grow_rings(PackedInt32Array([start]), neighbours, linked, max_sides, rings)
+
 	var found := {}
-	for corner: int in station_count:
-		var near: PackedInt32Array = neighbours[corner]
-		for a: int in near.size():
-			for b: int in range(a + 1, near.size()):
-				var tri := [corner, near[a], near[b]]
-				tri.sort()
-				if tri[0] != tri[1] and tri[1] != tri[2]:
-					found[Vector3i(tri[0], tri[1], tri[2])] = true
+	for ring: PackedInt32Array in rings:
+		var outline := PackedVector2Array()
+		for station: int in ring:
+			outline.append(Vector2(positions[station].x, positions[station].z))
+		if not _is_simple_polygon(outline):
+			continue
+		var cut := Geometry2D.triangulate_polygon(outline)
+		for t: int in range(0, cut.size(), 3):
+			var tri := [ring[cut[t]], ring[cut[t + 1]], ring[cut[t + 2]]]
+			tri.sort()
+			found[Vector3i(tri[0], tri[1], tri[2])] = true
 	var result: Array[Vector3i] = []
 	result.assign(found.keys())
 	result.sort()
 	return result
+
+
+## Depth-first search for chordless rings that start at `path[0]`, the lowest station in
+## the ring (so each ring is found once per direction; the direction check keeps one).
+static func _grow_rings(path: PackedInt32Array, neighbours: Array[PackedInt32Array], linked: Dictionary, max_sides: int, rings: Array[PackedInt32Array]) -> void:
+	var start := path[0]
+	var last := path[path.size() - 1]
+	for next: int in neighbours[last]:
+		if next <= start or path.has(next):
+			continue
+		# A known side from `next` back to the middle of the path would cut the ring in two.
+		var cuts := false
+		for i: int in range(1, path.size() - 1):
+			if linked.has(Vector2i(mini(next, path[i]), maxi(next, path[i]))):
+				cuts = true
+				break
+		if cuts:
+			continue
+		var longer := path.duplicate()
+		longer.append(next)
+		var closes := longer.size() >= 3 and linked.has(Vector2i(start, next))
+		if closes:
+			if longer[1] < next:
+				rings.append(longer)
+		elif longer.size() < max_sides:
+			_grow_rings(longer, neighbours, linked, max_sides, rings)
+
+
+## True if no two non-neighbouring sides of the outline cross.
+static func _is_simple_polygon(outline: PackedVector2Array) -> bool:
+	var n := outline.size()
+	for i: int in n:
+		for j: int in range(i + 2, n):
+			if i == 0 and j == n - 1:
+				continue
+			var hit: Variant = Geometry2D.segment_intersects_segment(outline[i], outline[(i + 1) % n], outline[j], outline[(j + 1) % n])
+			if hit != null:
+				return false
+	return true
 
 
 ## Which stations can reach a root station (the town square) by following links.

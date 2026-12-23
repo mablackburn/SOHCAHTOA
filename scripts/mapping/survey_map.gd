@@ -26,9 +26,9 @@ var permanent: Array[bool] = []
 ## Whether the founding triangle has been drawn on the player's map (Grandfather helps
 ## with this at the start). Until then nothing is known and nothing is revealed.
 var founding_drawn: bool = true
-## Play mode (DESIGN.md, "Two ways to play"). Explore (false): a triangle of fixed points with
-## two measured sides fills in. Cartographer (true): for now, every side must be measured;
-## later the player will draw and rule lines on the map themselves.
+## Play mode (DESIGN.md, "Two ways to play"). Explore (false): any shape of fixed points closed
+## all the way round by measured sides fills in. Cartographer (true): for now, only fully
+## measured triangles; later the player will draw and rule lines on the map themselves.
 var cartographer_mode: bool = false
 ## Chain measurements, one per pair of stations (re-measuring replaces the old one).
 ## Each: {"a": int, "b": int, "reading": float, "good": bool}. a < b.
@@ -208,8 +208,10 @@ func _rebuild() -> void:
 		for j: int in range(i + 1, count):
 			if known[i] and known[j]:
 				known_sides.append(Vector2i(i, j))
-	var min_sides := 3 if cartographer_mode else 2
-	triangles = SurveyMath.mapped_triangles(count, fixed, known_sides, min_sides)
+	if cartographer_mode:
+		triangles = SurveyMath.mapped_triangles(count, fixed, known_sides)
+	else:
+		triangles = SurveyMath.enclosed_triangles(positions, fixed, known_sides)
 	if triangles.size() > RevealMaterials.MAX_TRIANGLES:
 		triangles.resize(RevealMaterials.MAX_TRIANGLES)
 	_send_to_shaders()

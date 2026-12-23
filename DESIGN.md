@@ -94,7 +94,7 @@ The player picks how much of the paperwork they want to do. **The fieldwork is t
 **Explore mode** (for players who just want to drive stakes):
 - The map draws itself from the field book.
 - A stake measured from two known points is fixed. That's the whole job.
-- Any triangle of fixed points with at least two measured sides fills in. The third side is implied, because the distance between two fixed points is already settled. Example: a four-sided patch with a house blocking both diagonals still fills, as long as all four corners are fixed.
+- Land fills in when it's **closed all the way round** by measured sides between fixed points (the founding triangle's sides count). It can have any number of corners: a four-sided patch with a house blocking both diagonals still fills. An open shape, such as two sides meeting at a corner, never fills, even though the missing side could be worked out. Working out missing sides is Cartographer mode's job.
 
 **Cartographer mode** (for map lovers and mathematicians):
 - The field book records readings, but the map stays the player's own drawing. They plot each stake themselves from its readings.

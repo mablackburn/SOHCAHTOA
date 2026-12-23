@@ -95,13 +95,35 @@ func _test_fixing() -> void:
 	var unfixed: Array[bool] = [true, true, false, false]
 	_check(Survey.mapped_triangles(4, unfixed, sides).is_empty(), "a triangle with an unfixed corner is not mapped")
 
-	# A house blocks both diagonals of a four-sided patch 0-1-2-3: only its sides are measured.
+	_test_enclosed()
+
+
+## Explore mode: shapes closed all the way round by measured sides fill in; open ones don't.
+func _test_enclosed() -> void:
+	var square := PackedVector3Array([Vector3(0, 0, 0), Vector3(10, 0, 0), Vector3(10, 0, 10), Vector3(0, 0, 10)])
 	var all_fixed: Array[bool] = [true, true, true, true]
+	# A house blocks both diagonals of the patch: only its four sides are measured.
 	var ring: Array[Vector2i] = [Vector2i(0, 1), Vector2i(1, 2), Vector2i(2, 3), Vector2i(0, 3)]
-	_check(Survey.mapped_triangles(4, all_fixed, ring, 3).is_empty(), "every-side rule: a patch without a diagonal isn't mapped")
-	var explore := Survey.mapped_triangles(4, all_fixed, ring, 2)
-	_check(explore.size() == 4, "Explore rule: two measured sides between fixed corners fill the patch (got %d)" % explore.size())
-	_check(Survey.mapped_triangles(4, [true, true, false, true] as Array[bool], ring, 2).size() == 1, "Explore rule: an unfixed corner still blocks its triangles")
+	_check(Survey.mapped_triangles(4, all_fixed, ring).is_empty(), "every-side rule: a patch without a diagonal isn't mapped")
+	_check(Survey.enclosed_triangles(square, all_fixed, ring).size() == 2, "Explore: a closed four-sided patch fills (as two triangles)")
+	var some_unfixed: Array[bool] = [true, true, false, true]
+	_check(Survey.enclosed_triangles(square, some_unfixed, ring).is_empty(), "Explore: an unfixed corner leaves the patch blank")
+	# Two sides meeting at a corner, like a stake measured to one founding corner whose
+	# founding side is known: open, so nothing fills.
+	var fan: Array[Vector2i] = [Vector2i(0, 1), Vector2i(0, 3)]
+	_check(Survey.enclosed_triangles(square, all_fixed, fan).is_empty(), "Explore: two sides meeting at a corner don't fill")
+	# With a measured diagonal, the two small triangles are used, not the outer ring too.
+	var with_diagonal: Array[Vector2i] = ring.duplicate()
+	with_diagonal.append(Vector2i(0, 2))
+	_check(Survey.enclosed_triangles(square, all_fixed, with_diagonal).size() == 2, "Explore: a measured diagonal gives just its two triangles")
+	# A bow tie (sides crossing) isn't a shape anyone can fill.
+	var bow_tie: Array[Vector2i] = [Vector2i(0, 1), Vector2i(1, 3), Vector2i(2, 3), Vector2i(0, 2)]
+	_check(Survey.enclosed_triangles(square, all_fixed, bow_tie).is_empty(), "Explore: a ring whose sides cross doesn't fill")
+	# A five-sided ring fills too.
+	var pentagon := PackedVector3Array([Vector3(0, 0, 0), Vector3(10, 0, 0), Vector3(14, 0, 8), Vector3(5, 0, 14), Vector3(-4, 0, 8)])
+	var five_ring: Array[Vector2i] = [Vector2i(0, 1), Vector2i(1, 2), Vector2i(2, 3), Vector2i(3, 4), Vector2i(0, 4)]
+	var five_fixed: Array[bool] = [true, true, true, true, true]
+	_check(Survey.enclosed_triangles(pentagon, five_fixed, five_ring).size() == 3, "Explore: a closed five-sided shape fills (as three triangles)")
 
 
 func _test_circles() -> void:
