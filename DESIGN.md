@@ -44,7 +44,7 @@ The first tool is a **20 m measuring chain**. It works like a real one:
 
 No floating range ring or preview lines: the chain itself shows its reach (it pulls taut at 20 m) and whether the way is clear.
 
-**Open question:** Do stakes link automatically to their nearest two neighbours (the current prototype), or only through measurements the player makes with the chain? The chain mechanic above suggests the latter. **Proposed:** links come only from chain measurements.
+**Decided:** links come **only from chain measurements the player makes**. Nothing links automatically; the player chooses which points to measure between. (This replaces the prototype's automatic nearest-two linking.)
 
 ### Levels of "finished"
 
