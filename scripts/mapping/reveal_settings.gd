@@ -71,6 +71,19 @@ extends Resource
 @export_range(2.0, 12.0, 0.5) var map_station_size: float = 5.0
 ## Size of the "you are here" arrow (Explore mode).
 @export_range(4.0, 24.0, 1.0) var map_player_size: float = 10.0
+## How far hand-drawn lines wander either side of true (page pixels; 0 = ruler-straight).
+@export_range(0.0, 5.0, 0.1) var map_wobble: float = 1.2
+## Paper grain and fibres (0 = smooth).
+@export_range(0.0, 1.0, 0.05) var map_paper_grain: float = 0.5
+## Age stains: browned edges, blotches, fold creases (0 = clean new paper).
+@export_range(0.0, 1.0, 0.05) var map_paper_age: float = 0.5
+## Watercolour wash on mapped land: uneven colour, darker where it dried at the edges.
+@export_range(0.0, 1.0, 0.05) var map_watercolour: float = 0.6
+## Hachures: short strokes running downhill on steep mapped ground, as on old maps
+## (0 = none). They start about where the chain stops working.
+@export_range(0.0, 1.0, 0.05) var map_hachures: float = 0.7
+## Metres between hachure strokes.
+@export_range(1.0, 10.0, 0.5) var map_hachure_spacing: float = 3.0
 
 
 ## Send the values the shaders use to the renderer. They are declared as

@@ -15,6 +15,12 @@ extends Control
 ##   land, and the player's own position. (In Cartographer mode they'll have to be surveyed.)
 ## North is up. Zoom with the mouse wheel or D-pad; move with a drag, WASD or the left stick;
 ## middle click or R3 resets the view.
+##
+## It's drawn to look made by hand, all in code (sizes in RevealSettings, "Map page"):
+## paper from a shader (map_paper.gdshader), lines that wander slightly and overshoot
+## their corners, a watercolour wash on mapped land that darkens where it dried at the
+## edges, hachures (short downhill strokes) on steep ground, and scalloped tree symbols.
+## Every wobble is seeded from world positions, so the drawing never shimmers.
 
 const PAPER := Color(0.93, 0.89, 0.78)
 const INK := Color(0.2, 0.16, 0.12)
@@ -54,6 +60,13 @@ var _arcs: Array[Array] = []
 var _shown_features: Array[Dictionary] = []
 ## Mapped land, coloured like the ground underneath (grass, rock), in world (x, z) units.
 var _land_mesh: ArrayMesh
+## The outer edges of mapped land (world [a, b] pairs), where the watercolour dried darker.
+var _land_edges: Array[PackedVector2Array] = []
+## Hachures on steep mapped ground: world segment pairs, by strength (light, mid, strong).
+var _hachures: Array[PackedVector2Array] = []
+## Uneven watercolour, in world units.
+var _wash_noise := FastNoiseLite.new()
+var _paper: ColorRect
 
 var _zoom: float = 1.0
 var _pan := Vector2.ZERO  # page pixels
@@ -65,13 +78,43 @@ var _zoom_out_held: bool = false
 func _ready() -> void:
 	clip_contents = true
 	focus_mode = Control.FOCUS_ALL
+	_wash_noise.seed = 7
+	_wash_noise.frequency = 0.05
+	_wash_noise.fractal_octaves = 3
+	# The paper, drawn behind everything on the page.
+	_paper = ColorRect.new()
+	_paper.name = "Paper"
+	_paper.show_behind_parent = true
+	_paper.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_paper.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var paper_material := ShaderMaterial.new()
+	paper_material.shader = preload("res://scenes/ui/map_paper.gdshader")
+	_paper.material = paper_material
+	add_child(_paper)
 	SurveyMap.changed.connect(refresh)
-	resized.connect(queue_redraw)
+	resized.connect(_on_resized)
 	refresh()
+
+
+func _on_resized() -> void:
+	_update_paper()
+	queue_redraw()
+
+
+func _update_paper() -> void:
+	if _paper == null:
+		return
+	var m := _paper.material as ShaderMaterial
+	var s := SurveyMap.settings
+	m.set_shader_parameter(&"paper", PAPER)
+	m.set_shader_parameter(&"grain", s.map_paper_grain)
+	m.set_shader_parameter(&"age", s.map_paper_age)
+	m.set_shader_parameter(&"page_size", size)
 
 
 ## Work out what the field book lets us plot, then redraw.
 func refresh() -> void:
+	_update_paper()
 	_plotted.clear()
 	_arcs.clear()
 	_shown_features.clear()
@@ -112,6 +155,8 @@ func refresh() -> void:
 ## there (softened toward the paper), so rocky hillsides show on the map.
 func _build_land() -> void:
 	_land_mesh = null
+	_land_edges.clear()
+	_hachures.clear()
 	if SurveyMap.triangle_outlines.is_empty():
 		return
 	var s := SurveyMap.settings
@@ -123,8 +168,15 @@ func _build_land() -> void:
 			var ground := LAND
 			if SurveyMap.ground_colour_at.is_valid():
 				ground = SurveyMap.ground_colour_at.call(p.x, p.y)
-			colour_cache[key] = ground.lerp(PAPER, s.map_land_softness)
+			var colour := ground.lerp(PAPER, s.map_land_softness)
+			# Watercolour never goes on evenly: a little more pigment here, less there.
+			var blot := _wash_noise.get_noise_2d(p.x, p.y)
+			colour = colour.lerp(PAPER, maxf(-blot, 0.0) * 0.6 * s.map_watercolour)
+			colour = colour.darkened(maxf(blot, 0.0) * 0.25 * s.map_watercolour)
+			colour_cache[key] = colour
 		return colour_cache[key]
+	_find_land_edges()
+	_build_hachures()
 	var verts := PackedVector2Array()
 	var colours := PackedColorArray()
 	for outline: PackedVector2Array in SurveyMap.triangle_outlines:
@@ -150,15 +202,89 @@ func _build_land() -> void:
 	_land_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 
 
+## Edges of mapped triangles that no other mapped triangle shares: the outline of the wash.
+func _find_land_edges() -> void:
+	var count := {}
+	var edge_of := {}
+	for outline: PackedVector2Array in SurveyMap.triangle_outlines:
+		for k: int in 3:
+			var a := outline[k]
+			var b := outline[(k + 1) % 3]
+			var ka := Vector2i(roundi(a.x * 100.0), roundi(a.y * 100.0))
+			var kb := Vector2i(roundi(b.x * 100.0), roundi(b.y * 100.0))
+			var key := Vector4i(ka.x, ka.y, kb.x, kb.y) if (ka.x < kb.x or (ka.x == kb.x and ka.y < kb.y)) \
+					else Vector4i(kb.x, kb.y, ka.x, ka.y)
+			count[key] = int(count.get(key, 0)) + 1
+			edge_of[key] = PackedVector2Array([a, b])
+	for key: Variant in count:
+		if count[key] == 1:
+			_land_edges.append(edge_of[key])
+
+
+## Hachures, the old way of showing hills: on mapped ground steeper than the chain can
+## measure, short strokes running straight downhill, darker where it's steeper.
+func _build_hachures() -> void:
+	var s := SurveyMap.settings
+	if s.map_hachures <= 0.0 or not SurveyMap.ground_height_at.is_valid():
+		return
+	var outlines := SurveyMap.triangle_outlines
+	var bounds := Rect2(outlines[0][0], Vector2.ZERO)
+	for tri: PackedVector2Array in outlines:
+		for p: Vector2 in tri:
+			bounds = bounds.expand(p)
+	var spacing := s.map_hachure_spacing
+	while (bounds.size.x / spacing) * (bounds.size.y / spacing) > 30000.0:
+		spacing *= 1.25  # keep it quick on very large mapped areas
+	for k: int in 3:
+		_hachures.append(PackedVector2Array())
+	var height: Callable = SurveyMap.ground_height_at
+	var from_slope := SurveyMath.max_chain_slope(s.measure_tolerance_percent)
+	var row := 0
+	var y := bounds.position.y + spacing * 0.5
+	while y < bounds.end.y:
+		var x := bounds.position.x + spacing * (0.5 if row % 2 == 0 else 1.0)  # staggered rows
+		while x < bounds.end.x:
+			var jitter := Vector2(_hash(Vector2(x, y)), _hash(Vector2(y, x) + Vector2(3.3, 1.1))) - Vector2(0.5, 0.5)
+			var p := Vector2(x, y) + jitter * spacing * 0.5
+			x += spacing
+			if not SurveyMath.point_in_triangles(p, outlines):
+				continue
+			var grad := Vector2(
+					float(height.call(p.x + 1.0, p.y)) - float(height.call(p.x - 1.0, p.y)),
+					float(height.call(p.x, p.y + 1.0)) - float(height.call(p.x, p.y - 1.0))) * 0.5
+			var slope := grad.length()
+			var strength := clampf((slope - from_slope) / 0.5, 0.0, 1.0) * s.map_hachures
+			if strength < 0.05:
+				continue
+			var along := grad / slope * spacing * (0.3 + 0.2 * strength)
+			_hachures[mini(int(strength * 3.0), 2)].append_array(PackedVector2Array([p - along, p + along]))
+		y += spacing
+		row += 1
+
+
+## A steady number in [0, 1) from a point, for wobbles that never change between frames.
+static func _hash(p: Vector2) -> float:
+	return fposmod(sin(p.dot(Vector2(12.9898, 78.233))) * 43758.5453, 1.0)
+
+
 ## Explore mode: what's really on the island, wherever the land is mapped.
 func _find_shown_features() -> void:
 	for f: Dictionary in SurveyMap.features:
 		var points: PackedVector2Array = f["points"]
 		var kind: String = f["kind"]
 		if kind == "path" or kind == "river":
+			# The mapped stretches of the line, each kept whole so it's drawn as one stroke.
+			var stretch := PackedVector2Array()
 			for k: int in points.size() - 1:
 				if SurveyMap.is_mapped((points[k] + points[k + 1]) * 0.5):
-					_shown_features.append({"kind": kind, "points": PackedVector2Array([points[k], points[k + 1]]), "radius": f["radius"]})
+					if stretch.is_empty():
+						stretch.append(points[k])
+					stretch.append(points[k + 1])
+				elif not stretch.is_empty():
+					_shown_features.append({"kind": kind, "points": stretch, "radius": f["radius"]})
+					stretch = PackedVector2Array()
+			if not stretch.is_empty():
+				_shown_features.append({"kind": kind, "points": stretch, "radius": f["radius"]})
 			continue
 		var middle := Vector2.ZERO
 		for p: Vector2 in points:
@@ -279,8 +405,7 @@ func _process(delta: float) -> void:
 # --- Drawing -----------------------------------------------------------------------
 
 func _draw() -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), PAPER)
-	var font := get_theme_default_font()
+	var font := get_theme_default_font()  # the paper is the Paper child, behind this
 
 	if _plotted.is_empty():
 		return  # a blank page until the founding triangle is drawn
@@ -306,7 +431,24 @@ func _draw() -> void:
 	if _land_mesh != null:
 		draw_set_transform(origin, 0.0, Vector2(scale, scale))
 		draw_mesh(_land_mesh, null)
+		# Hachures on steep ground (hairlines, so the page transform doesn't thicken them).
+		var hachure_alpha: Array[float] = [0.3, 0.55, 0.8]
+		for k: int in _hachures.size():
+			if _hachures[k].size() >= 2:
+				draw_multiline(_hachures[k], Color(0.36, 0.27, 0.18, hachure_alpha[k]), -1.0)
 		draw_set_transform(Vector2.ZERO)
+		# Watercolour dries darker at its edges.
+		if s.map_watercolour > 0.0:
+			for edge: PackedVector2Array in _land_edges:
+				var middle := (edge[0] + edge[1]) * 0.5
+				var ground := LAND
+				if SurveyMap.ground_colour_at.is_valid():
+					ground = SurveyMap.ground_colour_at.call(middle.x, middle.y)
+				var rim := ground.lerp(PAPER, s.map_land_softness * 0.5).darkened(0.2)
+				var a: Vector2 = to_page.call(edge[0])
+				var b: Vector2 = to_page.call(edge[1])
+				_hand_line(a, b, edge[0] + edge[1] * 0.5, Color(rim, 0.18 * s.map_watercolour), 7.0)
+				_hand_line(a, b, edge[1] + edge[0] * 0.5, Color(rim, 0.5 * s.map_watercolour), 2.0)
 
 	# The founding triangle: the town square (stone). Its sides are known by heart in town.
 	var corners: Array[int] = []
@@ -325,7 +467,10 @@ func _draw() -> void:
 		for k: int in 3:
 			var a := page[k]
 			var b := page[(k + 1) % 3]
-			draw_line(a, b, INK, s.map_ink_width, true)
+			var seed := _xz(corners[k]) + _xz(corners[(k + 1) % 3]) * 0.61
+			_hand_line(a, b, seed, INK, s.map_ink_width, 7.0)
+			# A second, fainter pass, as when a pen goes back over a line.
+			_hand_line(a, b, seed + Vector2(9.1, 2.7), Color(INK, 0.35), s.map_ink_width * 0.5, 3.0)
 			var side := _xz(corners[k]).distance_to(_xz(corners[(k + 1) % 3]))
 			_draw_label_along(font, a, b, "%.0f m" % side, label_size)
 		_draw_right_angle_marks(page)
@@ -341,7 +486,7 @@ func _draw() -> void:
 		if _plotted.has(m["a"]) and _plotted.has(m["b"]):
 			var a: Vector2 = to_page.call(_plotted[m["a"]])
 			var b: Vector2 = to_page.call(_plotted[m["b"]])
-			draw_line(a, b, PENCIL, s.map_pencil_width, true)
+			_hand_line(a, b, _plotted[m["a"]] * 0.83 + _plotted[m["b"]], PENCIL, s.map_pencil_width, 3.0)
 			_draw_label_along(font, a, b, "%.1f m" % m["reading"], label_size)
 
 	# Where a plotted stake's arcs cross: a short compass arc from every plotted point it was
@@ -359,14 +504,15 @@ func _draw() -> void:
 			var bearing := (plotted - from).angle()
 			var half := s.map_crossing_arc_length / radius
 			if half > 0.0:
-				draw_arc(to_page.call(from), radius, bearing - half, bearing + half, 12, ARC_INK, s.map_crossing_arc_width, true)
+				_hand_arc(to_page.call(from), radius, bearing - half, bearing + half, from + plotted * 0.5, ARC_INK, s.map_crossing_arc_width)
 
 	# Arcs for stakes with only one reading from a plotted point.
 	for arc: Array in _arcs:
 		var arc_centre: Vector2 = to_page.call(arc[0])
 		var bearing: float = arc[2]
 		var arc_radius := float(arc[1]) * scale
-		draw_arc(arc_centre, arc_radius, bearing - ARC_HALF_ANGLE, bearing + ARC_HALF_ANGLE, 32, PENCIL, s.map_pencil_width, true)
+		_hand_arc(arc_centre, arc_radius, bearing - ARC_HALF_ANGLE, bearing + ARC_HALF_ANGLE, arc[0] + Vector2(arc[1], bearing),
+				PENCIL, s.map_pencil_width)
 		var tip := arc_centre + Vector2.from_angle(bearing + ARC_HALF_ANGLE) * arc_radius
 		draw_string(font, tip + Vector2(4, 0), "%.1f m" % arc[1], HORIZONTAL_ALIGNMENT_LEFT, -1, label_size, PENCIL)
 
@@ -376,10 +522,12 @@ func _draw() -> void:
 		var p: Vector2 = to_page.call(_plotted[i])
 		if SurveyMap.permanent[i]:
 			var k := mark / 5.0
-			var tri := PackedVector2Array([p + Vector2(0, -8) * k, p + Vector2(7, 5) * k, p + Vector2(-7, 5) * k, p + Vector2(0, -8) * k])
-			draw_polyline(tri, INK, 2.0, true)
+			var tri := PackedVector2Array([p + Vector2(0, -8) * k, p + Vector2(7, 5) * k, p + Vector2(-7, 5) * k])
+			var world := _xz(i)
+			_hand_outline(tri, PackedVector2Array([world, world + Vector2(1, 0), world + Vector2(0, 1)]), INK, 2.0, 1.5)
 		else:
-			draw_arc(p, mark, 0.0, TAU, 16, INK, 1.5, true)
+			var start := _hash(_xz(i)) * TAU
+			_hand_arc(p, mark, start, start + TAU * 1.08, _xz(i), INK, 1.5)  # the pen laps its start
 			draw_circle(p, maxf(mark * 0.3, 1.0), INK)
 
 	if _shows_player():
@@ -410,23 +558,121 @@ func _draw_features(to_page: Callable, scale: float) -> void:
 					var a: Vector2 = to_page.call(points[0])
 					var b: Vector2 = to_page.call(points[1])
 					var width := maxf(radius * 2.0 * scale, 1.5)
-					draw_line(a, b, style[0], width, true)
+					var seed := points[0] * 0.7 + points[1]
 					if kind == "river" or kind == "path":
-						# Round the joins between pieces.
-						draw_circle(a, width * 0.5, style[0])
-						draw_circle(b, width * 0.5, style[0])
-				"tree", "round":
+						# One stroke along the whole stretch; each piece wobbles between fixed ends.
+						var line := PackedVector2Array()
+						for k: int in points.size() - 1:
+							var piece := _hand_points(to_page.call(points[k]), to_page.call(points[k + 1]), points[k] + points[k + 1] * 0.3)
+							if k > 0:
+								piece.remove_at(0)
+							line.append_array(piece)
+						draw_polyline(line, style[0], width, true)
+					else:
+						_hand_line(a, b, seed, style[0], width, 1.5)
+				"tree":
+					_draw_tree(to_page.call(points[0]), maxf(radius * scale, 2.0), points[0], style[0], style[1])
+				"round":
 					var c: Vector2 = to_page.call(points[0])
 					var r := maxf(radius * scale, 2.0)
 					draw_circle(c, r, style[0])
-					draw_arc(c, r, 0.0, TAU, 20, style[1], 1.0, true)
+					var start := _hash(points[0]) * TAU
+					_hand_arc(c, r, start, start + TAU * 1.06, points[0], style[1], 1.2)
 				"building", "field":
 					var page := PackedVector2Array()
 					for p: Vector2 in points:
 						page.append(to_page.call(p))
 					draw_colored_polygon(page, style[0])
-					page.append(page[0])
-					draw_polyline(page, style[1], 1.2, true)
+					_hand_outline(page, points, style[1], 1.3, 3.0 if kind == "building" else 0.0)
+
+
+# --- Hand-drawn strokes ---------------------------------------------------------------
+
+## Points along a line drawn by hand from a to b (page pixels): it wanders a little either
+## side, bows slightly, and runs up to `overshoot` pixels past each end, as a pen does at a
+## corner. `seed` (a world point) keeps the same wobble every frame.
+func _hand_points(a: Vector2, b: Vector2, seed: Vector2, overshoot: float = 0.0) -> PackedVector2Array:
+	var wobble := SurveyMap.settings.map_wobble
+	var length := a.distance_to(b)
+	if length < 0.5 or wobble <= 0.0 and overshoot <= 0.0:
+		return PackedVector2Array([a, b])
+	var dir := (b - a) / length
+	var side := Vector2(-dir.y, dir.x)
+	var start := a - dir * overshoot * (0.3 + 0.7 * _hash(seed))
+	var end := b + dir * overshoot * (0.3 + 0.7 * _hash(seed + Vector2(3.1, 7.7)))
+	var total := start.distance_to(end)
+	var steps := clampi(ceili(total / 8.0), 2, 240)
+	var phase1 := _hash(seed + Vector2(1.7, 9.2)) * TAU
+	var phase2 := _hash(seed + Vector2(8.4, 0.6)) * TAU
+	var bow := (_hash(seed + Vector2(5.3, 2.1)) - 0.5) * 2.0 * wobble * minf(total / 150.0, 1.5)
+	var points := PackedVector2Array()
+	for k: int in steps + 1:
+		var u := float(k) / steps
+		var t := u * total
+		var middle := sin(PI * u)
+		# Without overshoot the line meets its ends exactly (so pieces join up).
+		var envelope := middle if overshoot <= 0.0 else 0.35 + 0.65 * middle
+		var off := wobble * (0.6 * sin(t / 27.0 + phase1) + 0.35 * sin(t / 9.0 + phase2)) * envelope
+		points.append(start.lerp(end, u) + side * (off + bow * middle))
+	return points
+
+
+## A hand-drawn line: wandering, overshooting, pressed a little harder in places.
+func _hand_line(a: Vector2, b: Vector2, seed: Vector2, colour: Color, width: float, overshoot: float = 0.0) -> void:
+	_hand_stroke(_hand_points(a, b, seed, overshoot), seed, colour, width)
+
+
+## Draw a stroke whose ink varies a little along its length (pen pressure).
+func _hand_stroke(points: PackedVector2Array, seed: Vector2, colour: Color, width: float) -> void:
+	if points.size() < 2:
+		return
+	var colours := PackedColorArray()
+	var phase := _hash(seed + Vector2(4.4, 4.4)) * TAU
+	for k: int in points.size():
+		var pressure := 0.78 + 0.22 * sin(float(k) * 0.45 + phase)
+		colours.append(Color(colour, colour.a * pressure))
+	draw_polyline_colors(points, colours, width, true)
+
+
+## A hand-drawn arc, as swung with compasses whose point slipped a little.
+func _hand_arc(centre: Vector2, radius: float, from: float, to: float, seed: Vector2, colour: Color, width: float) -> void:
+	var wobble := SurveyMap.settings.map_wobble * 0.6
+	var steps := clampi(ceili(absf(to - from) * radius / 6.0), 4, 64)
+	var phase := _hash(seed) * TAU
+	var points := PackedVector2Array()
+	for k: int in steps + 1:
+		var angle := lerpf(from, to, float(k) / steps)
+		var r := radius + wobble * sin(angle * radius / 20.0 + phase)
+		points.append(centre + Vector2.from_angle(angle) * r)
+	_hand_stroke(points, seed, colour, width)
+
+
+## A shape's outline drawn side by side by hand, corners crossing slightly.
+func _hand_outline(page: PackedVector2Array, world: PackedVector2Array, colour: Color, width: float, overshoot: float) -> void:
+	for k: int in page.size():
+		var next := (k + 1) % page.size()
+		_hand_line(page[k], page[next], world[k] * 1.31 + world[next] * 0.77, colour, width, overshoot)
+
+
+## The old map-maker's tree: a scalloped crown with its shadow to the south-east.
+func _draw_tree(c: Vector2, r: float, seed: Vector2, fill: Color, line: Color) -> void:
+	if r < 3.0:
+		draw_circle(c, r, fill)
+		return
+	var bumps := 5.0 + floorf(_hash(seed) * 4.0)
+	var turn := _hash(seed + Vector2(2.2, 6.1)) * TAU
+	var crown := PackedVector2Array()
+	for k: int in 40:
+		var angle := turn + TAU * k / 40.0
+		var scallop := sqrt(absf(sin(angle * bumps * 0.5)))
+		crown.append(c + Vector2.from_angle(angle) * r * (0.8 + 0.2 * scallop))
+	var shadow := PackedVector2Array()
+	for p: Vector2 in crown:
+		shadow.append(p + Vector2(r * 0.2, r * 0.25))
+	draw_colored_polygon(shadow, Color(line, fill.a * 0.35))
+	draw_colored_polygon(crown, fill)
+	crown.append(crown[0])
+	_hand_stroke(crown, seed, line, 1.0)
 
 
 ## "You are here": a filled arrow pointing the way the player faces, inside a ring.
@@ -472,10 +718,20 @@ func _draw_label_along(font: Font, a: Vector2, b: Vector2, text: String, font_si
 
 
 func _draw_compass_and_scale(font: Font, scale: float) -> void:
-	var n := Vector2(size.x - 40, 50)
-	draw_line(n + Vector2(0, 22), n + Vector2(0, -22), INK, 2.0, true)
-	draw_colored_polygon(PackedVector2Array([n + Vector2(0, -26), n + Vector2(6, -12), n + Vector2(-6, -12)]), INK)
-	draw_string(font, n + Vector2(-5, -32), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, INK)
+	# A small compass rose: four points, each half inked and half left as paper.
+	var n := Vector2(size.x - 48, 62)
+	var long := 26.0
+	var short := 6.0
+	var seed := Vector2(91.0, 17.0)
+	_hand_arc(n, 15.0, 0.3, 0.3 + TAU * 1.05, seed, Color(INK, 0.7), 1.0)
+	for k: int in 4:
+		var dir := Vector2.from_angle(-PI * 0.5 + PI * 0.5 * k)
+		var side := Vector2(-dir.y, dir.x)
+		var tip := n + dir * (long if k == 0 else long * 0.75)
+		draw_colored_polygon(PackedVector2Array([n, tip, n + (dir + side) * short * 0.7]), INK)
+		_hand_stroke(PackedVector2Array([n, n + (dir - side) * short * 0.7, tip, n + (dir + side) * short * 0.7]),
+				seed + dir, INK, 1.0)
+	draw_string(font, n + Vector2(-5, -long - 6), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, INK)
 
 	# A scale bar of two steps, each a round number of metres about 100 page pixels long.
 	var metres := 1.0

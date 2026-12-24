@@ -64,6 +64,9 @@ var features: Array[Dictionary] = []
 ## The ground's real colour at an (x, z) point, for colouring mapped land on the map:
 ## func(x: float, z: float) -> Color. Set by the world; empty = plain grass green.
 var ground_colour_at: Callable
+## The ground's real height at an (x, z) point, for the map's hachures on steep ground:
+## func(x: float, z: float) -> float. Set by the world; empty = no hachures.
+var ground_height_at: Callable
 
 ## Tool unlock: with a height tool, the chain is held level on slopes and contours appear.
 var height_tool: bool = false

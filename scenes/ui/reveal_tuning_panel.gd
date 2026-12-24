@@ -36,6 +36,12 @@ const TABS: Dictionary = {
 		{"property": "map_crossing_arc_width", "label": "Crossing arc width", "min": 0.5, "max": 4.0, "step": 0.1, "unit": " px"},
 		{"property": "map_station_size", "label": "Station marks", "min": 2.0, "max": 12.0, "step": 0.5, "unit": " px"},
 		{"property": "map_player_size", "label": "You-are-here arrow", "min": 4.0, "max": 24.0, "step": 1.0, "unit": " px"},
+		{"property": "map_wobble", "label": "Hand-drawn wobble", "min": 0.0, "max": 5.0, "step": 0.1, "unit": " px"},
+		{"property": "map_paper_grain", "label": "Paper grain", "min": 0.0, "max": 1.0, "step": 0.05, "unit": ""},
+		{"property": "map_paper_age", "label": "Paper age (stains, folds)", "min": 0.0, "max": 1.0, "step": 0.05, "unit": ""},
+		{"property": "map_watercolour", "label": "Watercolour wash", "min": 0.0, "max": 1.0, "step": 0.05, "unit": ""},
+		{"property": "map_hachures", "label": "Hachures on steep ground", "min": 0.0, "max": 1.0, "step": 0.05, "unit": ""},
+		{"property": "map_hachure_spacing", "label": "Hachure spacing", "min": 1.0, "max": 10.0, "step": 0.5, "unit": " m"},
 	],
 	"Testing": [],
 }

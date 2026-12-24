@@ -64,6 +64,7 @@ func _ready() -> void:
 	SurveyMap.clear_features()
 	SurveyMap.island_bounds = Rect2(-HALF, -HALF, SIZE, SIZE)
 	SurveyMap.ground_colour_at = ground_colour_at
+	SurveyMap.ground_height_at = height_at
 	_build_terrain()
 	_build_river()
 	_build_paths()
