@@ -124,12 +124,13 @@ func stakes_in_hand() -> int:
 
 
 ## Pull one of the player's stakes back up to carry it again. What was measured from it
-## stays in the field book (the map stays), but it can't be hooked or measured to again.
+## stays in the field book, but it can't be hooked or measured to again. If it wasn't fixed
+## yet, it's lost: its readings stop revealing anything (see _rebuild).
 func pull_up_stake(station: int) -> bool:
 	if station < 0 or station >= positions.size() or permanent[station] or pulled[station]:
 		return false
 	pulled[station] = true
-	changed.emit()
+	_rebuild()
 	return true
 
 
@@ -301,6 +302,11 @@ func _rebuild() -> void:
 	for i: int in count:
 		known.append(permanent[i] and founding_drawn)
 	fixed = SurveyMath.fixed_stations(positions, known, good_pairs, settings.min_fix_angle)
+	# A stake pulled up before it was fixed is lost: nobody can say where it stood, so the
+	# readings to it reveal nothing. (Dropping them can't unfix anything: only fixed
+	# stations fix others.) They stay in the field book, and come back if the stake is fixed
+	# later from readings already taken.
+	good_pairs = SurveyMath.drop_lost_links(good_pairs, pulled, fixed)
 	connected = SurveyMath.connected_to_roots(count, good_pairs, known)
 
 	# Known sides: good measurements, plus the founding triangle's own sides.

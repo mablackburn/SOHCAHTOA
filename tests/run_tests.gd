@@ -184,6 +184,13 @@ func _test_connectivity() -> void:
 	var no_roots: Array[bool] = [false, false, false, false, false]
 	_check(not Survey.connected_to_roots(5, chain, no_roots).has(true), "with no town station, nothing is connected")
 
+	# Stakes 1 and 2 pulled up; 1 was fixed first, 2 wasn't.
+	var pulled: Array[bool] = [false, true, true, false, false]
+	var fixed: Array[bool] = [true, true, false, false, false]
+	var kept := Survey.drop_lost_links(chain, pulled, fixed)
+	_check(kept.has(Vector2i(0, 1)) and not kept.has(Vector2i(1, 2)) and kept.has(Vector2i(3, 4)),
+			"a stake pulled before it was fixed loses its links; a fixed one keeps them")
+
 
 func _test_bands() -> void:
 	_check(Survey.band_at(0.0, 1.0, 3.0, 6.0) == Survey.Band.FULL, "inside a triangle (distance 0) is FULL")

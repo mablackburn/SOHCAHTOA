@@ -286,6 +286,17 @@ static func _is_simple_polygon(outline: PackedVector2Array) -> bool:
 	return true
 
 
+## Links without any lost end. A stake is lost when it was pulled up before it was fixed:
+## its place was never pinned down, so readings to it can't put anything on the map.
+static func drop_lost_links(links: Array[Vector2i], pulled: Array[bool], fixed: Array[bool]) -> Array[Vector2i]:
+	var kept: Array[Vector2i] = []
+	for link: Vector2i in links:
+		if (pulled[link.x] and not fixed[link.x]) or (pulled[link.y] and not fixed[link.y]):
+			continue
+		kept.append(link)
+	return kept
+
+
 ## Which stations can reach a root station (the town square) by following links.
 static func connected_to_roots(station_count: int, links: Array[Vector2i], is_root: Array[bool]) -> Array[bool]:
 	var neighbours: Array[PackedInt32Array] = []

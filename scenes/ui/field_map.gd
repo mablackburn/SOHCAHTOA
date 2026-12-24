@@ -132,8 +132,8 @@ func refresh() -> void:
 	while progress:
 		progress = false
 		for i: int in SurveyMap.station_count():
-			if _plotted.has(i):
-				continue
+			if _plotted.has(i) or (SurveyMap.pulled[i] and not SurveyMap.fixed[i]):
+				continue  # pulled up before it was fixed: lost, nothing to plot
 			var readings := _readings_to_plotted(i)
 			if readings.size() < 2:
 				continue
@@ -141,8 +141,8 @@ func refresh() -> void:
 			progress = true
 
 	for i: int in SurveyMap.station_count():
-		if _plotted.has(i):
-			continue
+		if _plotted.has(i) or SurveyMap.pulled[i]:
+			continue  # a stake pulled up with only one reading is lost: no arc to swing from
 		for r: Array in _readings_to_plotted(i):
 			var centre: Vector2 = _plotted[r[0]]
 			var bearing := (_xz(i) - centre).angle()
