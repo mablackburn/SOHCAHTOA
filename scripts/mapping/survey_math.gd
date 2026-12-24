@@ -170,6 +170,40 @@ static func enclosed_triangles(positions: PackedVector3Array, fixed: Array[bool]
 	return result
 
 
+## Area (square metres) covered by the union of `triangles` (each three (x, z) corners),
+## counted on a grid of `cell`-metre squares inside `bounds`. Overlaps count once.
+static func covered_area(triangles: Array[PackedVector2Array], bounds: Rect2, cell: float = 1.0) -> float:
+	var marked := {}
+	for tri: PackedVector2Array in triangles:
+		var box := Rect2(tri[0], Vector2.ZERO).expand(tri[1]).expand(tri[2]).intersection(bounds)
+		if box.size.x <= 0.0 or box.size.y <= 0.0:
+			continue
+		for xi: int in range(floori(box.position.x / cell), ceili(box.end.x / cell)):
+			for zi: int in range(floori(box.position.y / cell), ceili(box.end.y / cell)):
+				var key := Vector2i(xi, zi)
+				if marked.has(key):
+					continue
+				var centre := Vector2((xi + 0.5) * cell, (zi + 0.5) * cell)
+				if Geometry2D.point_is_inside_triangle(centre, tri[0], tri[1], tri[2]):
+					marked[key] = true
+	return marked.size() * cell * cell
+
+
+## True if the (x, z) point lies inside any of `triangles` (each three (x, z) corners).
+static func point_in_triangles(point: Vector2, triangles: Array[PackedVector2Array]) -> bool:
+	for tri: PackedVector2Array in triangles:
+		if Geometry2D.point_is_inside_triangle(point, tri[0], tri[1], tri[2]):
+			return true
+	return false
+
+
+## How far down from straight up the sky shows, as an elevation angle in radians:
+## nothing at 0% (90°, straight up only), everything above the horizon at 100% (0°).
+## At 50% the sky shows from straight up down to 45°.
+static func sky_reveal_elevation(completion: float) -> float:
+	return deg_to_rad(90.0) * (1.0 - clampf(completion, 0.0, 1.0))
+
+
 ## Depth-first search for chordless rings that start at `path[0]`, the lowest station in
 ## the ring (so each ring is found once per direction; the direction check keeps one).
 static func _grow_rings(path: PackedInt32Array, neighbours: Array[PackedInt32Array], linked: Dictionary, max_sides: int, rings: Array[PackedInt32Array]) -> void:

@@ -124,6 +124,24 @@ func _test_enclosed() -> void:
 	var five_ring: Array[Vector2i] = [Vector2i(0, 1), Vector2i(1, 2), Vector2i(2, 3), Vector2i(3, 4), Vector2i(0, 4)]
 	var five_fixed: Array[bool] = [true, true, true, true, true]
 	_check(Survey.enclosed_triangles(pentagon, five_fixed, five_ring).size() == 3, "Explore: a closed five-sided shape fills (as three triangles)")
+	_test_completion()
+
+
+## Map completion: covered area, and how much sky it opens.
+func _test_completion() -> void:
+	var founding := PackedVector2Array([Vector2(-12, -8), Vector2(20, -8), Vector2(-12, 16)])
+	var island := Rect2(-200, -200, 400, 400)
+	var one: Array[PackedVector2Array] = [founding]
+	var area := Survey.covered_area(one, island)
+	_check(absf(area - 384.0) < 20.0, "the founding triangle covers about 384 m² (got %.0f)" % area)
+	var twice: Array[PackedVector2Array] = [founding, founding]
+	_check(Survey.covered_area(twice, island) == area, "overlapping triangles count once")
+	var outside: Array[PackedVector2Array] = [PackedVector2Array([Vector2(300, 300), Vector2(320, 300), Vector2(300, 320)])]
+	_check(Survey.covered_area(outside, island) == 0.0, "land off the island doesn't count")
+	_check(Survey.point_in_triangles(Vector2(-4, 0), one) and not Survey.point_in_triangles(Vector2(30, 30), one), "points inside and outside mapped land")
+	_check(is_equal_approx(rad_to_deg(Survey.sky_reveal_elevation(0.5)), 45.0), "50% complete opens the sky down to 45°")
+	_check(is_equal_approx(rad_to_deg(Survey.sky_reveal_elevation(0.0)), 90.0), "0% complete: only straight up")
+	_check(is_equal_approx(Survey.sky_reveal_elevation(1.0), 0.0), "100% complete: sky down to the horizon")
 
 
 func _test_circles() -> void:

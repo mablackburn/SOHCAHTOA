@@ -17,6 +17,12 @@ var _mouse_mode_before: Input.MouseMode = Input.MOUSE_MODE_VISIBLE
 ## Call once with the chain tool, so the backpack can hand it to the player.
 func setup(chain: MeasuringChain) -> void:
 	_chain = chain
+	_map.player = chain.player
+
+
+## Testing: zoom the map page in on its centre.
+func zoom_map(factor: float) -> void:
+	_map._zoom_at(_map.size * 0.5, factor)
 
 
 func is_open() -> bool:
@@ -72,7 +78,7 @@ func _ready() -> void:
 		list.add_child(_item_label("— empty —", 0.45))
 
 	var hint := Label.new()
-	hint.text = "Tab / View: close     Q / E or LB / RB: change page"
+	hint.text = "Tab / View: close     Q / E or LB / RB: change page     Map: wheel or D-pad zooms, drag or left stick moves, middle click or R3 resets"
 	hint.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	hint.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	hint.grow_vertical = Control.GROW_DIRECTION_BEGIN
@@ -124,7 +130,7 @@ func _focus_page() -> void:
 	if _tabs.get_current_tab_control().name == &"Backpack":
 		_chain_button.grab_focus()
 	else:
-		_tabs.get_tab_bar().grab_focus()
+		_map.grab_focus()  # so the stick and D-pad move and zoom the map
 
 
 func _refresh_backpack() -> void:

@@ -60,6 +60,9 @@ func _ready() -> void:
 	_noise.frequency = 0.008
 	_noise.fractal_octaves = 4
 	_rng.seed = 42
+	# Tell the survey what's really here, for the Explore mode map and completion.
+	SurveyMap.clear_features()
+	SurveyMap.island_bounds = Rect2(-HALF, -HALF, SIZE, SIZE)
 	_build_terrain()
 	_build_river()
 	_build_paths()
@@ -230,16 +233,20 @@ func _add_up_triangle(verts: PackedVector3Array, indices: PackedInt32Array, a: i
 
 
 func _build_river() -> void:
-	_build_ribbon("River", RIVER, RIVER_HALF_WIDTH + 2.0, RevealMaterials.surface(WATER, false),
+	var points := _build_ribbon("River", RIVER, RIVER_HALF_WIDTH + 2.0, RevealMaterials.surface(WATER, false),
 			func(_p: Vector2) -> float: return WATER_LEVEL)
+	SurveyMap.add_feature("river", points, RIVER_HALF_WIDTH)
 
 
 func _build_paths() -> void:
 	# Paths never dip below the water: where they cross the river they become a bridge.
 	var path_height := func(p: Vector2) -> float: return maxf(height_at(p.x, p.y) + 0.15, WATER_LEVEL + 0.6)
-	_path_points.append_array(_build_ribbon("PathToFarm", FARM_PATH, 1.5, RevealMaterials.path(PATH), path_height))
+	var farm_points := _build_ribbon("PathToFarm", FARM_PATH, 1.5, RevealMaterials.path(PATH), path_height)
+	_path_points.append_array(farm_points)
+	SurveyMap.add_feature("path", farm_points, 1.5)
 	var hamlet_points := _build_ribbon("PathToHamlet", HAMLET_PATH, 1.5, RevealMaterials.path(PATH), path_height)
 	_path_points.append_array(hamlet_points)
+	SurveyMap.add_feature("path", hamlet_points, 1.5)
 
 	# Bridge rails where the hamlet path crosses the river.
 	var best := 0
@@ -282,6 +289,7 @@ func _build_town() -> void:
 	basin.bottom_radius = 1.8
 	basin.height = 0.7
 	_add_shape(basin, STONE, Vector3(fountain.x, 0.35, fountain.y))
+	SurveyMap.add_feature("round", PackedVector2Array([fountain]), 1.8)
 	var water := CylinderMesh.new()
 	water.top_radius = 1.5
 	water.bottom_radius = 1.5
@@ -340,8 +348,17 @@ func _build_plaza() -> void:
 	add_child(mi)
 
 
+## The four ground corners (x, z) of a box of `size` (x, z) at `spot`, turned by `rot_y`
+## the way Node3D.rotation.y turns it.
+func _footprint(spot: Vector2, rot_y: float, size: Vector2) -> PackedVector2Array:
+	var across := Vector2(cos(rot_y), -sin(rot_y)) * size.x * 0.5  # the box's local x
+	var along := Vector2(sin(rot_y), cos(rot_y)) * size.y * 0.5  # the box's local z
+	return PackedVector2Array([spot - across - along, spot + across - along, spot + across + along, spot - across + along])
+
+
 ## Box walls with a triangular roof, standing on the ground.
 func _add_building(spot: Vector2, rot_y: float, size: Vector3, wall_color: Color, roof_color: Color) -> void:
+	SurveyMap.add_feature("building", _footprint(spot, rot_y, Vector2(size.x, size.z)))
 	var base := ground_point(spot.x, spot.y)
 	var walls := BoxMesh.new()
 	walls.size = size
@@ -365,6 +382,7 @@ func _build_farm() -> void:
 		var field := BoxMesh.new()
 		field.size = Vector3(12, 0.3, 16)
 		_add_shape(field, field_colors[i], ground_point(center.x, center.y) + Vector3(0, 0.15, 0), 0.0, false, false)
+		SurveyMap.add_feature("field", _footprint(center, 0.0, Vector2(12, 16)))
 		_add_wall(center + Vector2(-7, -9), center + Vector2(-1, -9), STONE, 0.6, 1.0)
 		_add_wall(center + Vector2(2, -9), center + Vector2(7, -9), STONE, 0.6, 1.0)
 		_add_wall(center + Vector2(-7, 9), center + Vector2(7, 9), STONE, 0.6, 1.0)
@@ -374,6 +392,7 @@ func _build_farm() -> void:
 	# Windmill.
 	var mill_spot := FARM_CENTER + Vector2(16, -12)
 	var mill_base := ground_point(mill_spot.x, mill_spot.y)
+	SurveyMap.add_feature("round", PackedVector2Array([mill_spot]), 1.9)
 	var tower := CylinderMesh.new()
 	tower.top_radius = 1.2
 	tower.bottom_radius = 1.9
@@ -404,6 +423,7 @@ func _build_hamlet() -> void:
 
 func _build_tower() -> void:
 	var base := ground_point(TOWER_SPOT.x, TOWER_SPOT.y)
+	SurveyMap.add_feature("round", PackedVector2Array([TOWER_SPOT]), 1.8)
 	var tower := CylinderMesh.new()
 	tower.top_radius = 1.4
 	tower.bottom_radius = 1.8
@@ -420,15 +440,17 @@ func _build_tower() -> void:
 
 func _build_hedges() -> void:
 	for h: Vector4 in HEDGES:
-		_add_wall(Vector2(h.x, h.y), Vector2(h.z, h.w), HEDGE, 1.6, 2.2)
+		_add_wall(Vector2(h.x, h.y), Vector2(h.z, h.w), HEDGE, 1.6, 2.2, "hedge")
 
 
 ## A straight wall or hedge from a to b, following the ground at its midpoint.
-## Long walls are split into pieces so they follow hills.
-func _add_wall(a: Vector2, b: Vector2, color: Color, thickness: float, height: float) -> void:
+## Long walls are split into pieces so they follow hills (and appear on the map piece by piece).
+func _add_wall(a: Vector2, b: Vector2, color: Color, thickness: float, height: float, kind: String = "wall") -> void:
 	var length := a.distance_to(b)
 	var pieces := maxi(1, ceili(length / 8.0))
 	var piece_length := length / pieces
+	for i: int in pieces:
+		SurveyMap.add_feature(kind, PackedVector2Array([a.lerp(b, float(i) / pieces), a.lerp(b, float(i + 1) / pieces)]), thickness * 0.5)
 	var mesh := BoxMesh.new()
 	mesh.size = Vector3(thickness, height, piece_length + 0.2)
 	var rot_y := atan2(b.x - a.x, b.y - a.y)
@@ -478,8 +500,10 @@ func _build_trees() -> void:
 		trunks.append(Transform3D(Basis(), base + Vector3(0, 1.0, 0)))
 		if _rng.randf() < 0.5:
 			rounds.append(Transform3D(Basis(), base + Vector3(0, 3.4, 0)))
+			SurveyMap.add_feature("tree", PackedVector2Array([spot]), 1.9)
 		else:
 			pines.append(Transform3D(Basis(), base + Vector3(0, 4.1, 0)))
+			SurveyMap.add_feature("tree", PackedVector2Array([spot]), 1.7)
 	_add_multimesh("TreeTrunks", trunk, WOOD, trunks)
 	_add_multimesh("RoundTrees", round_top, LEAVES, rounds)
 	_add_multimesh("PineTrees", pine_top, PINE, pines)

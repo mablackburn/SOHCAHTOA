@@ -80,6 +80,29 @@ func _build() -> void:
 	SurveyMap.founding_drawn_changed.connect(founding.set_pressed_no_signal)
 	_body.add_child(founding)
 
+	# Testing the sky without mapping half the island: pretend the map is this complete.
+	var sky_row := HBoxContainer.new()
+	_body.add_child(sky_row)
+	var sky_toggle := CheckButton.new()
+	sky_toggle.text = "Test the sky at"
+	sky_row.add_child(sky_toggle)
+	var sky_slider := HSlider.new()
+	sky_slider.min_value = 0.0
+	sky_slider.max_value = 100.0
+	sky_slider.step = 1.0
+	sky_slider.value = 50.0
+	sky_slider.custom_minimum_size = Vector2(160, 0)
+	sky_slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	sky_row.add_child(sky_slider)
+	var sky_label := Label.new()
+	sky_label.text = "50% complete"
+	sky_row.add_child(sky_label)
+	var apply_sky := func() -> void:
+		sky_label.text = "%d%% complete" % roundi(sky_slider.value)
+		SurveyMap.set_completion_override(sky_slider.value / 100.0 if sky_toggle.button_pressed else -1.0)
+	sky_toggle.toggled.connect(func(_on: bool) -> void: apply_sky.call())
+	sky_slider.value_changed.connect(func(_v: float) -> void: apply_sky.call())
+
 	var cartographer := CheckButton.new()
 	cartographer.text = "Cartographer mode (every triangle side must be measured)"
 	cartographer.button_pressed = SurveyMap.cartographer_mode
@@ -196,8 +219,8 @@ func _on_save() -> void:
 
 func _update_info() -> void:
 	var s := SurveyMap.settings
-	_info.text = "Stations: %d   Fixed: %d   Mapped triangles: %d\n" % [
-			SurveyMap.station_count(), SurveyMap.fixed.count(true), SurveyMap.triangles.size()]
+	_info.text = "Stations: %d   Fixed: %d   Mapped triangles: %d   Map complete: %.2f%%\n" % [
+			SurveyMap.station_count(), SurveyMap.fixed.count(true), SurveyMap.triangles.size(), SurveyMap.completion * 100.0]
 	_info.text += "Measurements: %d   Good: %d   Not tied to town: %d\n" % [
 			SurveyMap.measurements.size(), SurveyMap.good_pairs.size(), SurveyMap.connected.count(false)]
 	_info.text += "A single measurement fades %.1f m and sketches %.1f m to each side" % [

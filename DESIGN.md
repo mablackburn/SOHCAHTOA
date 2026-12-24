@@ -67,7 +67,10 @@ Pressing **Tab** (View button on a controller) opens the journal and pauses the 
   - A stake with one reading from a plotted point: a short **compass arc** at that distance.
   - A stake with readings from two plotted points: drawn **where the two arcs cross**, using the readings. Bad readings put it in the wrong place, or the arcs don't meet. The short arcs stay on the page where they cross, as on a real plot: a crisp X is a strong fix; arcs that barely part (the two points nearly in line from the stake) are a weak one that won't count. The player learns to read this; nothing says it in words.
   - Every reading between plotted points: a pencil line labelled with the reading. Stakes in the world show none of this.
-  - A north arrow and a scale bar.
+  - A north arrow and a scale bar (it picks a round number of metres as you zoom).
+  - **Explore mode only:** the real buildings, walls, hedges, trees, paths and river, wherever the land is mapped (full color), and a "you are here" arrow for the player.
+  - **Cartographer mode:** no "you are here" and no objects for free. Buildings, trees and other objects have to be surveyed before they appear (**Open question:** how — offsets from a chain line, as real chain surveyors did?).
+  - Zoom with the mouse wheel or D-pad; move the page by dragging, WASD or the left stick; middle click or R3 puts it back.
 - **Backpack page:** what the player carries — the chain, survey stakes, the field book, and empty slots for tools still to be found. Take tools out or put them away here.
 
 ### Levels of "finished"
@@ -86,6 +89,15 @@ How finished an area looks depends on **how well it is surveyed**:
 - **Color only comes from the town.** Work not tied back to the founding triangle can only reach Sketched.
 - Bands blend smoothly into each other.
 - **Open question:** Do islanders need a route in full color, or is Faded (paths visible) enough to rescue them?
+
+### The sky comes back with the map
+
+The sky starts as blank paper too. It comes back **from straight up, downwards**, as the island is mapped:
+
+- **Map completion** = the share of the island in full color (mapped).
+- The sky shows from straight up (90°) down to an angle of 90° × (1 − completion): a small patch overhead at first, down to 45° at 50%, the whole sky at 100%. A faint pencil line marks where it stops.
+- It's the game's only sense of overall progress, and it's in the world, not a number on screen.
+- The camera can tilt up far enough to see straight up.
 
 ### Two ways to play: Explore and Cartographer
 

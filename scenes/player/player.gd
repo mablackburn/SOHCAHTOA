@@ -33,6 +33,11 @@ func face(yaw: float) -> void:
 	_body.rotation.y = yaw
 
 
+## The way the player is facing (a unit vector; read x and z for the ground direction).
+func facing() -> Vector3:
+	return _body.global_basis.z
+
+
 ## Where the player holds things (the end of the chain).
 func hand_position() -> Vector3:
 	return global_position + Vector3(0, 0.9, 0) + _body.global_basis.z * 0.35

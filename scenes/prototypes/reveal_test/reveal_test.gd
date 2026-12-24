@@ -7,6 +7,9 @@ extends Node3D
 ##   --hook=<station>      take out the chain, hooked to this station
 ##   --open-map            open the journal on the Map page
 ##   --before-founding     start before the founding triangle is drawn (nothing revealed)
+##   --complete=<percent>  show the sky as if the map were this complete
+##   --cartographer        start in Cartographer mode
+##   --zoom-map            zoom the map page in (with --open-map)
 ##   --heatmap             start with the coverage heat map on
 ##   --height-tool         start with the height tool unlocked
 ##   --chain               start with the measuring chain in hand
@@ -46,6 +49,7 @@ func _ready() -> void:
 	_journal.opened.connect(func() -> void: _tool_bar.visible = false)
 	_journal.closed.connect(func() -> void: _tool_bar.visible = true)
 
+	SurveyMap.changed.connect(_update_sky)
 	SurveyMap.reset()
 	# Wait for the island's collision to be registered before checking lines of sight.
 	await get_tree().physics_frame
@@ -60,6 +64,14 @@ func _ready() -> void:
 func _add_town_map() -> void:
 	for corner: Vector2 in PlaceholderWorld.FOUNDING_CORNERS:
 		SurveyMap.add_station(_world.ground_point(corner.x, corner.y), true)
+
+
+## The sky shows from straight up down to an angle set by how much of the map is done.
+func _update_sky() -> void:
+	var env := ($WorldEnvironment as WorldEnvironment).environment
+	var material := env.sky.sky_material as ShaderMaterial if env.sky != null else null
+	if material != null:
+		material.set_shader_parameter(&"reveal_elevation", SurveyMath.sky_reveal_elevation(SurveyMap.sky_completion()))
 
 
 ## Game-level input: the tool buttons, and the mouse cursor.
@@ -146,6 +158,12 @@ func _handle_test_args() -> void:
 			_rig.yaw_degrees = float(arg.trim_prefix("--yaw="))
 		elif arg.begins_with("--pitch="):
 			_rig.pitch_degrees = float(arg.trim_prefix("--pitch="))
+		elif arg.begins_with("--complete="):
+			SurveyMap.set_completion_override(float(arg.trim_prefix("--complete=")) / 100.0)
+		elif arg == "--cartographer":
+			SurveyMap.set_cartographer_mode(true)
+		elif arg == "--zoom-map":
+			_journal.zoom_map.call_deferred(3.0)
 		elif arg == "--heatmap":
 			SurveyMap.set_heat_map(true)
 		elif arg.begins_with("--screenshot="):

@@ -51,7 +51,7 @@ Web, mobile and classroom versions were dropped (see DESIGN.md, "Ideas set aside
 ## Checking work
 
 - Math tests: `& "<console exe>" --headless --path . --script res://tests/run_tests.gd` (exit code 0 = all pass).
-- See the game without the developer: run the windowed console exe with user args after `--`, e.g. `& "<console exe>" --path . -- --demo-survey --screenshot=<scratchpad>\shot.png`, then read the PNG. Also `--hook=<station>` (demo stakes are 3 and 4), `--open-map`, `--before-founding`, `--heatmap`, `--height-tool`, `--chain`, `--player-at=x,z`, `--distance=m`, `--yaw=deg`, `--pitch=deg` (screenshot runs don't capture the mouse). These args are handled in `scenes/prototypes/reveal_test/reveal_test.gd` (debug builds only).
+- See the game without the developer: run the windowed console exe with user args after `--`, e.g. `& "<console exe>" --path . -- --demo-survey --screenshot=<scratchpad>\shot.png`, then read the PNG. Also `--hook=<station>` (demo stakes are 3 and 4), `--open-map`, `--zoom-map`, `--cartographer`, `--complete=<percent>` (sky test), `--before-founding`, `--heatmap`, `--height-tool`, `--chain`, `--player-at=x,z`, `--distance=m`, `--yaw=deg`, `--pitch=deg` (screenshot runs don't capture the mouse). These args are handled in `scenes/prototypes/reveal_test/reveal_test.gd` (debug builds only).
 
 ## Mapping reveal (how it's built)
 
@@ -69,6 +69,8 @@ Web, mobile and classroom versions were dropped (see DESIGN.md, "Ideas set aside
 - Stakes/landmarks in the world: `scenes/prototypes/reveal_test/station_markers.gd` (no lines or numbers; testing-only "measurement truth" overlay).
 - UI: `scenes/ui/tool_bar.gd` (context prompt only), `scenes/ui/journal.gd` (Tab: pauses; Map + Backpack pages), `scenes/ui/field_map.gd` (map plotted from readings: arcs, arc crossings).
 - Coverage model: full color only inside mapped triangles (the founding triangle first). Explore mode (`SurveyMap.cartographer_mode` false, the default) fills every closed ring of known sides between fixed stations, up to 8 corners, cut into triangles (`SurveyMath.enclosed_triangles`); open shapes never fill. Cartographer mode needs fully measured triangles for now (`mapped_triangles`); good measurements give faded (tied to town) or sketched (not tied); stakes alone reveal nothing.
+- Completion: `SurveyMap.completion` = mapped area (`SurveyMath.covered_area`, 1 m grid) ÷ `SurveyMap.island_bounds`. The sky (`scripts/mapping/reveal_sky.gdshader`, set in `reveal_test.gd`) shows from straight up down to `SurveyMath.sky_reveal_elevation(completion)`.
+- Map features: the world registers what's really there with `SurveyMap.add_feature()` (buildings, fields, walls, hedges, trees, round things, paths, river); the Explore map draws those inside mapped land, plus the player. Anything new placed in a level should register too.
 - Per-pixel cost grows with stations + links + triangles; if it gets slow on low-end devices, switch to a pre-rendered coverage texture.
 - `scripts/mapping/reveal_*.gdshader(inc)` — the four-band look; band reach values are Project Settings shader globals. Faded/full are lit ALBEDO; blank/sketched paper is EMISSION (so shadows never touch blank paper).
 - `scripts/mapping/reveal_materials.gd` — use `RevealMaterials.surface/terrain/path()` for anything that should start as blank paper. People and the player's tools use normal materials (always visible).

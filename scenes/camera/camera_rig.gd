@@ -17,8 +17,12 @@ extends Node3D
 @export var yaw_degrees: float = 0.0
 ## Vertical angle, in degrees. Positive = above the player looking down.
 @export var pitch_degrees: float = 20.0
-@export var min_pitch_degrees: float = -25.0
+## How far the camera can tilt up (negative = looking up). Far enough to see straight up,
+## where the sky first comes back as the map is completed.
+@export var min_pitch_degrees: float = -65.0
 @export var max_pitch_degrees: float = 80.0
+## Tilting up past this, the camera stops moving round and just looks up.
+@export var look_up_from_degrees: float = -10.0
 @export var distance: float = 7.0
 @export var min_distance: float = 2.5
 ## Far enough to look over your survey from above.
@@ -108,7 +112,10 @@ func _turn(yaw_change: float, pitch_change: float) -> void:
 func _update_camera(delta: float) -> void:
 	var yaw := deg_to_rad(yaw_degrees)
 	var pitch := deg_to_rad(pitch_degrees)
-	var direction := Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch))
+	# Looking up past `look_up_from_degrees`: the camera stays put behind the player and only
+	# tilts its view up (otherwise it would dig into the ground and end up inside the player).
+	var place_pitch := maxf(pitch, deg_to_rad(look_up_from_degrees))
+	var direction := Vector3(sin(yaw) * cos(place_pitch), sin(place_pitch), cos(yaw) * cos(place_pitch))
 	var pivot := global_position + Vector3(0, target_height, 0)
 
 	# Pull in at once if something is in the way; ease back out when it clears.
@@ -124,4 +131,5 @@ func _update_camera(delta: float) -> void:
 		_shown_distance = lerpf(_shown_distance, allowed, 1.0 - exp(-4.0 * delta))
 
 	camera.global_position = pivot + direction * _shown_distance
-	camera.look_at(pivot, Vector3.UP)
+	var view := -Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch))
+	camera.look_at(camera.global_position + view, Vector3.UP)

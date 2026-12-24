@@ -43,6 +43,21 @@ var fixed: Array[bool] = []
 var connected: Array[bool] = []
 ## Triangles that are fully mapped.
 var triangles: Array[Vector3i] = []
+## The mapped triangles as (x, z) corners, for area and point tests.
+var triangle_outlines: Array[PackedVector2Array] = []
+## How much of the island is mapped (full color), 0..1. Opens the sky from straight up.
+var completion: float = 0.0
+## Testing only: when 0 or more, used instead of the real completion (for the sky).
+var completion_override: float = -1.0
+
+## The island's extent across the ground (x, z), set by the world. Completion is the mapped
+## share of this.
+var island_bounds := Rect2(-200, -200, 400, 400)
+## What's really on the island, for the Explore mode map: each {"kind": String,
+## "points": PackedVector2Array (x, z)}. Kinds: building (footprint), field (footprint),
+## wall (two ends), hedge (two ends), tree (one point), round (one point; "radius" key),
+## path / river (centre line). Registered by the world; not cleared by reset().
+var features: Array[Dictionary] = []
 
 ## Tool unlock: with a height tool, the chain is held level on slopes and contours appear.
 var height_tool: bool = false
@@ -81,6 +96,29 @@ func add_station(position: Vector3, is_permanent: bool = false) -> int:
 ## How tall a station's marker is (where the chain hooks on).
 func marker_height(station: int) -> float:
 	return FOUNDING_MARKER_HEIGHT if permanent[station] else STAKE_HEIGHT
+
+
+func clear_features() -> void:
+	features.clear()
+
+
+func add_feature(kind: String, points: PackedVector2Array, radius: float = 0.0) -> void:
+	features.append({"kind": kind, "points": points, "radius": radius})
+
+
+## True if the (x, z) point is inside mapped (full color) land.
+func is_mapped(point: Vector2) -> bool:
+	return SurveyMath.point_in_triangles(point, triangle_outlines)
+
+
+## The completion the sky should show (the testing override, if set).
+func sky_completion() -> float:
+	return completion_override if completion_override >= 0.0 else completion
+
+
+func set_completion_override(value: float) -> void:
+	completion_override = value
+	changed.emit()
 
 
 func set_cartographer_mode(on: bool) -> void:
@@ -214,6 +252,14 @@ func _rebuild() -> void:
 		triangles = SurveyMath.enclosed_triangles(positions, fixed, known_sides)
 	if triangles.size() > RevealMaterials.MAX_TRIANGLES:
 		triangles.resize(RevealMaterials.MAX_TRIANGLES)
+	triangle_outlines.clear()
+	for tri: Vector3i in triangles:
+		var outline := PackedVector2Array()
+		for station: int in [tri.x, tri.y, tri.z]:
+			outline.append(Vector2(positions[station].x, positions[station].z))
+		triangle_outlines.append(outline)
+	var island_area := island_bounds.get_area()
+	completion = SurveyMath.covered_area(triangle_outlines, island_bounds) / island_area if island_area > 0.0 else 0.0
 	_send_to_shaders()
 	changed.emit()
 

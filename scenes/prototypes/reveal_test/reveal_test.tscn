@@ -9,11 +9,21 @@
 [ext_resource type="Script" path="res://scenes/tools/measuring_chain.gd" id="7_chain"]
 [ext_resource type="Script" path="res://scenes/ui/tool_bar.gd" id="8_toolbar"]
 [ext_resource type="Script" path="res://scenes/ui/journal.gd" id="9_journal"]
+[ext_resource type="Shader" path="res://scripts/mapping/reveal_sky.gdshader" id="10_sky"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_sky"]
+shader = ExtResource("10_sky")
+
+[sub_resource type="Sky" id="Sky_reveal"]
+sky_material = SubResource("ShaderMaterial_sky")
+radiance_size = 0
 
 [sub_resource type="Environment" id="Environment_sky"]
-background_mode = 1
+background_mode = 2
 background_color = Color(1, 1, 1, 1)
+sky = SubResource("Sky_reveal")
 ambient_light_source = 2
+reflected_light_source = 1
 ambient_light_color = Color(0.86, 0.9, 1, 1)
 ambient_light_energy = 0.45
 ssao_enabled = true
