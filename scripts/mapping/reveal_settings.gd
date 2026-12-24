@@ -35,6 +35,15 @@ extends Resource
 ## Height between contour lines on sketched terrain (shown once the height tool is unlocked).
 @export_range(0.25, 6.0, 0.25) var contour_spacing: float = 2.0
 
+@export_group("Sky")
+## Degrees over which the revealed sky blends into the blank paper at its edge.
+@export_range(0.0, 30.0, 0.5) var sky_edge_blend: float = 1.5
+## How dark the pencil line at the sky's edge is (0 = none).
+@export_range(0.0, 1.0, 0.05) var sky_pencil_line: float = 0.5
+## How the sky's blue pales toward the horizon: low = deep blue reaching far down,
+## high = pale most of the way up.
+@export_range(0.1, 3.0, 0.05) var sky_fade: float = 0.5
+
 
 ## Send the values the shaders use to the renderer. They are declared as
 ## shader globals in Project Settings, so every reveal material sees them at once.

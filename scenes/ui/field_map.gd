@@ -22,6 +22,9 @@ const PENCIL := Color(0.3, 0.28, 0.26, 0.85)
 const ARC_INK := Color(0.42, 0.24, 0.12, 0.9)  # compass arcs at crossings: brown pencil
 const ARC_HALF_ANGLE: float = 0.35  # radians either side of the stake's rough bearing
 const CROSSING_ARC_LENGTH: float = 22.0  # page pixels of arc either side of a plotted stake
+## Mapped land and the town square, in the world's colours but softer, like a coloured plot.
+const LAND := Color(0.64, 0.74, 0.5)
+const SQUARE := Color(0.84, 0.8, 0.7)
 const MIN_ZOOM: float = 1.0
 const MAX_ZOOM: float = 12.0
 const PAN_SPEED: float = 700.0  # page pixels per second at full stick
@@ -29,7 +32,7 @@ const ZOOM_SPEED: float = 2.0  # doublings per second while a zoom button is hel
 
 ## Feature styles: [fill, outline]. Muted map colours; shapes differ too, not just colour.
 const FEATURE_STYLE := {
-	"building": [Color(0.62, 0.48, 0.4, 0.9), Color(0.2, 0.16, 0.12)],
+	"building": [Color(0.34, 0.34, 0.35), Color(0.16, 0.16, 0.17)],
 	"field": [Color(0.86, 0.79, 0.5, 0.55), Color(0.55, 0.47, 0.3)],
 	"wall": [Color(0.38, 0.34, 0.3), Color(0.38, 0.34, 0.3)],
 	"hedge": [Color(0.3, 0.45, 0.28), Color(0.3, 0.45, 0.28)],
@@ -251,18 +254,27 @@ func _draw() -> void:
 	var origin := size * 0.5 + _pan - centre * scale
 	var to_page := func(world: Vector2) -> Vector2: return origin + world * scale
 
-	_draw_features(to_page, scale)
+	# Mapped land (full color in the world) in a softer version of its colour.
+	for outline: PackedVector2Array in SurveyMap.triangle_outlines:
+		var land := PackedVector2Array()
+		for p: Vector2 in outline:
+			land.append(to_page.call(p))
+		draw_colored_polygon(land, LAND)
 
-	# The founding triangle: the town square. Its sides are known by heart in town.
+	# The founding triangle: the town square (stone). Its sides are known by heart in town.
 	var corners: Array[int] = []
 	for i: int in SurveyMap.station_count():
 		if SurveyMap.permanent[i]:
 			corners.append(i)
+	var page := PackedVector2Array()
+	for i: int in corners:
+		page.append(to_page.call(_xz(i)))
 	if corners.size() == 3:
-		var page := PackedVector2Array()
-		for i: int in corners:
-			page.append(to_page.call(_xz(i)))
-		draw_colored_polygon(page, Color(0.78, 0.72, 0.58, 0.45))
+		draw_colored_polygon(page, SQUARE)
+
+	_draw_features(to_page, scale)
+
+	if corners.size() == 3:
 		for k: int in 3:
 			var a := page[k]
 			var b := page[(k + 1) % 3]

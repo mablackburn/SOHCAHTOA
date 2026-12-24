@@ -12,6 +12,9 @@ const SLIDERS: Array[Dictionary] = [
 	{"property": "measure_tolerance", "label": "Reading tolerance", "min": 0.0, "max": 1.0, "step": 0.01, "unit": " m"},
 	{"property": "min_fix_angle", "label": "Min angle to fix a stake", "min": 0.0, "max": 60.0, "step": 1.0, "unit": "°"},
 	{"property": "contour_spacing", "label": "Contour spacing", "min": 0.25, "max": 6.0, "step": 0.25, "unit": " m"},
+	{"property": "sky_edge_blend", "label": "Sky edge: blue to white", "min": 0.0, "max": 30.0, "step": 0.5, "unit": "°"},
+	{"property": "sky_pencil_line", "label": "Sky edge pencil line", "min": 0.0, "max": 1.0, "step": 0.05, "unit": ""},
+	{"property": "sky_fade", "label": "Sky paling to horizon", "min": 0.1, "max": 3.0, "step": 0.05, "unit": ""},
 ]
 
 var _panel: PanelContainer

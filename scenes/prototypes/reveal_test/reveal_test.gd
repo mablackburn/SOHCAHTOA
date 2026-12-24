@@ -71,7 +71,11 @@ func _update_sky() -> void:
 	var env := ($WorldEnvironment as WorldEnvironment).environment
 	var material := env.sky.sky_material as ShaderMaterial if env.sky != null else null
 	if material != null:
+		var s := SurveyMap.settings
 		material.set_shader_parameter(&"reveal_elevation", SurveyMath.sky_reveal_elevation(SurveyMap.sky_completion()))
+		material.set_shader_parameter(&"edge_softness", deg_to_rad(maxf(s.sky_edge_blend, 0.1)))
+		material.set_shader_parameter(&"pencil_strength", s.sky_pencil_line)
+		material.set_shader_parameter(&"fade_power", s.sky_fade)
 
 
 ## Game-level input: the tool buttons, and the mouse cursor.
