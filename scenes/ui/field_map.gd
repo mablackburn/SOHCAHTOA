@@ -8,13 +8,17 @@ extends Control
 ##   swung roughly the way the stake lies (the surveyor knows which way they walked).
 ## - A stake with readings from two plotted points: drawn where the two arcs cross, using
 ##   the readings. Bad readings put it in the wrong place, or the arcs don't meet at all.
+##   The short arcs stay on the page where they cross: a crisp X is a strong fix, arcs
+##   that barely part are a weak one (nothing says so in words).
 ## - Every reading between two plotted points: a pencil line labelled with the reading.
 ## North is up.
 
 const PAPER := Color(0.93, 0.89, 0.78)
 const INK := Color(0.2, 0.16, 0.12)
 const PENCIL := Color(0.3, 0.28, 0.26, 0.85)
+const ARC_INK := Color(0.42, 0.24, 0.12, 0.9)  # compass arcs at crossings: brown pencil
 const ARC_HALF_ANGLE: float = 0.35  # radians either side of the stake's rough bearing
+const CROSSING_ARC_LENGTH: float = 22.0  # page pixels of arc either side of a plotted stake
 
 ## World (x, z) of each plotted station: station index -> Vector2.
 var _plotted: Dictionary = {}
@@ -144,6 +148,22 @@ func _draw() -> void:
 			var b: Vector2 = to_page.call(_plotted[m["b"]])
 			draw_line(a, b, PENCIL, 1.5, true)
 			_draw_label_along(font, a, b, "%.1f m" % m["reading"])
+
+	# Where a plotted stake's arcs cross: a short compass arc from every plotted point it was
+	# read from, as left on a real plot. A strong fix shows a crisp X; a weak one (the points
+	# nearly in line from the stake) shows arcs that barely part; bad readings leave a gap.
+	for i: int in _plotted.keys():
+		if SurveyMap.permanent[i]:
+			continue
+		var plotted: Vector2 = _plotted[i]
+		for r: Array in _readings_to_plotted(i):
+			var from: Vector2 = _plotted[r[0]]
+			var radius := float(r[1]) * scale
+			if radius < 1.0:
+				continue
+			var bearing := (plotted - from).angle()
+			var half := CROSSING_ARC_LENGTH / radius
+			draw_arc(to_page.call(from), radius, bearing - half, bearing + half, 12, ARC_INK, 1.4, true)
 
 	# Arcs for stakes with only one reading from a plotted point.
 	for arc: Array in _arcs:

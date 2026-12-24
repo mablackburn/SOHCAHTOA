@@ -65,7 +65,7 @@ Pressing **Tab** (View button on a controller) opens the journal and pauses the 
 - **Map page:** the player's own map, plotted the way a surveyor plots a field book — only from what they recorded, never from the true world.
   - The Founding Triangle: the town square's corners (△), its sides labelled 24, 32 and 40 m, and a right-angle mark. The page is blank until it's drawn.
   - A stake with one reading from a plotted point: a short **compass arc** at that distance.
-  - A stake with readings from two plotted points: drawn **where the two arcs cross**, using the readings. Bad readings put it in the wrong place, or the arcs don't meet.
+  - A stake with readings from two plotted points: drawn **where the two arcs cross**, using the readings. Bad readings put it in the wrong place, or the arcs don't meet. The short arcs stay on the page where they cross, as on a real plot: a crisp X is a strong fix; arcs that barely part (the two points nearly in line from the stake) are a weak one that won't count. The player learns to read this; nothing says it in words.
   - Every reading between plotted points: a pencil line labelled with the reading. Stakes in the world show none of this.
   - A north arrow and a scale bar.
 - **Backpack page:** what the player carries — the chain, survey stakes, the field book, and empty slots for tools still to be found. Take tools out or put them away here.
