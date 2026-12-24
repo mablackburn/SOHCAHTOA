@@ -23,6 +23,9 @@ var positions := PackedVector3Array()
 ## Permanent stations: the corners of the town's founding triangle. Once the triangle is
 ## drawn on the map they're known points, and they can never be removed.
 var permanent: Array[bool] = []
+## Stakes the player has pulled up to carry again: no marker, can't be hooked or read,
+## but their recorded measurements still count.
+var pulled: Array[bool] = []
 ## Whether the founding triangle has been drawn on the player's map (Grandfather helps
 ## with this at the start). Until then nothing is known and nothing is revealed.
 var founding_drawn: bool = true
@@ -90,13 +93,41 @@ func station_count() -> int:
 
 
 ## Adds a station and returns its index, or -1 if the station limit is reached.
+## A player's stake needs one in the bag (stakes_in_hand() > 0).
 func add_station(position: Vector3, is_permanent: bool = false) -> int:
 	if positions.size() >= RevealMaterials.MAX_STATIONS:
 		return -1
+	if not is_permanent and stakes_in_hand() <= 0:
+		return -1
 	positions.append(position)
 	permanent.append(is_permanent)
+	pulled.append(false)
 	_rebuild()
 	return positions.size() - 1
+
+
+## The player's stakes standing in the ground right now.
+func stakes_in_ground() -> int:
+	var count := 0
+	for i: int in positions.size():
+		if not permanent[i] and not pulled[i]:
+			count += 1
+	return count
+
+
+## Stakes left in the bag to drive.
+func stakes_in_hand() -> int:
+	return maxi(settings.stake_capacity - stakes_in_ground(), 0)
+
+
+## Pull one of the player's stakes back up to carry it again. What was measured from it
+## stays in the field book (the map stays), but it can't be hooked or measured to again.
+func pull_up_stake(station: int) -> bool:
+	if station < 0 or station >= positions.size() or permanent[station] or pulled[station]:
+		return false
+	pulled[station] = true
+	changed.emit()
+	return true
 
 
 ## How tall a station's marker is (where the chain hooks on).
@@ -149,6 +180,7 @@ func remove_station(index: int) -> void:
 		return
 	positions.remove_at(index)
 	permanent.remove_at(index)
+	pulled.remove_at(index)
 	var kept: Array[Dictionary] = []
 	for m: Dictionary in measurements:
 		if m["a"] == index or m["b"] == index:
@@ -169,6 +201,7 @@ func clear_player_stations() -> void:
 		if not permanent[i]:
 			positions.remove_at(i)
 			permanent.remove_at(i)
+			pulled.remove_at(i)
 	_rebuild()
 
 
@@ -176,14 +209,24 @@ func clear_player_stations() -> void:
 func reset() -> void:
 	positions.clear()
 	permanent.clear()
+	pulled.clear()
 	measurements.clear()
 	_rebuild()
 
 
-## Index of the nearest station within max_distance (across the ground), or -1.
+## Index of the nearest standing station (not pulled up) within max_distance (across the
+## ground), or -1.
 func nearest_station(position: Vector3, max_distance: float, skip: int = -1) -> int:
-	var nearest := SurveyMath.nearest_stations(positions, position, max_distance, 1, skip)
-	return nearest[0] if not nearest.is_empty() else -1
+	var best := -1
+	var best_distance := max_distance
+	for i: int in positions.size():
+		if i == skip or pulled[i]:
+			continue
+		var d := Vector2(positions[i].x - position.x, positions[i].z - position.z).length()
+		if d <= best_distance:
+			best = i
+			best_distance = d
+	return best
 
 
 ## Record a chain reading between two stations. Whether it's good is decided here, from

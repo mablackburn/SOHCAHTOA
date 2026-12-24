@@ -18,6 +18,7 @@ const TABS: Dictionary = {
 		{"property": "chain_length", "label": "Chain length", "min": 1.0, "max": 100.0, "step": 1.0, "unit": " m"},
 		{"property": "measure_tolerance", "label": "Reading tolerance", "min": 0.0, "max": 1.0, "step": 0.01, "unit": " m"},
 		{"property": "min_fix_angle", "label": "Min angle to fix a stake", "min": 0.0, "max": 60.0, "step": 1.0, "unit": "°"},
+		{"property": "stake_capacity", "label": "Stakes the player carries", "min": 2.0, "max": 60.0, "step": 1.0, "unit": ""},
 	],
 	"Sky": [
 		{"property": "sky_edge_blend", "label": "Edge: blue to white", "min": 0.0, "max": 30.0, "step": 0.5, "unit": "°"},
@@ -51,7 +52,10 @@ func _ready() -> void:
 	if not OS.is_debug_build():
 		queue_free()
 		return
-	layer = 10
+	# Above everything (the journal is layer 20), and still working while the journal
+	# pauses the game, so the map page can be tuned while it's open.
+	layer = 100
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	_build()
 	SurveyMap.changed.connect(_update_info)
 	_update_info()

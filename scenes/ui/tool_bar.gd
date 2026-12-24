@@ -5,11 +5,18 @@ extends CanvasLayer
 
 var _prompt: Label
 var _help: Label
+var _chain_prompt: String = ""
+var _bag_prompt: String = ""
 
 
-## Call once with the chain tool.
-func setup(chain: MeasuringChain) -> void:
-	chain.prompt_changed.connect(_on_prompt)
+## Call once with the chain tool and the stake bag.
+func setup(chain: MeasuringChain, bag: StakeBag) -> void:
+	chain.prompt_changed.connect(func(text: String) -> void:
+		_chain_prompt = text
+		_show_prompts())
+	bag.prompt_changed.connect(func(text: String) -> void:
+		_bag_prompt = text
+		_show_prompts())
 
 
 func _ready() -> void:
@@ -24,7 +31,7 @@ func _ready() -> void:
 	add_child(_prompt)
 
 	_help = Label.new()
-	_help.text = "Move: WASD / left stick   •   Camera: mouse / right stick   •   Zoom: wheel / D-pad ↑↓\nTab / View button: map and backpack   •   Q / Y: take out or put away the chain   •   Esc frees the cursor"
+	_help.text = "Move: WASD / left stick   •   Camera: mouse / right stick   •   Zoom: wheel / D-pad ↑↓\nTab / View button: map and backpack   •   Q / Y: take out or put away the chain   •   G / X: pull up a stake   •   Esc frees the cursor"
 	_help.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	_help.offset_left = 12.0
 	_help.offset_top = 10.0
@@ -40,5 +47,9 @@ func _style(label: Label, size: int) -> void:
 	label.add_theme_constant_override("outline_size", 8)
 
 
-func _on_prompt(text: String) -> void:
-	_prompt.text = text
+func _show_prompts() -> void:
+	var lines: PackedStringArray = []
+	for text: String in [_chain_prompt, _bag_prompt]:
+		if not text.is_empty():
+			lines.append(text)
+	_prompt.text = "\n".join(lines)

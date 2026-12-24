@@ -10,6 +10,7 @@
 [ext_resource type="Script" path="res://scenes/ui/tool_bar.gd" id="8_toolbar"]
 [ext_resource type="Script" path="res://scenes/ui/journal.gd" id="9_journal"]
 [ext_resource type="Shader" path="res://scripts/mapping/reveal_sky.gdshader" id="10_sky"]
+[ext_resource type="Script" path="res://scenes/tools/stake_bag.gd" id="11_bag"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_sky"]
 shader = ExtResource("10_sky")
@@ -56,6 +57,9 @@ script = ExtResource("3_markers")
 
 [node name="MeasuringChain" type="Node3D" parent="."]
 script = ExtResource("7_chain")
+
+[node name="StakeBag" type="Node" parent="."]
+script = ExtResource("11_bag")
 
 [node name="CameraRig" type="Node3D" parent="."]
 script = ExtResource("4_rig")

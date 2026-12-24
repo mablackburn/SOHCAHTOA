@@ -11,6 +11,7 @@ var _root: Control
 var _tabs: TabContainer
 var _map: FieldMap
 var _chain_button: Button
+var _stakes_label: Label
 var _mouse_mode_before: Input.MouseMode = Input.MOUSE_MODE_VISIBLE
 
 
@@ -72,7 +73,8 @@ func _ready() -> void:
 			_chain.active = on
 		_refresh_backpack())
 	list.add_child(_chain_button)
-	list.add_child(_item_label("Survey stakes — a good bundle of them, with red cloth."))
+	_stakes_label = _item_label("")
+	list.add_child(_stakes_label)
 	list.add_child(_item_label("Field book — every chain reading goes in it, and onto the Map page."))
 	for i: int in 3:
 		list.add_child(_item_label("— empty —", 0.45))
@@ -138,3 +140,5 @@ func _refresh_backpack() -> void:
 	_chain_button.set_pressed_no_signal(out)
 	_chain_button.text = "Measuring chain (%d m)  —  %s" % [
 			roundi(SurveyMap.settings.chain_length), "in hand" if out else "packed away"]
+	_stakes_label.text = "Survey stakes, with red cloth  —  %d in the bag, %d in the ground (the bag holds %d)" % [
+			SurveyMap.stakes_in_hand(), SurveyMap.stakes_in_ground(), SurveyMap.settings.stake_capacity]

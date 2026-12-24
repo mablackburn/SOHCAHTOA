@@ -12,7 +12,7 @@ extends Node3D
 ##   it (walk back the way you came to unwrap it).
 ## - Hold "pull" to pull it tight (you stop walking while you pull).
 ## - Use it again to read the chain: at another stake, or on open ground to drive a new
-##   stake. The reading goes into the field book, and the chain stays hooked at the stake
+##   stake (if there's one left in the StakeBag). The reading goes into the field book, and the chain stays hooked at the stake
 ##   you just reached, ready for the next leg. Use it at the hooked stake to unhook.
 ## The reading is the chain's real length along its path. A slack, wrapped or sloping
 ## chain reads long, and the map won't come back; nothing here says so (Grandfather can).
@@ -304,13 +304,19 @@ func _update_prompt() -> void:
 	var text := ""
 	if active and player != null:
 		var here := SurveyMap.nearest_station(player.global_position, STAKE_PICK_RADIUS)
+		var have_stake := SurveyMap.stakes_in_hand() > 0
 		if anchor < 0:
-			text = "[E / A]  Hook the chain here" if here >= 0 else "[E / A]  Drive a stake"
+			if here >= 0:
+				text = "[E / A]  Hook the chain here"
+			else:
+				text = "[E / A]  Drive a stake" if have_stake else "No stakes left in your bag"
 		elif here == anchor:
 			text = "[E / A]  Unhook the chain"
 		else:
-			var action := "Read the chain at this stake" if here >= 0 else "Drive a stake and read the chain"
-			text = "[E / A]  %s      [Hold right mouse / RT]  Pull tight" % action
+			var action := "[E / A]  Read the chain at this stake"
+			if here < 0:
+				action = "[E / A]  Drive a stake and read the chain" if have_stake else "No stakes left to drive"
+			text = "%s      [Hold right mouse / RT]  Pull tight" % action
 	if text != _prompt:
 		_prompt = text
 		prompt_changed.emit(text)

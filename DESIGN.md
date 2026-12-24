@@ -203,6 +203,14 @@ Grandfather's instruments, found as new areas are surveyed and opened. Each open
 
 **Open question:** Where is each tool found, and in what order?
 
+### Stakes: a limited bag
+
+- The player carries a limited bag of survey stakes (10 to start; tunable). Every stake standing in the ground comes out of the bag.
+- Standing at one of their own stakes, they can **pull it up** to carry it again. Its readings stay in the field book, so land it helped map stays mapped; but it can't be hooked to or measured to any more. (Real surveyors work this way: once a point is written down, the numbers matter, not the peg.) The founding markers never move.
+- So the bag limits how many points you can work from at once. Crossing big ground with a chain takes a lot of stakes, and that's part of why better tools are worth finding: instruments that fix far-off points without walking there need far fewer.
+- Better equipment and transport raise how many stakes you can carry (**Open question:** which upgrades, and how many each — a bigger bag, a handcart, a pack animal, a boat?).
+- The backpack page shows how many are in the bag and in the ground.
+
 ## Transportation
 
 The island is large. Transport improves as the game progresses, but the island should stay **open-ended enough that it could, in principle, be mapped entirely on foot** — faster transport saves time rather than being strictly required.
@@ -268,6 +276,7 @@ Controller or keyboard and mouse.
 | Use tool (hook, read the chain, drive a stake) | A | E or left click |
 | Pull the chain tight (hold) | RT | Right mouse or F |
 | Take out / put away the tool | Y | Q |
+| Pull up one of your stakes | X | G |
 | Journal (map and backpack) | View | Tab |
 | Change journal page | LB / RB | Q / E |
 

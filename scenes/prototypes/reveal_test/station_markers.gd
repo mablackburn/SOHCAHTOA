@@ -64,6 +64,8 @@ func _rebuild() -> void:
 		child.queue_free()
 	for i: int in SurveyMap.positions.size():
 		var base: Vector3 = SurveyMap.positions[i]
+		if SurveyMap.pulled[i]:
+			continue  # pulled up and back in the bag
 		if SurveyMap.permanent[i]:
 			var pillar := _add_mesh(_marker_mesh, _stone, base + Vector3(0, MARKER_HEIGHT * 0.5 - 0.03, 0))
 			pillar.rotation.y = PI * 0.25

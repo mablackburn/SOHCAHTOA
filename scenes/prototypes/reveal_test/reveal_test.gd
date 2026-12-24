@@ -9,7 +9,9 @@ extends Node3D
 ##   --before-founding     start before the founding triangle is drawn (nothing revealed)
 ##   --complete=<percent>  show the sky as if the map were this complete
 ##   --cartographer        start in Cartographer mode
-##   --map-all             the map page treats the whole island as mapped (testing the map)
+##   --pull=<station>      pull that stake back up (its readings stay)
+##   --tune                open the tuning panel
+##   --map-all            the map page treats the whole island as mapped (testing the map)
 ##   --zoom-map[=<factor>] zoom the map page (default 3×; below 1 zooms out) (with --open-map)
 ##   --heatmap             start with the coverage heat map on
 ##   --height-tool         start with the height tool unlocked
@@ -27,6 +29,7 @@ extends Node3D
 @onready var _sun: DirectionalLight3D = $Sun
 @onready var _player: Player = $Player
 @onready var _chain: MeasuringChain = $MeasuringChain
+@onready var _bag: StakeBag = $StakeBag
 @onready var _tool_bar: CanvasLayer = $ToolBar
 @onready var _journal: CanvasLayer = $Journal
 
@@ -45,7 +48,9 @@ func _ready() -> void:
 
 	_chain.player = _player
 	_chain.ground_height = _world.height_at
-	_tool_bar.setup(_chain)
+	_bag.player = _player
+	_bag.chain = _chain
+	_tool_bar.setup(_chain, _bag)
 	_journal.setup(_chain)
 	_journal.opened.connect(func() -> void: _tool_bar.visible = false)
 	_journal.closed.connect(func() -> void: _tool_bar.visible = true)
@@ -102,6 +107,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed(&"tool_use"):
 		_chain.use()
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed(&"pull_stake"):
+		_bag.pull_up()
 		get_viewport().set_input_as_handled()
 
 
@@ -165,6 +173,12 @@ func _handle_test_args() -> void:
 			_rig.pitch_degrees = float(arg.trim_prefix("--pitch="))
 		elif arg.begins_with("--complete="):
 			SurveyMap.set_completion_override(float(arg.trim_prefix("--complete=")) / 100.0)
+		elif arg.begins_with("--pull="):
+			SurveyMap.pull_up_stake(int(arg.trim_prefix("--pull=")))
+		elif arg == "--tune":
+			var panel := get_node_or_null(^"RevealTuningPanel")
+			if panel != null:
+				panel.call_deferred(&"_on_toggle")
 		elif arg == "--map-all":
 			SurveyMap.set_debug_map_all(true)
 		elif arg == "--cartographer":

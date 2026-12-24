@@ -30,6 +30,9 @@ extends Resource
 ## Two measurements fix a stake only if their lines meet at least this sharply
 ## (and no more than 180° minus this). Thin triangles pin a point down badly.
 @export_range(0.0, 60.0, 1.0) var min_fix_angle: float = 20.0
+## How many stakes the player can carry (better equipment and transport raise it later).
+## Stakes in the ground count against it until they're pulled up again.
+@export_range(2, 60, 1) var stake_capacity: int = 10
 
 @export_group("Look")
 ## Height between contour lines on sketched terrain (shown once the height tool is unlocked).
