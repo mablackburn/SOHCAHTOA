@@ -300,7 +300,7 @@ func _build_town() -> void:
 	basin.bottom_radius = 1.8
 	basin.height = 0.7
 	_add_shape(basin, STONE, Vector3(fountain.x, 0.35, fountain.y))
-	SurveyMap.add_feature("round", PackedVector2Array([fountain]), 1.8)
+	SurveyMap.add_feature("round", PackedVector2Array([fountain]), 1.8, 0.8)
 	var water := CylinderMesh.new()
 	water.top_radius = 1.5
 	water.bottom_radius = 1.5
@@ -369,7 +369,7 @@ func _footprint(spot: Vector2, rot_y: float, size: Vector2) -> PackedVector2Arra
 
 ## Box walls with a triangular roof, standing on the ground.
 func _add_building(spot: Vector2, rot_y: float, size: Vector3, wall_color: Color, roof_color: Color) -> void:
-	SurveyMap.add_feature("building", _footprint(spot, rot_y, Vector2(size.x, size.z)))
+	SurveyMap.add_feature("building", _footprint(spot, rot_y, Vector2(size.x, size.z)), 0.0, size.y + minf(size.x, size.z) * 0.35)
 	var base := ground_point(spot.x, spot.y)
 	var walls := BoxMesh.new()
 	walls.size = size
@@ -403,7 +403,7 @@ func _build_farm() -> void:
 	# Windmill.
 	var mill_spot := FARM_CENTER + Vector2(16, -12)
 	var mill_base := ground_point(mill_spot.x, mill_spot.y)
-	SurveyMap.add_feature("round", PackedVector2Array([mill_spot]), 1.9)
+	SurveyMap.add_feature("round", PackedVector2Array([mill_spot]), 1.9, 9.8)
 	var tower := CylinderMesh.new()
 	tower.top_radius = 1.2
 	tower.bottom_radius = 1.9
@@ -434,7 +434,7 @@ func _build_hamlet() -> void:
 
 func _build_tower() -> void:
 	var base := ground_point(TOWER_SPOT.x, TOWER_SPOT.y)
-	SurveyMap.add_feature("round", PackedVector2Array([TOWER_SPOT]), 1.8)
+	SurveyMap.add_feature("round", PackedVector2Array([TOWER_SPOT]), 1.8, 17.0)
 	var tower := CylinderMesh.new()
 	tower.top_radius = 1.4
 	tower.bottom_radius = 1.8
@@ -461,7 +461,7 @@ func _add_wall(a: Vector2, b: Vector2, color: Color, thickness: float, height: f
 	var pieces := maxi(1, ceili(length / 8.0))
 	var piece_length := length / pieces
 	for i: int in pieces:
-		SurveyMap.add_feature(kind, PackedVector2Array([a.lerp(b, float(i) / pieces), a.lerp(b, float(i + 1) / pieces)]), thickness * 0.5)
+		SurveyMap.add_feature(kind, PackedVector2Array([a.lerp(b, float(i) / pieces), a.lerp(b, float(i + 1) / pieces)]), thickness * 0.5, height)
 	var mesh := BoxMesh.new()
 	mesh.size = Vector3(thickness, height, piece_length + 0.2)
 	var rot_y := atan2(b.x - a.x, b.y - a.y)
@@ -511,10 +511,10 @@ func _build_trees() -> void:
 		trunks.append(Transform3D(Basis(), base + Vector3(0, 1.0, 0)))
 		if _rng.randf() < 0.5:
 			rounds.append(Transform3D(Basis(), base + Vector3(0, 3.4, 0)))
-			SurveyMap.add_feature("tree", PackedVector2Array([spot]), 1.9)
+			SurveyMap.add_feature("tree", PackedVector2Array([spot]), 1.9, 5.3)
 		else:
 			pines.append(Transform3D(Basis(), base + Vector3(0, 4.1, 0)))
-			SurveyMap.add_feature("tree", PackedVector2Array([spot]), 1.7)
+			SurveyMap.add_feature("tree", PackedVector2Array([spot]), 1.7, 6.3)
 	_add_multimesh("TreeTrunks", trunk, WOOD, trunks)
 	_add_multimesh("RoundTrees", round_top, LEAVES, rounds)
 	_add_multimesh("PineTrees", pine_top, PINE, pines)

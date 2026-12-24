@@ -1,6 +1,7 @@
 // Surface of any world object that reacts to mapping: full color where well mapped,
 // fading to grey, then to an ink sketch, then to blank paper.
 //
+// Full colour is the map's paint: softened and uneven like the map page (map_paint).
 // Lighting: the mapped part (faded and full) is lit normally by the scene's lights,
 // shadows and ambient occlusion. The paper part (blank and sketched) is drawn as flat
 // emission, so blank paper stays pure white whatever the lighting.
@@ -22,6 +23,29 @@ uniform float roughness : hint_range(0.0, 1.0) = 0.85;
 
 varying vec3 world_pos;
 varying vec3 world_normal;
+
+float paint_hash(vec2 p) {
+	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+}
+
+float paint_noise(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	vec2 u = f * f * (3.0 - 2.0 * f);
+	return mix(mix(paint_hash(i), paint_hash(i + vec2(1.0, 0.0)), u.x),
+			mix(paint_hash(i + vec2(0.0, 1.0)), paint_hash(i + vec2(1.0, 1.0)), u.x), u.y);
+}
+
+// The map's paint on the world: colours softened toward the map's paper, laid on
+// unevenly like a watercolour wash (more pigment here, less there), as on the map page.
+vec3 map_paint(vec3 c, vec3 p) {
+	// The world is lit (sun plus sky) and the map page isn't, so the same softness would
+	// look much paler here: soften about half as much and take the brightness down a little.
+	c = mix(c, reveal_paint_paper.rgb, reveal_paint_softness * 0.5) * 0.9;
+	float blot = (paint_noise(p.xz * 0.05) * 0.65 + paint_noise(p.xz * 0.15 + 7.3) * 0.35 - 0.5) * 1.2;
+	c = mix(c, reveal_paint_paper.rgb, max(-blot, 0.0) * 0.6 * reveal_watercolour);
+	return c * (1.0 - max(blot, 0.0) * 0.25 * reveal_watercolour);
+}
 
 void vertex() {
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -63,7 +87,7 @@ void fragment() {
 		reveal_weights(eff_any, eff_connected, eff_full, s, f, u);
 		float paper_part = (1.0 - f) * (1.0 - u);
 		EMISSION = mix(reveal_paper_color.rgb, sketched_c, s) * paper_part;
-		ALBEDO = faded_albedo * f * (1.0 - u) + base * u;
+		ALBEDO = faded_albedo * f * (1.0 - u) + map_paint(base, world_pos) * u;
 		SPECULAR = 0.4 * (1.0 - paper_part);
 	}
 	ROUGHNESS = roughness;

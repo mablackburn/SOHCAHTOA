@@ -14,6 +14,11 @@ global uniform vec4 reveal_paper_color;
 global uniform vec4 reveal_ink_color;
 // 0 = normal, 1 = coverage heat map (testing tool).
 global uniform int reveal_debug_view;
+// The map paints the world: mapped land takes the map page's softened colours
+// (RevealSettings.map_land_softness, map_watercolour) and the colour of its paper.
+global uniform float reveal_paint_softness;
+global uniform vec4 reveal_paint_paper;
+global uniform float reveal_watercolour;
 
 // The survey network, set by RevealMaterials. Sizes must match RevealMaterials.MAX_*.
 // A negative last value means "not connected to the town": that piece can only sketch.

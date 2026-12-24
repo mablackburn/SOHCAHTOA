@@ -31,6 +31,8 @@ const ARC_HALF_ANGLE: float = 0.35  # radians either side of the stake's rough b
 const LAND := Color(0.45, 0.68, 0.32)
 ## The town square's stone, softened like a coloured plot.
 const SQUARE := Color(0.84, 0.8, 0.7)
+## Shadows: a cool, dark wash.
+const SHADOW := Color(0.18, 0.2, 0.28)
 const MIN_ZOOM: float = 0.1
 const MAX_ZOOM: float = 12.0
 const PAN_SPEED: float = 700.0  # page pixels per second at full stick
@@ -169,6 +171,14 @@ func _build_land() -> void:
 			if SurveyMap.ground_colour_at.is_valid():
 				ground = SurveyMap.ground_colour_at.call(p.x, p.y)
 			var colour := ground.lerp(PAPER, s.map_land_softness)
+			# Hill shading: slopes turned away from the map's light are painted darker.
+			if s.shadow_strength > 0.0 and SurveyMap.ground_height_at.is_valid():
+				var h: Callable = SurveyMap.ground_height_at
+				var normal := Vector3(float(h.call(p.x - 1.0, p.y)) - float(h.call(p.x + 1.0, p.y)), 2.0,
+						float(h.call(p.x, p.y - 1.0)) - float(h.call(p.x, p.y + 1.0))).normalized()
+				var sun := s.sun_direction()
+				var shade := maxf(sun.y - normal.dot(sun), 0.0)  # 0 on flat ground
+				colour = colour.lerp(SHADOW, minf(shade * 1.1, 0.6) * s.shadow_strength)
 			# Watercolour never goes on evenly: a little more pigment here, less there.
 			var blot := _wash_noise.get_noise_2d(p.x, p.y)
 			colour = colour.lerp(PAPER, maxf(-blot, 0.0) * 0.6 * s.map_watercolour)
@@ -541,8 +551,10 @@ func _draw_features(to_page: Callable, scale: float) -> void:
 	var opacity := SurveyMap.settings.map_object_opacity
 	if opacity <= 0.0:
 		return
-	# Flat things first (river, paths, fields), then things that stand up.
+	# Flat things first (river, paths, fields), then shadows, then things that stand up.
 	for pass_kinds: Array in [["river", "path", "field"], ["wall", "hedge", "tree", "round", "building"]]:
+		if pass_kinds.has("building"):
+			_draw_shadows(to_page, scale)
 		for f: Dictionary in _shown_features:
 			var kind: String = f["kind"]
 			if not pass_kinds.has(kind):
@@ -654,7 +666,49 @@ func _hand_outline(page: PackedVector2Array, world: PackedVector2Array, colour: 
 		_hand_line(page[k], page[next], world[k] * 1.31 + world[next] * 0.77, colour, width, overshoot)
 
 
-## The old map-maker's tree: a scalloped crown with its shadow to the south-east.
+## Shadows of everything that stands up, cast from the map's light (RevealSettings
+## "Light and shadow" — the same light the world gets). Length = height ÷ tan(sun height).
+func _draw_shadows(to_page: Callable, scale: float) -> void:
+	var s := SurveyMap.settings
+	if s.shadow_strength <= 0.0:
+		return
+	var sun := s.sun_direction()
+	var away := -Vector2(sun.x, sun.z).normalized() / tan(deg_to_rad(s.sun_height))
+	var colour := Color(SHADOW, 0.4 * s.shadow_strength * s.map_object_opacity)
+	for f: Dictionary in _shown_features:
+		var height: float = f.get("height", 0.0)
+		if height <= 0.0:
+			continue
+		var points: PackedVector2Array = f["points"]
+		var radius: float = f["radius"]
+		var offset := away * height
+		match String(f["kind"]):
+			"tree", "round":
+				# The crown (or top) casts a round shadow, joined to the foot by the trunk's.
+				var foot: Vector2 = to_page.call(points[0])
+				var top: Vector2 = to_page.call(points[0] + offset * 0.85)
+				var r := maxf(radius * scale, 2.0)
+				draw_circle(top, r, colour)
+				if f["kind"] == "round":
+					var side := (top - foot).orthogonal().normalized() * r
+					if side != Vector2.ZERO:
+						draw_colored_polygon(PackedVector2Array([foot + side, top + side, top - side, foot - side]), colour)
+			"building", "wall", "hedge":
+				var corners := PackedVector2Array()
+				var outline := points
+				if f["kind"] != "building":
+					var along := (points[1] - points[0]).normalized().orthogonal() * radius
+					outline = PackedVector2Array([points[0] + along, points[1] + along, points[1] - along, points[0] - along])
+				for p: Vector2 in outline:
+					corners.append(to_page.call(p))
+					corners.append(to_page.call(p + offset))
+				var hull := Geometry2D.convex_hull(corners)
+				if hull.size() >= 4:
+					hull.remove_at(hull.size() - 1)  # convex_hull repeats the first point
+					draw_colored_polygon(hull, colour)
+
+
+## The old map-maker's tree: a scalloped crown (its shadow comes from _draw_shadows).
 func _draw_tree(c: Vector2, r: float, seed: Vector2, fill: Color, line: Color) -> void:
 	if r < 3.0:
 		draw_circle(c, r, fill)
@@ -666,10 +720,6 @@ func _draw_tree(c: Vector2, r: float, seed: Vector2, fill: Color, line: Color) -
 		var angle := turn + TAU * k / 40.0
 		var scallop := sqrt(absf(sin(angle * bumps * 0.5)))
 		crown.append(c + Vector2.from_angle(angle) * r * (0.8 + 0.2 * scallop))
-	var shadow := PackedVector2Array()
-	for p: Vector2 in crown:
-		shadow.append(p + Vector2(r * 0.2, r * 0.25))
-	draw_colored_polygon(shadow, Color(line, fill.a * 0.35))
 	draw_colored_polygon(crown, fill)
 	crown.append(crown[0])
 	_hand_stroke(crown, seed, line, 1.0)

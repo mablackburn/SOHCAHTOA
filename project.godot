@@ -665,3 +665,15 @@ reveal_debug_view={
 "type": "int",
 "value": 0
 }
+reveal_paint_softness={
+"type": "float",
+"value": 0.4
+}
+reveal_paint_paper={
+"type": "color",
+"value": Color(0.93, 0.89, 0.78, 1)
+}
+reveal_watercolour={
+"type": "float",
+"value": 0.6
+}

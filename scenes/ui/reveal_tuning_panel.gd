@@ -26,7 +26,10 @@ const TABS: Dictionary = {
 		{"property": "sky_fade", "label": "Paling to horizon", "min": 0.1, "max": 3.0, "step": 0.05, "unit": ""},
 	],
 	"Map page": [
-		{"property": "map_land_softness", "label": "Land colour softness", "min": 0.0, "max": 1.0, "step": 0.05, "unit": ""},
+		{"property": "sun_bearing", "label": "Light comes from (bearing)", "min": 0.0, "max": 360.0, "step": 1.0, "unit": "°"},
+		{"property": "sun_height", "label": "Light height (low = long shadows)", "min": 10.0, "max": 89.0, "step": 1.0, "unit": "°"},
+		{"property": "shadow_strength", "label": "Shadows (map and world)", "min": 0.0, "max": 1.0, "step": 0.05, "unit": ""},
+		{"property": "map_land_softness", "label": "Paint softness (map and world)", "min": 0.0, "max": 1.0, "step": 0.05, "unit": ""},
 		{"property": "map_land_detail", "label": "Land colour detail", "min": 0.5, "max": 8.0, "step": 0.5, "unit": " m"},
 		{"property": "map_object_opacity", "label": "Buildings, trees… opacity", "min": 0.0, "max": 1.0, "step": 0.05, "unit": ""},
 		{"property": "map_ink_width", "label": "Founding triangle ink", "min": 0.5, "max": 6.0, "step": 0.25, "unit": " px"},
@@ -39,7 +42,7 @@ const TABS: Dictionary = {
 		{"property": "map_wobble", "label": "Hand-drawn wobble", "min": 0.0, "max": 5.0, "step": 0.1, "unit": " px"},
 		{"property": "map_paper_grain", "label": "Paper grain", "min": 0.0, "max": 1.0, "step": 0.05, "unit": ""},
 		{"property": "map_paper_age", "label": "Paper age (stains, folds)", "min": 0.0, "max": 1.0, "step": 0.05, "unit": ""},
-		{"property": "map_watercolour", "label": "Watercolour wash", "min": 0.0, "max": 1.0, "step": 0.05, "unit": ""},
+		{"property": "map_watercolour", "label": "Watercolour wash (map and world)", "min": 0.0, "max": 1.0, "step": 0.05, "unit": ""},
 		{"property": "map_hachures", "label": "Hachures on steep ground", "min": 0.0, "max": 1.0, "step": 0.05, "unit": ""},
 		{"property": "map_hachure_spacing", "label": "Hachure spacing", "min": 1.0, "max": 10.0, "step": 0.5, "unit": " m"},
 	],
@@ -102,9 +105,15 @@ func _build() -> void:
 	_body.add_child(tabs)
 	var pages: Dictionary = {}
 	for tab_name: String in TABS:
+		# Each tab scrolls, so long ones (Map page) fit on small screens.
+		var scroll := ScrollContainer.new()
+		scroll.name = tab_name
+		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		scroll.custom_minimum_size = Vector2(0, 400)
+		tabs.add_child(scroll)
 		var page := VBoxContainer.new()
-		page.name = tab_name
-		tabs.add_child(page)
+		page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		scroll.add_child(page)
 		pages[tab_name] = page
 		for spec: Dictionary in TABS[tab_name]:
 			_add_slider(page, spec)
@@ -122,7 +131,7 @@ func _build() -> void:
 	_add_sky_test(pages["Sky"])
 	_note(pages["Sky"], "The sky shows from straight up down to 90° × (1 − map complete).\nTilt the camera all the way up to see it.")
 
-	_note(pages["Map page"], "Open the journal (Tab) to see changes. Buildings and the\nyou-are-here arrow show in Explore mode only.")
+	_note(pages["Map page"], "The map paints the world: light, shadows, paint softness and the\nwash change both. Buildings and the arrow show in Explore mode only.", true)
 
 	_add_check(pages["Testing"], "Click the ground to place stations (while the cursor is free)", SurveyMap.tap_places_stations,
 			func(on: bool) -> void: SurveyMap.tap_places_stations = on)

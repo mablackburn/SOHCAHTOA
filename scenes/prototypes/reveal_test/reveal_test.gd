@@ -35,10 +35,7 @@ extends Node3D
 
 
 func _ready() -> void:
-	# Point the real light (used by people and posts) the same way as the shaders' sun.
-	var sun_dir: Vector3 = ProjectSettings.get_setting("shader_globals/reveal_sun_dir")["value"]
-	_sun.look_at_from_position(sun_dir.normalized() * 10.0, Vector3.ZERO)
-
+	_update_light()
 	_player.global_position = Vector3(2, 0.5, 4)
 	_player.view = _rig
 	_player.face(PI)  # facing north across the square, away from the camera
@@ -56,6 +53,7 @@ func _ready() -> void:
 	_journal.closed.connect(func() -> void: _tool_bar.visible = true)
 
 	SurveyMap.changed.connect(_update_sky)
+	SurveyMap.changed.connect(_update_light)
 	SurveyMap.reset()
 	# Wait for the island's collision to be registered before checking lines of sight.
 	await get_tree().physics_frame
@@ -82,6 +80,15 @@ func _update_sky() -> void:
 		material.set_shader_parameter(&"edge_softness", deg_to_rad(maxf(s.sky_edge_blend, 0.1)))
 		material.set_shader_parameter(&"pencil_strength", s.sky_pencil_line)
 		material.set_shader_parameter(&"fade_power", s.sky_fade)
+
+
+## The world's light comes from the map (RevealSettings "Light and shadow"): the same
+## direction and shadow strength the map page draws its shadows with.
+func _update_light() -> void:
+	var s := SurveyMap.settings
+	_sun.look_at_from_position(s.sun_direction() * 10.0, Vector3.ZERO, Vector3.UP if s.sun_height < 89.0 else Vector3.FORWARD)
+	_sun.shadow_opacity = s.shadow_strength
+	_sun.shadow_enabled = s.shadow_strength > 0.0
 
 
 ## Game-level input: the tool buttons, and the mouse cursor.

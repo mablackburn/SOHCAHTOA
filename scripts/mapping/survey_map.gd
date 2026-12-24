@@ -142,8 +142,9 @@ func clear_features() -> void:
 	features.clear()
 
 
-func add_feature(kind: String, points: PackedVector2Array, radius: float = 0.0) -> void:
-	features.append({"kind": kind, "points": points, "radius": radius})
+## height: how tall it stands (metres), for its shadow on the map page.
+func add_feature(kind: String, points: PackedVector2Array, radius: float = 0.0, height: float = 0.0) -> void:
+	features.append({"kind": kind, "points": points, "radius": radius, "height": height})
 
 
 ## True if the (x, z) point is inside mapped (full color) land.

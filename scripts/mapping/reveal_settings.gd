@@ -49,9 +49,19 @@ extends Resource
 ## high = pale most of the way up.
 @export_range(0.1, 3.0, 0.05) var sky_fade: float = 0.5
 
+@export_group("Light and shadow")
+## The map's light (there's no day and night yet). In the story the map paints the world,
+## shadows included, so this one light sets the shadows on the map page AND in the world.
+## Compass bearing the light comes from, in degrees (0 = north, 90 = east, 180 = south).
+@export_range(0.0, 360.0, 1.0) var sun_bearing: float = 127.0
+## How high the light is above the horizon, in degrees (low = long shadows).
+@export_range(10.0, 89.0, 1.0) var sun_height: float = 55.0
+## How dark shadows are, on the map and in the world (0 = none).
+@export_range(0.0, 1.0, 0.05) var shadow_strength: float = 0.75
+
 @export_group("Map page")
 ## How much mapped land's colour is softened toward the paper (0 = the world's colours,
-## 1 = plain paper).
+## 1 = plain paper). The world's mapped land is painted the same way: the map colours it.
 @export_range(0.0, 1.0, 0.05) var map_land_softness: float = 0.4
 ## How finely the land colour follows the ground (metres between colour samples).
 @export_range(0.5, 8.0, 0.5) var map_land_detail: float = 2.0
@@ -78,6 +88,7 @@ extends Resource
 ## Age stains: browned edges, blotches, fold creases (0 = clean new paper).
 @export_range(0.0, 1.0, 0.05) var map_paper_age: float = 0.5
 ## Watercolour wash on mapped land: uneven colour, darker where it dried at the edges.
+## The world's mapped land shows the same uneven wash.
 @export_range(0.0, 1.0, 0.05) var map_watercolour: float = 0.6
 ## Hachures: short strokes running downhill on steep mapped ground, as on old maps
 ## (0 = none). They start about where the chain stops working.
@@ -94,3 +105,13 @@ func apply_shader_globals() -> void:
 	RenderingServer.global_shader_parameter_set(&"reveal_sketch_reach", sketch_reach)
 	RenderingServer.global_shader_parameter_set(&"reveal_softness", softness)
 	RenderingServer.global_shader_parameter_set(&"reveal_contour_spacing", contour_spacing)
+	RenderingServer.global_shader_parameter_set(&"reveal_sun_dir", sun_direction())
+	RenderingServer.global_shader_parameter_set(&"reveal_paint_softness", map_land_softness)
+	RenderingServer.global_shader_parameter_set(&"reveal_watercolour", map_watercolour)
+
+
+## The direction toward the light, in the world (y up, north = -z, east = +x).
+func sun_direction() -> Vector3:
+	var bearing := deg_to_rad(sun_bearing)
+	var height := deg_to_rad(sun_height)
+	return Vector3(sin(bearing) * cos(height), sin(height), -cos(bearing) * cos(height))
