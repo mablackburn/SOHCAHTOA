@@ -54,6 +54,8 @@ The game follows real cartography. **When the player does something wrong, the m
   - **Kinked round an obstacle**: the chain's path is longer than the straight line → reads long → no good.
   - **Slack** (not pulled tight): the sag adds length → no good. (Walking the chain out to its full 20 m pulls it tight on its own.)
   - **On a slope**: a chain laid along a slope reads longer than the horizontal distance → no good beyond gentle slopes. A height tool later lets the chain be held level.
+  - The chain lies over the ground between its ends, so a hump or hollow in between reads long too, even when both ends are at the same height.
+  - Accuracy is a proportion of the distance, like real survey work ("1 in 200" = 0.5%), so a short chain on a hillside fails as surely as a long one. At 0.5% the chain works on ground up to about a 10% slope (6°): the flat town plain, not the hills.
 - **One distance doesn't fix a point.** A stake is **fixed** once good measurements reach it from **two fixed points** (town landmarks or other fixed stakes) — two distances from two known points pin down where it is.
 - **Thin triangles don't count.** If the two lines meet at a very shallow or very wide angle (under 20°, or over 160°), the stake isn't fixed — just like a real surveyor's "weak geometry".
 - Bad readings stay in the field book as written; re-measuring the same pair replaces the old reading.

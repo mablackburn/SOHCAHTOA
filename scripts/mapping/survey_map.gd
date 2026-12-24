@@ -231,19 +231,24 @@ func nearest_station(position: Vector3, max_distance: float, skip: int = -1) -> 
 
 ## Record a chain reading between two stations. Whether it's good is decided here, from
 ## the true positions, and never shown to the player.
-func record_measurement(a: int, b: int, reading: float) -> void:
+## length: the chain's real length before rounding (SurveyMath.chain_length_along); the
+## reading (to 0.1 m) is what goes in the field book. Leave it out to use the reading.
+func record_measurement(a: int, b: int, reading: float, length: float = -1.0) -> void:
 	if a == b or a < 0 or b < 0:
 		return
+	if length < 0.0:
+		length = reading
 	var lo := mini(a, b)
 	var hi := maxi(a, b)
-	var good := SurveyMath.is_good_reading(reading, positions[lo], positions[hi], settings.measure_tolerance)
+	var good := SurveyMath.is_good_reading(length, positions[lo], positions[hi], settings.measure_tolerance_percent)
 	for m: Dictionary in measurements:
 		if m["a"] == lo and m["b"] == hi:
 			m["reading"] = reading
+			m["length"] = length
 			m["good"] = good
 			_rebuild()
 			return
-	measurements.append({"a": lo, "b": hi, "reading": reading, "good": good})
+	measurements.append({"a": lo, "b": hi, "reading": reading, "length": length, "good": good})
 	_rebuild()
 
 
@@ -270,7 +275,7 @@ func set_debug_truth(on: bool) -> void:
 func settings_changed() -> void:
 	settings.apply_shader_globals()
 	for m: Dictionary in measurements:
-		m["good"] = SurveyMath.is_good_reading(m["reading"], positions[m["a"]], positions[m["b"]], settings.measure_tolerance)
+		m["good"] = SurveyMath.is_good_reading(m["length"], positions[m["a"]], positions[m["b"]], settings.measure_tolerance_percent)
 	_rebuild()
 
 

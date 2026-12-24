@@ -24,9 +24,11 @@ extends Resource
 @export_range(0.0, 3.0, 0.05) var link_reach_scale: float = 1.0
 ## The measuring chain's length: you can't walk farther than this from where it's hooked.
 @export_range(1.0, 100.0, 1.0) var chain_length: float = 20.0
-## A reading counts as a good measurement if it's within this many metres of the true
-## horizontal distance. (A 20 m chain on a 12% slope reads about 0.15 m long.)
-@export_range(0.0, 1.0, 0.01) var measure_tolerance: float = 0.15
+## A reading counts as a good measurement if it's within this percent of the true
+## horizontal distance, at any length (0.5% = "1 in 200"). A chain laid along a slope
+## reads long, so this also sets the steepest ground the chain can measure:
+## 0.5% allows about a 10% slope (6°); 0.2% about 6%; 1% about 14%.
+@export_range(0.0, 3.0, 0.05) var measure_tolerance_percent: float = 0.5
 ## Two measurements fix a stake only if their lines meet at least this sharply
 ## (and no more than 180° minus this). Thin triangles pin a point down badly.
 @export_range(0.0, 60.0, 1.0) var min_fix_angle: float = 20.0

@@ -16,7 +16,7 @@ const TABS: Dictionary = {
 	],
 	"Survey": [
 		{"property": "chain_length", "label": "Chain length", "min": 1.0, "max": 100.0, "step": 1.0, "unit": " m"},
-		{"property": "measure_tolerance", "label": "Reading tolerance", "min": 0.0, "max": 1.0, "step": 0.01, "unit": " m"},
+		{"property": "measure_tolerance_percent", "label": "Reading tolerance (% of distance)", "min": 0.0, "max": 3.0, "step": 0.05, "unit": "%"},
 		{"property": "min_fix_angle", "label": "Min angle to fix a stake", "min": 0.0, "max": 60.0, "step": 1.0, "unit": "°"},
 		{"property": "stake_capacity", "label": "Stakes the player carries", "min": 2.0, "max": 60.0, "step": 1.0, "unit": ""},
 	],
@@ -255,5 +255,8 @@ func _update_info() -> void:
 			SurveyMap.station_count(), SurveyMap.fixed.count(true), SurveyMap.triangles.size(), SurveyMap.completion * 100.0]
 	_info.text += "Measurements: %d   Good: %d   Not tied to town: %d\n" % [
 			SurveyMap.measurements.size(), SurveyMap.good_pairs.size(), SurveyMap.connected.count(false)]
-	_info.text += "A single measurement fades %.1f m and sketches %.1f m to each side" % [
+	_info.text += "A single measurement fades %.1f m and sketches %.1f m to each side\n" % [
 			s.faded_reach * s.link_reach_scale, s.sketch_reach * s.link_reach_scale]
+	var slope := SurveyMath.max_chain_slope(s.measure_tolerance_percent)
+	_info.text += "The chain (not held level) measures ground up to a %.0f%% slope (%.1f°)" % [
+			slope * 100.0, rad_to_deg(atan(slope))]

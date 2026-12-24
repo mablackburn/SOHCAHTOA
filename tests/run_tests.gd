@@ -51,26 +51,37 @@ func _test_chain_readings() -> void:
 	var a := Vector3(0, 0, 0)
 	var b := Vector3(12, 0, 0)
 	var straight := PackedVector3Array([a, b])
-	var tol := 0.15
+	var tol := 0.5  # percent of the distance
 	_check(is_equal_approx(Survey.chain_reading(straight, true, 0.5, false), 12.0), "a straight, tight chain reads the true distance")
-	_check(Survey.is_good_reading(Survey.chain_reading(straight, true, 0.5, false), a, b, tol), "...and that is a good measurement")
+	_check(Survey.is_good_reading(Survey.chain_length_along(straight, true, 0.5, false), a, b, tol), "...and that is a good measurement")
 
-	var slack := Survey.chain_reading(straight, false, Survey.sag_error(12.0), false)
+	var slack := Survey.chain_length_along(straight, false, Survey.sag_error(12.0), false)
 	_check(slack > 12.0 and not Survey.is_good_reading(slack, a, b, tol), "a slack chain reads long: not a good measurement")
 
 	# Bent round a tree at (6, 0, 2): the chain's path is longer than the straight line.
-	var bent := Survey.chain_reading(PackedVector3Array([a, Vector3(6, 0, 2), b]), true, 0.5, false)
+	var bent := Survey.chain_length_along(PackedVector3Array([a, Vector3(6, 0, 2), b]), true, 0.5, false)
 	_check(not Survey.is_good_reading(bent, a, b, tol), "a chain kinked round an obstacle reads long: not good")
 
 	# 20 m across, 6 m up: along the slope it reads ~20.9 m.
 	var low := Vector3(0, 0, 0)
 	var high := Vector3(20, 6, 0)
-	var on_slope := Survey.chain_reading(PackedVector3Array([low, high]), true, 0.5, false)
+	var on_slope := Survey.chain_length_along(PackedVector3Array([low, high]), true, 0.5, false)
 	_check(not Survey.is_good_reading(on_slope, low, high, tol), "a chain laid along a steep slope reads long: not good")
-	var levelled := Survey.chain_reading(PackedVector3Array([low, high]), true, 0.5, true)
+	var levelled := Survey.chain_length_along(PackedVector3Array([low, high]), true, 0.5, true)
 	_check(Survey.is_good_reading(levelled, low, high, tol), "held level (height tool), the same slope measures fine")
-	var gentle := Survey.chain_reading(PackedVector3Array([low, Vector3(20, 1, 0)]), true, 0.5, false)
-	_check(Survey.is_good_reading(gentle, low, Vector3(20, 1, 0), tol), "a gentle slope is within tolerance")
+	var gentle := Survey.chain_length_along(PackedVector3Array([low, Vector3(20, 1, 0)]), true, 0.5, false)
+	_check(Survey.is_good_reading(gentle, low, Vector3(20, 1, 0), tol), "a gentle (5%) slope is within tolerance")
+	var short_steep := Survey.chain_length_along(PackedVector3Array([low, Vector3(5, 1, 0)]), true, 0.5, false)
+	_check(not Survey.is_good_reading(short_steep, low, Vector3(5, 1, 0), tol), "a short chain on a 20% slope is not good either")
+	_check(absf(Survey.max_chain_slope(0.5) - 0.1) < 0.002, "0.5% tolerance allows about a 10% slope")
+
+	# Flat ends, a 2 m hump in the middle: laid over the ground, the chain reads long.
+	var hump := func(x: float, _z: float) -> float: return 2.0 * maxf(0.0, 1.0 - absf(x - 10.0) / 5.0)
+	var over_hump := Survey.drape_over_ground(PackedVector3Array([Vector3(0, 0.5, 0), Vector3(20, 0.5, 0)]), hump, 0.3)
+	_check(not Survey.is_good_reading(Survey.chain_length_along(over_hump, true, 0.5, false), Vector3.ZERO, Vector3(20, 0, 0), tol),
+			"a chain laid over a hump between flat ends reads long: not good")
+	var flat := Survey.drape_over_ground(PackedVector3Array([Vector3(0, 1, 0), Vector3(20, 1, 0)]), func(_x: float, _z: float) -> float: return 0.0, 0.3)
+	_check(is_equal_approx(Survey.chain_length_along(flat, true, 0.5, false), 20.0), "on flat ground, laying it on the ground changes nothing")
 
 
 func _test_fixing() -> void:

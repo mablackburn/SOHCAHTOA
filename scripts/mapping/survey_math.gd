@@ -55,12 +55,37 @@ static func nearest_stations(positions: PackedVector3Array, point: Vector3, max_
 ## pulled_tight: false adds the sag of a slack chain (sag_error metres).
 ## levelled: with a height tool the chain is held level, so slopes don't add length.
 static func chain_reading(path: PackedVector3Array, pulled_tight: bool, sag_error: float, levelled: bool) -> float:
+	return snappedf(chain_length_along(path, pulled_tight, sag_error, levelled), 0.1)
+
+
+## The chain's real length along its path, before it's read off to the nearest 0.1 m.
+## Whether a measurement is good is judged on this, so rounding never decides it.
+static func chain_length_along(path: PackedVector3Array, pulled_tight: bool, sag_error: float, levelled: bool) -> float:
 	var length := 0.0
 	for i: int in range(1, path.size()):
 		length += ground_distance(path[i - 1], path[i]) if levelled else path[i - 1].distance_to(path[i])
 	if not pulled_tight:
 		length += sag_error
-	return snappedf(length, 0.1)
+	return length
+
+
+## Lay a tight chain over the ground: points along each straight stretch, lifted to at
+## least `clearance` above the ground (ground: (x, z) -> height). So a hump or dip
+## between the two ends adds length, as it does to a real chain.
+static func drape_over_ground(path: PackedVector3Array, ground: Callable, clearance: float, step: float = 0.5) -> PackedVector3Array:
+	if path.size() < 2 or not ground.is_valid():
+		return path
+	var result := PackedVector3Array([path[0]])
+	for s: int in range(1, path.size()):
+		var a := path[s - 1]
+		var b := path[s]
+		var steps := maxi(1, ceili(a.distance_to(b) / step))
+		for k: int in range(1, steps + 1):
+			var p := a.lerp(b, float(k) / steps)
+			if k < steps:  # the ends stay where they are
+				p.y = maxf(p.y, float(ground.call(p.x, p.z)) + clearance)
+			result.append(p)
+	return result
 
 
 ## How much a slack chain over-reads: grows with the length paid out.
@@ -68,9 +93,20 @@ static func sag_error(length: float) -> float:
 	return 0.25 + 0.03 * length
 
 
-## Whether a reading is a good measurement of the distance between two ground points.
-static func is_good_reading(reading: float, a: Vector3, b: Vector3, tolerance: float) -> bool:
-	return absf(reading - ground_distance(a, b)) <= tolerance
+## Whether a chain length is a good measurement of the distance between two ground
+## points: no more than `tolerance_percent` of the distance off. Like real survey
+## accuracy (e.g. "1 in 200"), it's a proportion, so short chains on a hill fail as
+## surely as long ones. The steepest ground that still passes: max_chain_slope().
+static func is_good_reading(length: float, a: Vector3, b: Vector3, tolerance_percent: float) -> bool:
+	var d := ground_distance(a, b)
+	return absf(length - d) <= d * tolerance_percent * 0.01 + 0.001
+
+
+## The steepest even slope (rise over run) a chain laid on the ground can still measure
+## within tolerance_percent: along the slope it reads sqrt(1 + s²) times the distance.
+static func max_chain_slope(tolerance_percent: float) -> float:
+	var r := 1.0 + tolerance_percent * 0.01
+	return sqrt(r * r - 1.0)
 
 
 ## Which stations are fixed: known ones, plus any reached by good measurements from two

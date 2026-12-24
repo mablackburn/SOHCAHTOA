@@ -143,9 +143,10 @@ func use() -> void:
 	var path := PackedVector3Array([SurveyMap.positions[anchor] + up])
 	path.append_array(PackedVector3Array(_bends))
 	path.append(SurveyMap.positions[target] + up)
+	path = SurveyMath.drape_over_ground(path, ground_height, GROUND_CLEARANCE)  # humps and dips add length
 	var paid_out := _length_of(path)
-	var reading := SurveyMath.chain_reading(path, is_tight(), SurveyMath.sag_error(paid_out), SurveyMap.height_tool)
-	SurveyMap.record_measurement(anchor, target, reading)
+	var length := SurveyMath.chain_length_along(path, is_tight(), SurveyMath.sag_error(paid_out), SurveyMap.height_tool)
+	SurveyMap.record_measurement(anchor, target, snappedf(length, 0.1), length)
 	hook(target)  # carry on from here
 
 
