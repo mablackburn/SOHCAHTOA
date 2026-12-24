@@ -21,11 +21,11 @@ const INK := Color(0.2, 0.16, 0.12)
 const PENCIL := Color(0.3, 0.28, 0.26, 0.85)
 const ARC_INK := Color(0.42, 0.24, 0.12, 0.9)  # compass arcs at crossings: brown pencil
 const ARC_HALF_ANGLE: float = 0.35  # radians either side of the stake's rough bearing
-const CROSSING_ARC_LENGTH: float = 22.0  # page pixels of arc either side of a plotted stake
-## Mapped land and the town square, in the world's colours but softer, like a coloured plot.
-const LAND := Color(0.64, 0.74, 0.5)
+## Grass, if the world gives no ground colours (softened like any land on the map).
+const LAND := Color(0.45, 0.68, 0.32)
+## The town square's stone, softened like a coloured plot.
 const SQUARE := Color(0.84, 0.8, 0.7)
-const MIN_ZOOM: float = 1.0
+const MIN_ZOOM: float = 0.1
 const MAX_ZOOM: float = 12.0
 const PAN_SPEED: float = 700.0  # page pixels per second at full stick
 const ZOOM_SPEED: float = 2.0  # doublings per second while a zoom button is held
@@ -52,6 +52,8 @@ var _arcs: Array[Array] = []
 ## Explore mode: real features inside mapped land. Shapes: {"kind", "points", "radius"};
 ## path and river pieces are two-point lines.
 var _shown_features: Array[Dictionary] = []
+## Mapped land, coloured like the ground underneath (grass, rock), in world (x, z) units.
+var _land_mesh: ArrayMesh
 
 var _zoom: float = 1.0
 var _pan := Vector2.ZERO  # page pixels
@@ -73,6 +75,7 @@ func refresh() -> void:
 	_plotted.clear()
 	_arcs.clear()
 	_shown_features.clear()
+	_build_land()
 	if not SurveyMap.founding_drawn:
 		queue_redraw()
 		return
@@ -103,6 +106,48 @@ func refresh() -> void:
 	if not SurveyMap.cartographer_mode:
 		_find_shown_features()
 	queue_redraw()
+
+
+## Mapped land as a mesh of small triangles, each corner coloured like the real ground
+## there (softened toward the paper), so rocky hillsides show on the map.
+func _build_land() -> void:
+	_land_mesh = null
+	if SurveyMap.triangle_outlines.is_empty():
+		return
+	var s := SurveyMap.settings
+	var cell := maxf(s.map_land_detail, 0.25)
+	var colour_cache := {}
+	var colour_of := func(p: Vector2) -> Color:
+		var key := Vector2i(roundi(p.x * 20.0), roundi(p.y * 20.0))
+		if not colour_cache.has(key):
+			var ground := LAND
+			if SurveyMap.ground_colour_at.is_valid():
+				ground = SurveyMap.ground_colour_at.call(p.x, p.y)
+			colour_cache[key] = ground.lerp(PAPER, s.map_land_softness)
+		return colour_cache[key]
+	var verts := PackedVector2Array()
+	var colours := PackedColorArray()
+	for outline: PackedVector2Array in SurveyMap.triangle_outlines:
+		var a := outline[0]
+		var u := outline[1] - a
+		var v := outline[2] - a
+		var longest := maxf(u.length(), maxf(v.length(), (outline[2] - outline[1]).length()))
+		var n := clampi(ceili(longest / cell), 1, 64)
+		var at := func(i: int, j: int) -> Vector2: return a + u * (float(i) / n) + v * (float(j) / n)
+		for i: int in n:
+			for j: int in n - i:
+				var small: Array[Vector2] = [at.call(i, j), at.call(i + 1, j), at.call(i, j + 1)]
+				if i + j + 1 < n:
+					small.append_array([at.call(i + 1, j), at.call(i + 1, j + 1), at.call(i, j + 1)])
+				for p: Vector2 in small:
+					verts.append(p)
+					colours.append(colour_of.call(p))
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_COLOR] = colours
+	_land_mesh = ArrayMesh.new()
+	_land_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 
 
 ## Explore mode: what's really on the island, wherever the land is mapped.
@@ -254,12 +299,14 @@ func _draw() -> void:
 	var origin := size * 0.5 + _pan - centre * scale
 	var to_page := func(world: Vector2) -> Vector2: return origin + world * scale
 
-	# Mapped land (full color in the world) in a softer version of its colour.
-	for outline: PackedVector2Array in SurveyMap.triangle_outlines:
-		var land := PackedVector2Array()
-		for p: Vector2 in outline:
-			land.append(to_page.call(p))
-		draw_colored_polygon(land, LAND)
+	var s := SurveyMap.settings
+	var label_size := s.map_label_size
+
+	# Mapped land (full color in the world) in a softer version of the ground's colour.
+	if _land_mesh != null:
+		draw_set_transform(origin, 0.0, Vector2(scale, scale))
+		draw_mesh(_land_mesh, null)
+		draw_set_transform(Vector2.ZERO)
 
 	# The founding triangle: the town square (stone). Its sides are known by heart in town.
 	var corners: Array[int] = []
@@ -278,9 +325,9 @@ func _draw() -> void:
 		for k: int in 3:
 			var a := page[k]
 			var b := page[(k + 1) % 3]
-			draw_line(a, b, INK, 2.5, true)
+			draw_line(a, b, INK, s.map_ink_width, true)
 			var side := _xz(corners[k]).distance_to(_xz(corners[(k + 1) % 3]))
-			_draw_label_along(font, a, b, "%.0f m" % side)
+			_draw_label_along(font, a, b, "%.0f m" % side, label_size)
 		_draw_right_angle_marks(page)
 		var middle := (page[0] + page[1] + page[2]) / 3.0
 		var title := "The Founding Triangle"
@@ -294,8 +341,8 @@ func _draw() -> void:
 		if _plotted.has(m["a"]) and _plotted.has(m["b"]):
 			var a: Vector2 = to_page.call(_plotted[m["a"]])
 			var b: Vector2 = to_page.call(_plotted[m["b"]])
-			draw_line(a, b, PENCIL, 1.5, true)
-			_draw_label_along(font, a, b, "%.1f m" % m["reading"])
+			draw_line(a, b, PENCIL, s.map_pencil_width, true)
+			_draw_label_along(font, a, b, "%.1f m" % m["reading"], label_size)
 
 	# Where a plotted stake's arcs cross: a short compass arc from every plotted point it was
 	# read from, as left on a real plot. A strong fix shows a crisp X; a weak one (the points
@@ -310,43 +357,52 @@ func _draw() -> void:
 			if radius < 1.0:
 				continue
 			var bearing := (plotted - from).angle()
-			var half := CROSSING_ARC_LENGTH / radius
-			draw_arc(to_page.call(from), radius, bearing - half, bearing + half, 12, ARC_INK, 1.4, true)
+			var half := s.map_crossing_arc_length / radius
+			if half > 0.0:
+				draw_arc(to_page.call(from), radius, bearing - half, bearing + half, 12, ARC_INK, s.map_crossing_arc_width, true)
 
 	# Arcs for stakes with only one reading from a plotted point.
 	for arc: Array in _arcs:
 		var arc_centre: Vector2 = to_page.call(arc[0])
 		var bearing: float = arc[2]
 		var arc_radius := float(arc[1]) * scale
-		draw_arc(arc_centre, arc_radius, bearing - ARC_HALF_ANGLE, bearing + ARC_HALF_ANGLE, 32, PENCIL, 1.5, true)
+		draw_arc(arc_centre, arc_radius, bearing - ARC_HALF_ANGLE, bearing + ARC_HALF_ANGLE, 32, PENCIL, s.map_pencil_width, true)
 		var tip := arc_centre + Vector2.from_angle(bearing + ARC_HALF_ANGLE) * arc_radius
-		draw_string(font, tip + Vector2(4, 0), "%.1f m" % arc[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, PENCIL)
+		draw_string(font, tip + Vector2(4, 0), "%.1f m" % arc[1], HORIZONTAL_ALIGNMENT_LEFT, -1, label_size, PENCIL)
 
 	# Station symbols.
+	var mark := s.map_station_size
 	for i: int in _plotted.keys():
 		var p: Vector2 = to_page.call(_plotted[i])
 		if SurveyMap.permanent[i]:
-			var tri := PackedVector2Array([p + Vector2(0, -8), p + Vector2(7, 5), p + Vector2(-7, 5), p + Vector2(0, -8)])
+			var k := mark / 5.0
+			var tri := PackedVector2Array([p + Vector2(0, -8) * k, p + Vector2(7, 5) * k, p + Vector2(-7, 5) * k, p + Vector2(0, -8) * k])
 			draw_polyline(tri, INK, 2.0, true)
 		else:
-			draw_arc(p, 5.0, 0.0, TAU, 16, INK, 1.5, true)
-			draw_circle(p, 1.5, INK)
+			draw_arc(p, mark, 0.0, TAU, 16, INK, 1.5, true)
+			draw_circle(p, maxf(mark * 0.3, 1.0), INK)
 
 	if _shows_player():
-		_draw_player_mark(to_page.call(_player_xz()))
+		_draw_player_mark(to_page.call(_player_xz()), s.map_player_size)
 
 	_draw_compass_and_scale(font, scale)
 
 
 ## Explore mode: the real buildings, walls, trees, paths and river inside mapped land.
 func _draw_features(to_page: Callable, scale: float) -> void:
+	var opacity := SurveyMap.settings.map_object_opacity
+	if opacity <= 0.0:
+		return
 	# Flat things first (river, paths, fields), then things that stand up.
 	for pass_kinds: Array in [["river", "path", "field"], ["wall", "hedge", "tree", "round", "building"]]:
 		for f: Dictionary in _shown_features:
 			var kind: String = f["kind"]
 			if not pass_kinds.has(kind):
 				continue
-			var style: Array = FEATURE_STYLE[kind]
+			var base_style: Array = FEATURE_STYLE[kind]
+			var style: Array = []
+			for colour: Color in base_style:
+				style.append(Color(colour, colour.a * opacity))
 			var points: PackedVector2Array = f["points"]
 			var radius: float = f["radius"]
 			match kind:
@@ -374,16 +430,17 @@ func _draw_features(to_page: Callable, scale: float) -> void:
 
 
 ## "You are here": a filled arrow pointing the way the player faces, inside a ring.
-func _draw_player_mark(at: Vector2) -> void:
+func _draw_player_mark(at: Vector2, length: float) -> void:
 	var facing := Vector2(0, -1)
 	if player.has_method(&"facing"):
 		var f: Vector3 = player.call(&"facing")
 		if Vector2(f.x, f.z).length() > 0.01:
 			facing = Vector2(f.x, f.z).normalized()
 	var side := Vector2(-facing.y, facing.x)
-	var tip := at + facing * 10.0
-	var arrow := PackedVector2Array([tip, at - facing * 6.0 + side * 7.0, at - facing * 2.0, at - facing * 6.0 - side * 7.0])
-	draw_circle(at, 12.0, Color(1, 1, 1, 0.6))
+	var k := length / 10.0
+	var tip := at + facing * 10.0 * k
+	var arrow := PackedVector2Array([tip, at + (-facing * 6.0 + side * 7.0) * k, at - facing * 2.0 * k, at + (-facing * 6.0 - side * 7.0) * k])
+	draw_circle(at, 12.0 * k, Color(1, 1, 1, 0.6))
 	draw_colored_polygon(arrow, Color(0.75, 0.16, 0.1))
 	arrow.append(arrow[0])
 	draw_polyline(arrow, INK, 1.5, true)
@@ -403,14 +460,14 @@ func _draw_right_angle_marks(page: PackedVector2Array) -> void:
 
 
 ## Text along a line, kept the right way up.
-func _draw_label_along(font: Font, a: Vector2, b: Vector2, text: String) -> void:
+func _draw_label_along(font: Font, a: Vector2, b: Vector2, text: String, font_size: int) -> void:
 	var angle := (b - a).angle()
 	if angle > PI * 0.5 or angle < -PI * 0.5:
 		angle += PI
 	var mid := (a + b) * 0.5
-	var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+	var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
 	draw_set_transform(mid, angle)
-	draw_string(font, Vector2(-width * 0.5, -4), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, INK)
+	draw_string(font, Vector2(-width * 0.5, -4), text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, INK)
 	draw_set_transform(Vector2.ZERO)
 
 

@@ -142,6 +142,8 @@ func _test_completion() -> void:
 	_check(is_equal_approx(rad_to_deg(Survey.sky_reveal_elevation(0.5)), 45.0), "50% complete opens the sky down to 45°")
 	_check(is_equal_approx(rad_to_deg(Survey.sky_reveal_elevation(0.0)), 90.0), "0% complete: only straight up")
 	_check(is_equal_approx(Survey.sky_reveal_elevation(1.0), 0.0), "100% complete: sky down to the horizon")
+	_check(Survey.ground_colour(1.0, Color.GREEN, Color.GRAY) == Color.GREEN, "flat ground is grass on the map")
+	_check(Survey.ground_colour(0.6, Color.GREEN, Color.GRAY) == Color.GRAY, "steep ground is rock on the map")
 
 
 func _test_circles() -> void:

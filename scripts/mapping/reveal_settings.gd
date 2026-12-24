@@ -44,6 +44,29 @@ extends Resource
 ## high = pale most of the way up.
 @export_range(0.1, 3.0, 0.05) var sky_fade: float = 0.5
 
+@export_group("Map page")
+## How much mapped land's colour is softened toward the paper (0 = the world's colours,
+## 1 = plain paper).
+@export_range(0.0, 1.0, 0.05) var map_land_softness: float = 0.4
+## How finely the land colour follows the ground (metres between colour samples).
+@export_range(0.5, 8.0, 0.5) var map_land_detail: float = 2.0
+## Opacity of buildings, trees, walls, paths and the river (Explore mode).
+@export_range(0.0, 1.0, 0.05) var map_object_opacity: float = 1.0
+## Ink line width for the founding triangle's sides (page pixels).
+@export_range(0.5, 6.0, 0.25) var map_ink_width: float = 2.5
+## Pencil line width for readings (page pixels).
+@export_range(0.5, 4.0, 0.25) var map_pencil_width: float = 1.5
+## Size of the reading labels (font pixels).
+@export_range(8, 24, 1) var map_label_size: int = 13
+## Length of each compass arc where a stake's readings cross (page pixels each side).
+@export_range(0.0, 60.0, 1.0) var map_crossing_arc_length: float = 22.0
+## Width of those compass arcs (page pixels).
+@export_range(0.5, 4.0, 0.1) var map_crossing_arc_width: float = 1.4
+## Size of the station marks (stakes ⊙ and founding corners △).
+@export_range(2.0, 12.0, 0.5) var map_station_size: float = 5.0
+## Size of the "you are here" arrow (Explore mode).
+@export_range(4.0, 24.0, 1.0) var map_player_size: float = 10.0
+
 
 ## Send the values the shaders use to the renderer. They are declared as
 ## shader globals in Project Settings, so every reveal material sees them at once.

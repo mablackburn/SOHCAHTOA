@@ -51,7 +51,7 @@ Web, mobile and classroom versions were dropped (see DESIGN.md, "Ideas set aside
 ## Checking work
 
 - Math tests: `& "<console exe>" --headless --path . --script res://tests/run_tests.gd` (exit code 0 = all pass).
-- See the game without the developer: run the windowed console exe with user args after `--`, e.g. `& "<console exe>" --path . -- --demo-survey --screenshot=<scratchpad>\shot.png`, then read the PNG. Also `--hook=<station>` (demo stakes are 3 and 4), `--open-map`, `--zoom-map`, `--cartographer`, `--complete=<percent>` (sky test), `--before-founding`, `--heatmap`, `--height-tool`, `--chain`, `--player-at=x,z`, `--distance=m`, `--yaw=deg`, `--pitch=deg` (screenshot runs don't capture the mouse). These args are handled in `scenes/prototypes/reveal_test/reveal_test.gd` (debug builds only).
+- See the game without the developer: run the windowed console exe with user args after `--`, e.g. `& "<console exe>" --path . -- --demo-survey --screenshot=<scratchpad>\shot.png`, then read the PNG. Also `--hook=<station>` (demo stakes are 3 and 4), `--open-map`, `--zoom-map[=factor]`, `--map-all` (map page treats the whole island as mapped), `--cartographer`, `--complete=<percent>` (sky test), `--before-founding`, `--heatmap`, `--height-tool`, `--chain`, `--player-at=x,z`, `--distance=m`, `--yaw=deg`, `--pitch=deg` (screenshot runs don't capture the mouse). These args are handled in `scenes/prototypes/reveal_test/reveal_test.gd` (debug builds only).
 
 ## Mapping reveal (how it's built)
 
@@ -74,7 +74,8 @@ Web, mobile and classroom versions were dropped (see DESIGN.md, "Ideas set aside
 - Per-pixel cost grows with stations + links + triangles; if it gets slow on low-end devices, switch to a pre-rendered coverage texture.
 - `scripts/mapping/reveal_*.gdshader(inc)` — the four-band look; band reach values are Project Settings shader globals. Faded/full are lit ALBEDO; blank/sketched paper is EMISSION (so shadows never touch blank paper).
 - `scripts/mapping/reveal_materials.gd` — use `RevealMaterials.surface/terrain/path()` for anything that should start as blank paper. People and the player's tools use normal materials (always visible).
-- `scripts/mapping/reveal_settings.gd` — tunables; saved defaults live in `res://config/reveal_defaults.tres`.
+- `scripts/mapping/reveal_settings.gd` — tunables (reveal, survey, sky, map page markings); saved defaults live in `res://config/reveal_defaults.tres`. The testing-only tuning panel (`scenes/ui/reveal_tuning_panel.gd`) shows them in tabs: Reveal, Survey, Sky, Map page, Testing. New tunables: add the property there and a slider spec under the right tab.
+- Map land colour: the world sets `SurveyMap.ground_colour_at(x, z)` (same grass/rock rule as the terrain shader, `SurveyMath.ground_colour`); the map draws mapped land as a fine coloured mesh, softened toward the paper.
 
 ## Project layout
 

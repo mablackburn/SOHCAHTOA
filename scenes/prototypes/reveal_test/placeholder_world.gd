@@ -63,6 +63,7 @@ func _ready() -> void:
 	# Tell the survey what's really here, for the Explore mode map and completion.
 	SurveyMap.clear_features()
 	SurveyMap.island_bounds = Rect2(-HALF, -HALF, SIZE, SIZE)
+	SurveyMap.ground_colour_at = ground_colour_at
 	_build_terrain()
 	_build_river()
 	_build_paths()
@@ -93,6 +94,15 @@ func height_at(x: float, z: float) -> float:
 	var river_distance := _distance_to_polyline(Vector2(x, z), RIVER)
 	var carve := 1.0 - smoothstep(RIVER_HALF_WIDTH, RIVER_HALF_WIDTH + 25.0, river_distance)
 	return lerpf(h, RIVER_BED, carve)
+
+
+## The ground's colour here, matching the terrain mesh (normals from the 2 m grid) and
+## its shader: rock on steep slopes, grass elsewhere.
+func ground_colour_at(x: float, z: float) -> Color:
+	var step := SIZE / CELLS
+	var normal := Vector3(height_at(x - step, z) - height_at(x + step, z), 2.0 * step,
+			height_at(x, z - step) - height_at(x, z + step)).normalized()
+	return SurveyMath.ground_colour(normal.y, GRASS, ROCK)
 
 
 func ground_point(x: float, z: float) -> Vector3:

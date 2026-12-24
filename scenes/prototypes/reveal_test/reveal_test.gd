@@ -9,7 +9,8 @@ extends Node3D
 ##   --before-founding     start before the founding triangle is drawn (nothing revealed)
 ##   --complete=<percent>  show the sky as if the map were this complete
 ##   --cartographer        start in Cartographer mode
-##   --zoom-map            zoom the map page in (with --open-map)
+##   --map-all             the map page treats the whole island as mapped (testing the map)
+##   --zoom-map[=<factor>] zoom the map page (default 3×; below 1 zooms out) (with --open-map)
 ##   --heatmap             start with the coverage heat map on
 ##   --height-tool         start with the height tool unlocked
 ##   --chain               start with the measuring chain in hand
@@ -164,10 +165,13 @@ func _handle_test_args() -> void:
 			_rig.pitch_degrees = float(arg.trim_prefix("--pitch="))
 		elif arg.begins_with("--complete="):
 			SurveyMap.set_completion_override(float(arg.trim_prefix("--complete=")) / 100.0)
+		elif arg == "--map-all":
+			SurveyMap.set_debug_map_all(true)
 		elif arg == "--cartographer":
 			SurveyMap.set_cartographer_mode(true)
-		elif arg == "--zoom-map":
-			_journal.zoom_map.call_deferred(3.0)
+		elif arg.begins_with("--zoom-map"):
+			var factor := float(arg.trim_prefix("--zoom-map=")) if arg.contains("=") else 3.0
+			_journal.zoom_map.call_deferred(factor)
 		elif arg == "--heatmap":
 			SurveyMap.set_heat_map(true)
 		elif arg.begins_with("--screenshot="):

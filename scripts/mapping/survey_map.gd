@@ -58,6 +58,9 @@ var island_bounds := Rect2(-200, -200, 400, 400)
 ## wall (two ends), hedge (two ends), tree (one point), round (one point; "radius" key),
 ## path / river (centre line). Registered by the world; not cleared by reset().
 var features: Array[Dictionary] = []
+## The ground's real colour at an (x, z) point, for colouring mapped land on the map:
+## func(x: float, z: float) -> Color. Set by the world; empty = plain grass green.
+var ground_colour_at: Callable
 
 ## Tool unlock: with a height tool, the chain is held level on slopes and contours appear.
 var height_tool: bool = false
@@ -65,6 +68,9 @@ var height_tool: bool = false
 var heat_map: bool = false
 ## Testing tool: show every measurement as a line (green = good, red = bad).
 var debug_truth: bool = false
+## Testing tool: the map page treats the whole island as mapped (the world and the sky
+## don't change), to check how the map draws land and objects.
+var debug_map_all: bool = false
 ## Testing tool: clicking the ground places or removes stations.
 var tap_places_stations: bool = false
 
@@ -119,6 +125,11 @@ func sky_completion() -> float:
 func set_completion_override(value: float) -> void:
 	completion_override = value
 	changed.emit()
+
+
+func set_debug_map_all(on: bool) -> void:
+	debug_map_all = on
+	_rebuild()
 
 
 func set_cartographer_mode(on: bool) -> void:
@@ -260,6 +271,10 @@ func _rebuild() -> void:
 		triangle_outlines.append(outline)
 	var island_area := island_bounds.get_area()
 	completion = SurveyMath.covered_area(triangle_outlines, island_bounds) / island_area if island_area > 0.0 else 0.0
+	if debug_map_all:
+		var b := island_bounds
+		triangle_outlines.append(PackedVector2Array([b.position, Vector2(b.end.x, b.position.y), b.end]))
+		triangle_outlines.append(PackedVector2Array([b.position, b.end, Vector2(b.position.x, b.end.y)]))
 	_send_to_shaders()
 	changed.emit()
 

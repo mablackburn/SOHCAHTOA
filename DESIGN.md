@@ -68,7 +68,7 @@ Pressing **Tab** (View button on a controller) opens the journal and pauses the 
   - A stake with readings from two plotted points: drawn **where the two arcs cross**, using the readings. Bad readings put it in the wrong place, or the arcs don't meet. The short arcs stay on the page where they cross, as on a real plot: a crisp X is a strong fix; arcs that barely part (the two points nearly in line from the stake) are a weak one that won't count. The player learns to read this; nothing says it in words.
   - Every reading between plotted points: a pencil line labelled with the reading. Stakes in the world show none of this.
   - A north arrow and a scale bar (it picks a round number of metres as you zoom).
-  - Mapped land is coloured like the world, but softer (like a hand-coloured plot): grass green, the town square stone.
+  - Mapped land is coloured like the world's ground, but softer (like a hand-coloured plot): grass green, rocky slopes grey-brown, the town square stone.
   - **Explore mode only:** the real buildings (dark gray), walls, hedges, trees, paths and river, wherever the land is mapped (full color), and a "you are here" arrow for the player.
   - **Cartographer mode:** no "you are here" and no objects for free. Buildings, trees and other objects have to be surveyed before they appear (**Open question:** how — offsets from a chain line, as real chain surveyors did?).
   - Zoom with the mouse wheel or D-pad; move the page by dragging, WASD or the left stick; middle click or R3 puts it back.

@@ -197,6 +197,13 @@ static func point_in_triangles(point: Vector2, triangles: Array[PackedVector2Arr
 	return false
 
 
+## The ground's colour from its surface normal's upward part, the way the terrain shader
+## picks it (reveal_surface.gdshader): rock on steep slopes, grass elsewhere.
+static func ground_colour(normal_up: float, grass: Color, rock: Color) -> Color:
+	var steep := 1.0 - smoothstep(0.75, 0.9, normal_up)
+	return grass.lerp(rock, steep)
+
+
 ## How far down from straight up the sky shows, as an elevation angle in radians:
 ## nothing at 0% (90°, straight up only), everything above the horizon at 100% (0°).
 ## At 50% the sky shows from straight up down to 45°.

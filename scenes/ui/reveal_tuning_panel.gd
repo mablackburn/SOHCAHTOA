@@ -1,28 +1,49 @@
 extends CanvasLayer
-## Testing-only panel for tuning the mapping reveal while playing.
+## Testing-only panel for tuning the game while playing, in tabs by category:
+## Reveal (how mapped land looks), Survey (the chain and the rules), Sky, Map page, Testing.
+## "Save as defaults" saves every slider to res://config/reveal_defaults.tres.
 ## It removes itself from release builds (OS.is_debug_build() is false there).
 
-const SLIDERS: Array[Dictionary] = [
-	{"property": "full_reach", "label": "Full color past edge", "min": 0.0, "max": 20.0, "step": 0.5, "unit": " m"},
-	{"property": "faded_reach", "label": "Faded past edge", "min": 0.0, "max": 30.0, "step": 0.5, "unit": " m"},
-	{"property": "sketch_reach", "label": "Sketch past edge", "min": 0.0, "max": 50.0, "step": 0.5, "unit": " m"},
-	{"property": "softness", "label": "Fade-out width", "min": 0.0, "max": 15.0, "step": 0.5, "unit": " m"},
-	{"property": "link_reach_scale", "label": "Single measurement reach ×", "min": 0.0, "max": 3.0, "step": 0.05, "unit": ""},
-	{"property": "chain_length", "label": "Chain length", "min": 1.0, "max": 100.0, "step": 1.0, "unit": " m"},
-	{"property": "measure_tolerance", "label": "Reading tolerance", "min": 0.0, "max": 1.0, "step": 0.01, "unit": " m"},
-	{"property": "min_fix_angle", "label": "Min angle to fix a stake", "min": 0.0, "max": 60.0, "step": 1.0, "unit": "°"},
-	{"property": "contour_spacing", "label": "Contour spacing", "min": 0.25, "max": 6.0, "step": 0.25, "unit": " m"},
-	{"property": "sky_edge_blend", "label": "Sky edge: blue to white", "min": 0.0, "max": 30.0, "step": 0.5, "unit": "°"},
-	{"property": "sky_pencil_line", "label": "Sky edge pencil line", "min": 0.0, "max": 1.0, "step": 0.05, "unit": ""},
-	{"property": "sky_fade", "label": "Sky paling to horizon", "min": 0.1, "max": 3.0, "step": 0.05, "unit": ""},
-]
+## Sliders by tab. Each edits a RevealSettings property.
+const TABS: Dictionary = {
+	"Reveal": [
+		{"property": "full_reach", "label": "Full color past edge", "min": 0.0, "max": 20.0, "step": 0.5, "unit": " m"},
+		{"property": "faded_reach", "label": "Faded past edge", "min": 0.0, "max": 30.0, "step": 0.5, "unit": " m"},
+		{"property": "sketch_reach", "label": "Sketch past edge", "min": 0.0, "max": 50.0, "step": 0.5, "unit": " m"},
+		{"property": "softness", "label": "Fade-out width", "min": 0.0, "max": 15.0, "step": 0.5, "unit": " m"},
+		{"property": "link_reach_scale", "label": "Single measurement reach ×", "min": 0.0, "max": 3.0, "step": 0.05, "unit": ""},
+		{"property": "contour_spacing", "label": "Contour spacing", "min": 0.25, "max": 6.0, "step": 0.25, "unit": " m"},
+	],
+	"Survey": [
+		{"property": "chain_length", "label": "Chain length", "min": 1.0, "max": 100.0, "step": 1.0, "unit": " m"},
+		{"property": "measure_tolerance", "label": "Reading tolerance", "min": 0.0, "max": 1.0, "step": 0.01, "unit": " m"},
+		{"property": "min_fix_angle", "label": "Min angle to fix a stake", "min": 0.0, "max": 60.0, "step": 1.0, "unit": "°"},
+	],
+	"Sky": [
+		{"property": "sky_edge_blend", "label": "Edge: blue to white", "min": 0.0, "max": 30.0, "step": 0.5, "unit": "°"},
+		{"property": "sky_pencil_line", "label": "Edge pencil line", "min": 0.0, "max": 1.0, "step": 0.05, "unit": ""},
+		{"property": "sky_fade", "label": "Paling to horizon", "min": 0.1, "max": 3.0, "step": 0.05, "unit": ""},
+	],
+	"Map page": [
+		{"property": "map_land_softness", "label": "Land colour softness", "min": 0.0, "max": 1.0, "step": 0.05, "unit": ""},
+		{"property": "map_land_detail", "label": "Land colour detail", "min": 0.5, "max": 8.0, "step": 0.5, "unit": " m"},
+		{"property": "map_object_opacity", "label": "Buildings, trees… opacity", "min": 0.0, "max": 1.0, "step": 0.05, "unit": ""},
+		{"property": "map_ink_width", "label": "Founding triangle ink", "min": 0.5, "max": 6.0, "step": 0.25, "unit": " px"},
+		{"property": "map_pencil_width", "label": "Reading lines", "min": 0.5, "max": 4.0, "step": 0.25, "unit": " px"},
+		{"property": "map_label_size", "label": "Label size", "min": 8.0, "max": 24.0, "step": 1.0, "unit": " px"},
+		{"property": "map_crossing_arc_length", "label": "Crossing arc length", "min": 0.0, "max": 60.0, "step": 1.0, "unit": " px"},
+		{"property": "map_crossing_arc_width", "label": "Crossing arc width", "min": 0.5, "max": 4.0, "step": 0.1, "unit": " px"},
+		{"property": "map_station_size", "label": "Station marks", "min": 2.0, "max": 12.0, "step": 0.5, "unit": " px"},
+		{"property": "map_player_size", "label": "You-are-here arrow", "min": 4.0, "max": 24.0, "step": 1.0, "unit": " px"},
+	],
+	"Testing": [],
+}
 
 var _panel: PanelContainer
 var _body: VBoxContainer
 var _toggle: Button
 var _info: Label
 var _status: Label
-var _sliders: Dictionary = {}  # property -> HSlider
 var _value_labels: Dictionary = {}  # property -> Label
 
 
@@ -55,7 +76,7 @@ func _build() -> void:
 	var header := HBoxContainer.new()
 	column.add_child(header)
 	var title := Label.new()
-	title.text = "Reveal tuning (testing only)"
+	title.text = "Tuning (testing only)"
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(title)
 	_toggle = Button.new()
@@ -67,95 +88,52 @@ func _build() -> void:
 	_body = VBoxContainer.new()
 	column.add_child(_body)
 
-	var note := Label.new()
-	note.text = "Full color only inside triangles of fixed points.\n\"Past edge\" = how far each band spreads beyond a triangle (or a measurement)."
-	note.add_theme_font_size_override("font_size", 12)
-	note.modulate = Color(1, 1, 1, 0.7)
-	_body.add_child(note)
+	var tabs := TabContainer.new()
+	_body.add_child(tabs)
+	var pages: Dictionary = {}
+	for tab_name: String in TABS:
+		var page := VBoxContainer.new()
+		page.name = tab_name
+		tabs.add_child(page)
+		pages[tab_name] = page
+		for spec: Dictionary in TABS[tab_name]:
+			_add_slider(page, spec)
 
-	for spec: Dictionary in SLIDERS:
-		_add_slider(spec)
+	_note(pages["Reveal"], "Full color only inside triangles of fixed points.\n\"Past edge\" = how far each band spreads beyond a triangle (or a measurement).", true)
+	_add_check(pages["Reveal"], "Height tool unlocked (level chain + contours)", SurveyMap.height_tool,
+			SurveyMap.set_height_tool, SurveyMap.height_tool_changed)
+	_add_check(pages["Reveal"], "Coverage heat map", SurveyMap.heat_map, SurveyMap.set_heat_map, SurveyMap.heat_map_changed)
 
-	var founding := CheckButton.new()
-	founding.text = "Founding triangle drawn (Grandfather will do this)"
-	founding.button_pressed = SurveyMap.founding_drawn
-	founding.toggled.connect(SurveyMap.set_founding_drawn)
-	SurveyMap.founding_drawn_changed.connect(founding.set_pressed_no_signal)
-	_body.add_child(founding)
+	_add_check(pages["Survey"], "Founding triangle drawn (Grandfather will do this)", SurveyMap.founding_drawn,
+			SurveyMap.set_founding_drawn, SurveyMap.founding_drawn_changed)
+	_add_check(pages["Survey"], "Cartographer mode (every triangle side must be measured)", SurveyMap.cartographer_mode,
+			SurveyMap.set_cartographer_mode, SurveyMap.cartographer_mode_changed)
 
-	# Testing the sky without mapping half the island: pretend the map is this complete.
-	var sky_row := HBoxContainer.new()
-	_body.add_child(sky_row)
-	var sky_toggle := CheckButton.new()
-	sky_toggle.text = "Test the sky at"
-	sky_row.add_child(sky_toggle)
-	var sky_slider := HSlider.new()
-	sky_slider.min_value = 0.0
-	sky_slider.max_value = 100.0
-	sky_slider.step = 1.0
-	sky_slider.value = 50.0
-	sky_slider.custom_minimum_size = Vector2(160, 0)
-	sky_slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	sky_row.add_child(sky_slider)
-	var sky_label := Label.new()
-	sky_label.text = "50% complete"
-	sky_row.add_child(sky_label)
-	var apply_sky := func() -> void:
-		sky_label.text = "%d%% complete" % roundi(sky_slider.value)
-		SurveyMap.set_completion_override(sky_slider.value / 100.0 if sky_toggle.button_pressed else -1.0)
-	sky_toggle.toggled.connect(func(_on: bool) -> void: apply_sky.call())
-	sky_slider.value_changed.connect(func(_v: float) -> void: apply_sky.call())
+	_add_sky_test(pages["Sky"])
+	_note(pages["Sky"], "The sky shows from straight up down to 90° × (1 − map complete).\nTilt the camera all the way up to see it.")
 
-	var cartographer := CheckButton.new()
-	cartographer.text = "Cartographer mode (every triangle side must be measured)"
-	cartographer.button_pressed = SurveyMap.cartographer_mode
-	cartographer.toggled.connect(SurveyMap.set_cartographer_mode)
-	SurveyMap.cartographer_mode_changed.connect(cartographer.set_pressed_no_signal)
-	_body.add_child(cartographer)
+	_note(pages["Map page"], "Open the journal (Tab) to see changes. Buildings and the\nyou-are-here arrow show in Explore mode only.")
 
-	var tap_places := CheckButton.new()
-	tap_places.text = "Click the ground to place stations (while the cursor is free)"
-	tap_places.button_pressed = SurveyMap.tap_places_stations
-	tap_places.toggled.connect(func(on: bool) -> void: SurveyMap.tap_places_stations = on)
-	_body.add_child(tap_places)
-
-	var height_tool := CheckButton.new()
-	height_tool.text = "Height tool unlocked (level chain + contours)"
-	height_tool.button_pressed = SurveyMap.height_tool
-	height_tool.toggled.connect(SurveyMap.set_height_tool)
-	SurveyMap.height_tool_changed.connect(height_tool.set_pressed_no_signal)
-	_body.add_child(height_tool)
-
-	var heat_map := CheckButton.new()
-	heat_map.text = "Coverage heat map"
-	heat_map.button_pressed = SurveyMap.heat_map
-	heat_map.toggled.connect(SurveyMap.set_heat_map)
-	SurveyMap.heat_map_changed.connect(heat_map.set_pressed_no_signal)
-	_body.add_child(heat_map)
-
-	var truth := CheckButton.new()
-	truth.text = "Show measurement truth (green good, red bad)"
-	truth.button_pressed = SurveyMap.debug_truth
-	truth.toggled.connect(SurveyMap.set_debug_truth)
-	SurveyMap.debug_truth_changed.connect(truth.set_pressed_no_signal)
-	_body.add_child(truth)
-
-	var buttons := HBoxContainer.new()
-	_body.add_child(buttons)
+	_add_check(pages["Testing"], "Click the ground to place stations (while the cursor is free)", SurveyMap.tap_places_stations,
+			func(on: bool) -> void: SurveyMap.tap_places_stations = on)
+	_add_check(pages["Testing"], "Show measurement truth (green good, red bad)", SurveyMap.debug_truth,
+			SurveyMap.set_debug_truth, SurveyMap.debug_truth_changed)
+	_add_check(pages["Testing"], "Map page shows the whole island as mapped", SurveyMap.debug_map_all,
+			SurveyMap.set_debug_map_all)
 	var clear := Button.new()
 	clear.text = "Clear stations"
 	clear.custom_minimum_size = Vector2(0, 36)
-	clear.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	clear.pressed.connect(SurveyMap.clear_player_stations)
-	buttons.add_child(clear)
+	pages["Testing"].add_child(clear)
+
 	var save := Button.new()
-	save.text = "Save as defaults"
+	save.text = "Save all sliders as defaults"
 	save.custom_minimum_size = Vector2(0, 36)
-	save.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	save.pressed.connect(_on_save)
-	buttons.add_child(save)
+	_body.add_child(save)
 
 	_info = Label.new()
+	_info.add_theme_font_size_override("font_size", 13)
 	_body.add_child(_info)
 	_status = Label.new()
 	_status.add_theme_font_size_override("font_size", 12)
@@ -165,13 +143,59 @@ func _build() -> void:
 	_on_toggle()
 
 
-func _add_slider(spec: Dictionary) -> void:
+func _note(page: Control, text: String, at_top: bool = false) -> void:
+	var note := Label.new()
+	note.text = text
+	note.add_theme_font_size_override("font_size", 12)
+	note.modulate = Color(1, 1, 1, 0.7)
+	page.add_child(note)
+	if at_top:
+		page.move_child(note, 0)
+
+
+## A switch: starts at `on`, calls `set_value` when flipped, follows `changed` if given.
+func _add_check(page: Control, text: String, on: bool, set_value: Callable, changed: Signal = Signal()) -> void:
+	var check := CheckButton.new()
+	check.text = text
+	check.button_pressed = on
+	check.toggled.connect(set_value)
+	if not changed.is_null():
+		changed.connect(check.set_pressed_no_signal)
+	page.add_child(check)
+
+
+## Testing the sky without mapping half the island: pretend the map is this complete.
+func _add_sky_test(page: Control) -> void:
+	var row := HBoxContainer.new()
+	page.add_child(row)
+	var toggle := CheckButton.new()
+	toggle.text = "Test the sky at"
+	row.add_child(toggle)
+	var slider := HSlider.new()
+	slider.min_value = 0.0
+	slider.max_value = 100.0
+	slider.step = 1.0
+	slider.value = 50.0
+	slider.custom_minimum_size = Vector2(160, 0)
+	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(slider)
+	var label := Label.new()
+	label.text = "50% complete"
+	row.add_child(label)
+	var apply := func() -> void:
+		label.text = "%d%% complete" % roundi(slider.value)
+		SurveyMap.set_completion_override(slider.value / 100.0 if toggle.button_pressed else -1.0)
+	toggle.toggled.connect(func(_on: bool) -> void: apply.call())
+	slider.value_changed.connect(func(_v: float) -> void: apply.call())
+
+
+func _add_slider(page: Control, spec: Dictionary) -> void:
 	var property: String = spec["property"]
 	var row := HBoxContainer.new()
-	_body.add_child(row)
+	page.add_child(row)
 	var name_label := Label.new()
 	name_label.text = spec["label"]
-	name_label.custom_minimum_size = Vector2(180, 0)
+	name_label.custom_minimum_size = Vector2(190, 0)
 	name_label.add_theme_font_size_override("font_size", 14)
 	row.add_child(name_label)
 
@@ -189,7 +213,6 @@ func _add_slider(spec: Dictionary) -> void:
 	value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	value_label.add_theme_font_size_override("font_size", 14)
 	row.add_child(value_label)
-	_sliders[property] = slider
 	_value_labels[property] = value_label
 	_show_value(property, slider.value, spec["unit"])
 	slider.value_changed.connect(func(value: float) -> void:
@@ -221,6 +244,8 @@ func _on_save() -> void:
 
 
 func _update_info() -> void:
+	if _info == null:
+		return
 	var s := SurveyMap.settings
 	_info.text = "Stations: %d   Fixed: %d   Mapped triangles: %d   Map complete: %.2f%%\n" % [
 			SurveyMap.station_count(), SurveyMap.fixed.count(true), SurveyMap.triangles.size(), SurveyMap.completion * 100.0]
