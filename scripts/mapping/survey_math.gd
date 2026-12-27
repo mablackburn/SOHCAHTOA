@@ -351,6 +351,18 @@ static func signed_distance_to_triangle(p: Vector2, a: Vector2, b: Vector2, c: V
 	return -d if Geometry2D.point_is_inside_triangle(p, a, b, c) else d
 
 
+## How far a point is from land the survey has reached: 0 inside a triangle, otherwise the
+## distance to the nearest triangle or link. Distances to links are divided by `link_scale`,
+## as in the reveal shader (reveal_effective_distances). INF if there's nothing mapped.
+static func distance_from_survey(point: Vector2, triangles: Array[PackedVector2Array], links: Array[PackedVector2Array], link_scale: float) -> float:
+	var best := INF
+	for tri: PackedVector2Array in triangles:
+		best = minf(best, maxf(signed_distance_to_triangle(point, tri[0], tri[1], tri[2]), 0.0))
+	for link: PackedVector2Array in links:
+		best = minf(best, distance_to_segment(point, link[0], link[1]) / maxf(link_scale, 0.001))
+	return best
+
+
 ## Which band an effective distance falls in (ignoring the soft blend between bands).
 static func band_at(eff_distance: float, full_reach: float, faded_reach: float, sketch_reach: float) -> Band:
 	if eff_distance <= full_reach:

@@ -153,6 +153,35 @@ func is_mapped(point: Vector2) -> bool:
 	return SurveyMath.point_in_triangles(point, triangle_outlines)
 
 
+## True if a person standing here could see the way: the land is at least faded in (halfway
+## through the band's soft edge or better), so paths show. Matches what the shaders draw.
+func is_visible_at(point: Vector2) -> bool:
+	var outlines: Array[PackedVector2Array] = []
+	for tri: Vector3i in triangles:
+		outlines.append(PackedVector2Array([_flat(tri.x), _flat(tri.y), _flat(tri.z)]))
+	var links: Array[PackedVector2Array] = []
+	for pair: Vector2i in good_pairs:
+		if connected[pair.x]:
+			links.append(PackedVector2Array([_flat(pair.x), _flat(pair.y)]))
+	var none: Array[PackedVector2Array] = []
+	var edge := settings.softness * 0.5
+	return SurveyMath.distance_from_survey(point, outlines, links, settings.link_reach_scale) <= settings.faded_reach + edge \
+			or SurveyMath.distance_from_survey(point, outlines, none, 1.0) <= settings.full_reach + edge
+
+
+## True if every point of a route can be seen. Islanders only travel where this is so.
+func is_route_visible(route: PackedVector2Array) -> bool:
+	for point: Vector2 in route:
+		if not is_visible_at(point):
+			return false
+	return not route.is_empty()
+
+
+## A station's place across the ground (x, z).
+func _flat(station: int) -> Vector2:
+	return Vector2(positions[station].x, positions[station].z)
+
+
 ## The completion the sky should show (the testing override, if set).
 func sky_completion() -> float:
 	return completion_override if completion_override >= 0.0 else completion

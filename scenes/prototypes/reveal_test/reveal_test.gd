@@ -4,6 +4,8 @@ extends Node3D
 ##
 ## Testing options, passed after `--` on the command line:
 ##   --demo-survey         a few stakes and readings west of the square (good and bad)
+##   --demo-farm           survey the whole way to the farm, so the farmer walks home
+##   --wait=<seconds>      how long to wait before the screenshot (game time)
 ##   --hook=<station>      take out the chain, hooked to this station
 ##   --open-map            open the journal on the Map page
 ##   --before-founding     start before the founding triangle is drawn (nothing revealed)
@@ -23,6 +25,8 @@ extends Node3D
 
 ## Clicking within this distance of a station takes it down (testing mode only).
 @export var pick_radius: float = 2.5
+
+var _screenshot_wait: float = 0.0
 
 @onready var _world: PlaceholderWorld = $World
 @onready var _rig: CameraRig = $CameraRig
@@ -156,6 +160,10 @@ func _handle_test_args() -> void:
 	for arg: String in OS.get_cmdline_user_args():
 		if arg == "--demo-survey":
 			_add_demo_survey()
+		elif arg == "--demo-farm":
+			_add_demo_farm_survey()
+		elif arg.begins_with("--wait="):
+			_screenshot_wait = float(arg.trim_prefix("--wait="))
 		elif arg.begins_with("--hook="):
 			_chain.active = true
 			_chain.hook(int(arg.trim_prefix("--hook=")))
@@ -214,7 +222,55 @@ func _add_demo_survey() -> void:
 			PackedVector3Array([SurveyMap.positions[p], SurveyMap.positions[q]]), false, SurveyMath.sag_error(slack), false))
 
 
+## A narrow strip of triangles from the square to the farm. Every reading is taken the way
+## the chain takes it (over the ground, and only where nothing is in the way), so this also
+## checks the route can really be mapped with the chain and one bag of stakes.
+func _add_demo_farm_survey() -> void:
+	var first := SurveyMap.add_station(_world.ground_point(-4, 6))
+	_demo_measure(0, first)
+	_demo_measure(2, first)
+	var second := SurveyMap.add_station(_world.ground_point(6, 5))
+	_demo_measure(1, second)
+	_demo_measure(first, second)
+	var before := first
+	var last := second
+	var route := _world.farmer_route()
+	var side := 1.0
+	# Path points are about 1.5 m apart: a stake every 6 m or so, on alternate sides.
+	for i: int in range(4, route.size() + 3, 4):
+		var k := mini(i, route.size() - 1)
+		var along := (route[k] - route[k - 1]).normalized()
+		var spot := route[k] + Vector2(-along.y, along.x) * 2.5 * side
+		if k == route.size() - 1:
+			spot += along * 2.0  # a little past the end, to close round the doorstep
+		side = -side
+		if SurveyMap.stakes_in_hand() == 0:
+			for station: int in before:
+				if SurveyMap.pull_up_stake(station):
+					break
+		var stake := SurveyMap.add_station(_world.ground_point(spot.x, spot.y))
+		_demo_measure(before, stake)
+		_demo_measure(last, stake)
+		before = last
+		last = stake
+
+
+func _demo_measure(a: int, b: int) -> void:
+	var up := Vector3(0, MeasuringChain.MEASURE_HEIGHT, 0)
+	var from := SurveyMap.positions[a] + up
+	var to := SurveyMap.positions[b] + up
+	var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, to, 1))
+	if not hit.is_empty() or SurveyMath.ground_distance(from, to) > SurveyMap.settings.chain_length:
+		push_warning("Demo survey: the chain can't reach from station %d to %d" % [a, b])
+		return
+	var path := SurveyMath.drape_over_ground(PackedVector3Array([from, to]), _world.height_at, MeasuringChain.GROUND_CLEARANCE)
+	var length := SurveyMath.chain_length_along(path, true, 0.0, false)
+	SurveyMap.record_measurement(a, b, snappedf(length, 0.1), length)
+
+
 func _save_screenshot_and_quit(path: String) -> void:
+	if _screenshot_wait > 0.0:
+		await get_tree().create_timer(_screenshot_wait).timeout
 	for i: int in 30:
 		await get_tree().process_frame
 	await RenderingServer.frame_post_draw

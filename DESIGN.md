@@ -94,7 +94,7 @@ How finished an area looks depends on **how well it is surveyed**:
 - **Full color needs verified triangulation.** A stake becomes **fixed** when it has been measured from **two known points** (town landmarks or other fixed stakes). Two distances from two known points pin down exactly where a point is. Land inside a triangle of fixed points comes back in full color.
 - **Color only comes from the town.** Work not tied back to the founding triangle can only reach Sketched.
 - Bands blend smoothly into each other.
-- **Open question:** Do islanders need a route in full color, or is Faded (paths visible) enough to rescue them?
+- **Decided (to be confirmed by playing):** Faded is enough for islanders to travel, because paths are visible there. The whole route must be visible, end to end; if part of it disappears while someone is walking, they stop until it's back.
 
 ### The sky comes back with the map
 

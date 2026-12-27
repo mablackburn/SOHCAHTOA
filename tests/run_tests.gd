@@ -17,6 +17,7 @@ func _init() -> void:
 	_test_triangles()
 	_test_connectivity()
 	_test_bands()
+	_test_distance_from_survey()
 	print("%d checks, %d failed" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -190,6 +191,17 @@ func _test_connectivity() -> void:
 	var kept := Survey.drop_lost_links(chain, pulled, fixed)
 	_check(kept.has(Vector2i(0, 1)) and not kept.has(Vector2i(1, 2)) and kept.has(Vector2i(3, 4)),
 			"a stake pulled before it was fixed loses its links; a fixed one keeps them")
+
+
+## What decides whether islanders can see the way.
+func _test_distance_from_survey() -> void:
+	var tris: Array[PackedVector2Array] = [PackedVector2Array([Vector2(0, 0), Vector2(10, 0), Vector2(0, 10)])]
+	var links: Array[PackedVector2Array] = [PackedVector2Array([Vector2(20, 0), Vector2(40, 0)])]
+	var none: Array[PackedVector2Array] = []
+	_check(Survey.distance_from_survey(Vector2(2, 2), tris, links, 0.5) == 0.0, "inside a mapped triangle is no distance from the survey")
+	_check(is_equal_approx(Survey.distance_from_survey(Vector2(5, -4), tris, links, 0.5), 4.0), "beside a triangle: the distance to its edge")
+	_check(is_equal_approx(Survey.distance_from_survey(Vector2(30, 2), tris, links, 0.5), 4.0), "beside a link: its distance over the link's reach scale")
+	_check(Survey.distance_from_survey(Vector2(0, 0), none, none, 1.0) == INF, "with nothing surveyed, everywhere is out of reach")
 
 
 func _test_bands() -> void:

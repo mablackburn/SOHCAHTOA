@@ -28,11 +28,20 @@ const RIVER_HALF_WIDTH: float = 6.0
 const RIVER_BED: float = -2.5
 const WATER_LEVEL: float = -1.0
 const FARM_PATH: Array[Vector2] = [Vector2(7, 8), Vector2(20, 25), Vector2(36, 42), Vector2(55, 55), Vector2(75, 76), Vector2(92, 96), Vector2(104, 108)]
+## The farm path runs through a gentle valley, so the measuring chain can map the whole way
+## there: this far either side of the path is gently rolling, then it rises into hills.
+const FARM_VALLEY_HALF_WIDTH: float = 14.0
+const FARM_VALLEY_RAMP: float = 30.0
+## Where the farmer waits in the square, and how far short of the path's end (which runs up
+## to the farmhouse wall) they stop.
+const FARMER_WAITS_AT := Vector2(4, 3)
+const FARMER_STOPS_SHORT: float = 8.0
+const FARMER_SCENE: PackedScene = preload("res://scenes/people/farmer.tscn")
 const HAMLET_PATH: Array[Vector2] = [Vector2(-9, 6), Vector2(-30, 15), Vector2(-55, 26), Vector2(-80, 36), Vector2(-100, 42), Vector2(-118, 52), Vector2(-132, 64)]
 ## Forest clusters: (center x, center z, radius).
 const FORESTS: Array[Vector3] = [Vector3(60, -60, 45), Vector3(-30, 125, 38), Vector3(150, -10, 45), Vector3(-150, -60, 40), Vector3(20, -150, 40), Vector3(150, 170, 30)]
-## Hedgerows: pairs of end points.
-const HEDGES: Array[Vector4] = [Vector4(30, 70, 85, 60), Vector4(40, 95, 48, 160), Vector4(140, 60, 170, 135), Vector4(-60, 50, -45, 100), Vector4(-40, -30, 30, -45), Vector4(60, 20, 120, 40)]
+## Hedgerows: pairs of end points. The first two leave a gateway where the farm path goes through.
+const HEDGES: Array[Vector4] = [Vector4(30, 70, 60, 64.5), Vector4(68, 63.1, 85, 60), Vector4(40, 95, 48, 160), Vector4(140, 60, 170, 135), Vector4(-60, 50, -45, 100), Vector4(-40, -30, 30, -45), Vector4(60, 20, 120, 40)]
 
 const GRASS := Color(0.45, 0.68, 0.32)
 const ROCK := Color(0.58, 0.53, 0.47)
@@ -52,6 +61,7 @@ const WATER := Color(0.32, 0.58, 0.78)
 var _noise := FastNoiseLite.new()
 var _rng := RandomNumberGenerator.new()
 var _path_points := PackedVector2Array()  # every path, for keeping trees off them
+var _farm_path := PackedVector2Array()
 var _convex_shapes: Dictionary = {}  # Mesh -> Shape3D, shared between copies
 
 
@@ -75,6 +85,7 @@ func _ready() -> void:
 	_build_hedges()
 	_build_trees()
 	_build_villagers()
+	_add_farmer()
 
 
 ## Ground height at a point: hills, gentle plains around settlements, flat settlement
@@ -87,10 +98,12 @@ func height_at(x: float, z: float) -> float:
 	for plain: Vector4 in PLAINS:
 		var d := Vector2(x - plain.x, z - plain.y).length()
 		hills = minf(hills, smoothstep(plain.z, plain.z + plain.w, d))
+	var from_farm_path := _distance_to_polyline(Vector2(x, z), FARM_PATH)
+	hills = minf(hills, smoothstep(FARM_VALLEY_HALF_WIDTH, FARM_VALLEY_HALF_WIDTH + FARM_VALLEY_RAMP, from_farm_path))
 	var rolling := 1.0
 	for core: Vector3 in CORES:
 		var d := Vector2(x - core.x, z - core.y).length()
-		rolling = minf(rolling, smoothstep(core.z, core.z + 12.0, d))
+		rolling = minf(rolling, smoothstep(core.z, core.z + 26.0, d))
 	var h := lerpf(plain_height * rolling, hill_height, hills)
 	var river_distance := _distance_to_polyline(Vector2(x, z), RIVER)
 	var carve := 1.0 - smoothstep(RIVER_HALF_WIDTH, RIVER_HALF_WIDTH + 25.0, river_distance)
@@ -249,10 +262,15 @@ func _build_river() -> void:
 	SurveyMap.add_feature("river", points, RIVER_HALF_WIDTH)
 
 
+## The height of a path's surface. Paths never dip below the water: where they cross the
+## river they become a bridge.
+func path_height(p: Vector2) -> float:
+	return maxf(height_at(p.x, p.y) + 0.15, WATER_LEVEL + 0.6)
+
+
 func _build_paths() -> void:
-	# Paths never dip below the water: where they cross the river they become a bridge.
-	var path_height := func(p: Vector2) -> float: return maxf(height_at(p.x, p.y) + 0.15, WATER_LEVEL + 0.6)
 	var farm_points := _build_ribbon("PathToFarm", FARM_PATH, 1.5, RevealMaterials.path(PATH), path_height)
+	_farm_path = farm_points
 	_path_points.append_array(farm_points)
 	SurveyMap.add_feature("path", farm_points, 1.5)
 	var hamlet_points := _build_ribbon("PathToHamlet", HAMLET_PATH, 1.5, RevealMaterials.path(PATH), path_height)
@@ -573,8 +591,8 @@ func _add_multimesh(node_name: String, mesh: Mesh, color: Color, transforms: Arr
 # --- Villagers: people are always visible, even in the blank world ------------
 
 func _build_villagers() -> void:
-	var spots: Array[Vector2] = [Vector2(4, 3), Vector2(-5, 2), Vector2(2, -6), FARM_CENTER + Vector2(-3, 4), FARM_CENTER + Vector2(2, 8), HAMLET_CENTER + Vector2(2, 0), HAMLET_CENTER + Vector2(-3, 2)]
-	var colors: Array[Color] = [Color(0.2, 0.4, 0.85), Color(0.85, 0.45, 0.1), Color(0.55, 0.25, 0.7), Color(0.1, 0.6, 0.55), Color(0.8, 0.2, 0.45), Color(0.3, 0.3, 0.8), Color(0.75, 0.6, 0.1)]
+	var spots: Array[Vector2] = [Vector2(-5, 2), Vector2(2, -6), FARM_CENTER + Vector2(-3, 4), FARM_CENTER + Vector2(2, 8), HAMLET_CENTER + Vector2(2, 0), HAMLET_CENTER + Vector2(-3, 2)]
+	var colors: Array[Color] = [Color(0.85, 0.45, 0.1), Color(0.55, 0.25, 0.7), Color(0.1, 0.6, 0.55), Color(0.8, 0.2, 0.45), Color(0.3, 0.3, 0.8), Color(0.75, 0.6, 0.1)]
 	var body := CapsuleMesh.new()
 	body.radius = 0.35
 	body.height = 1.7
@@ -587,6 +605,24 @@ func _build_villagers() -> void:
 		var on_plaza := spots[i].length() < 12.0
 		person.position = ground_point(spots[i].x, spots[i].y) + Vector3(0, 0.85 + (0.1 if on_plaza else 0.0), 0)
 		add_child(person)
+
+
+## The way home for the farmer: from where they wait, along the farm path to the farmhouse.
+func farmer_route() -> PackedVector2Array:
+	var route := PackedVector2Array([FARMER_WAITS_AT])
+	var path_end := _farm_path[_farm_path.size() - 1]
+	for p: Vector2 in _farm_path:
+		if p.distance_to(path_end) < FARMER_STOPS_SHORT:
+			break
+		route.append(p)
+	return route
+
+
+## The farmer cut off from their farm: walks home once the way there can be seen.
+func _add_farmer() -> void:
+	var farmer: Farmer = FARMER_SCENE.instantiate()
+	add_child(farmer)
+	farmer.setup(farmer_route(), path_height)
 
 
 ## Adds one reveal-aware shape. Shapes must not be scaled (the outline relies on true size).
