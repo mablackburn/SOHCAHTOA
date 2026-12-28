@@ -76,6 +76,17 @@ func _test_chain_readings() -> void:
 	_check(not Survey.is_good_reading(short_steep, low, Vector3(5, 1, 0), tol), "a short chain on a 20% slope is not good either")
 	_check(absf(Survey.max_chain_slope(0.5) - 0.1) < 0.002, "0.5% tolerance allows about a 10% slope")
 
+	# What Grandfather says went wrong.
+	var sag := Survey.sag_error(12.0)
+	var bent_path := PackedVector3Array([a, Vector3(6, 0, 2), b])
+	var hill_path := PackedVector3Array([low, high])
+	_check(Survey.reading_fault(straight, true, sag, false, a, b, tol) == Survey.ReadingFault.NONE, "a good reading has no fault")
+	_check(Survey.reading_fault(straight, false, sag, false, a, b, tol) == Survey.ReadingFault.SLACK, "a loose chain on flat ground: slack")
+	_check(Survey.reading_fault(bent_path, true, sag, false, a, b, tol) == Survey.ReadingFault.BENT, "a chain round a tree: bent")
+	_check(Survey.reading_fault(hill_path, true, sag, false, low, high, tol) == Survey.ReadingFault.SLOPE, "a tight chain up a hill: slope")
+	_check(Survey.reading_fault(hill_path, false, sag, false, low, high, tol) == Survey.ReadingFault.SLOPE, "a loose chain up a hill: still the slope, since tightening wouldn't help")
+	_check(Survey.reading_fault(hill_path, true, sag, true, low, high, tol) == Survey.ReadingFault.NONE, "with the clinometer the hill is no fault")
+
 	# Flat ends, a 2 m hump in the middle: laid over the ground, the chain reads long.
 	var hump := func(x: float, _z: float) -> float: return 2.0 * maxf(0.0, 1.0 - absf(x - 10.0) / 5.0)
 	var over_hump := Survey.drape_over_ground(PackedVector3Array([Vector3(0, 0.5, 0), Vector3(20, 0.5, 0)]), hump, 0.3)

@@ -12,10 +12,10 @@ The distinguishing idea: **it's an adventure first.** Fun comes first; learning 
 
 - **Fun first.** It's an adventure game. The math is how the world works, not a lesson the player is put through.
 - **Learning by accident.** Players pick up real surveying and trigonometry because it makes them better at the game. Nothing is graded.
-- **No forced tutorials.** All teaching is optional and comes from visiting Grandfather. Players who already know what they're doing can just play.
+- **No tutorials: the whole game is one.** Playing it is learning how map making really goes. Each tool does an honest job until the land defeats it, and that opens just enough of the map to reach the tool that copes. Nothing stops the game to teach; Grandfather calls out advice near town, and explains more to anyone who visits.
 - **Controller or keyboard and mouse.** Touch and mobile are no longer the focus.
 - **Authentic, diegetic tools.** No floating UI rings or always-on overlays. Information comes from the instruments themselves (a chain you can see go slack and tight, a stake in the ground, the map in the journal), not from heads-up graphics. Stakes in the world don't show what they're connected to or how far apart they are.
-- **Real cartography, unexplained.** Doing it wrong means the map doesn't come back; the game never says why. Grandfather does, if asked.
+- **Real cartography, unexplained.** Doing it wrong means the map doesn't come back; the game itself never says why. Only Grandfather does: he calls out while the player works near town, and explains more if visited.
 - **Looks:** Forward+ renderer (real lighting, shadows, ambient occlusion). Blank paper stays pure white.
 - **Platforms:** PC and Mac first, Nintendo Switch later. Web, mobile and classroom versions are no longer goals (see "Ideas set aside").
 
@@ -36,7 +36,7 @@ In this world, places are only visible when they are recorded on the island's sp
 
 ### Surveying with the measuring chain
 
-The first tool is a **20 m measuring chain** (metal links, a brass tally tag every 2 m). It works like a real one:
+The first tool is a **20 m chain** (metal links, a brass tally tag every 2 m). **It was never meant for map making.** It's the town's old well chain, made to drop straight down and find how deep the water is; in the emergency it does the job, but only on flat ground. (**Decided:** an improvised tool. **Proposed:** the well chain.) It works like a real surveyor's chain:
 
 1. The player **hooks** one end of the chain to the top of a stake or a founding marker.
 2. They walk away. The chain pays out behind them, hanging between the marker and their hand (never down at ground level). It's a physical tether: **they can't walk more than 20 m from where it's hooked.**
@@ -48,7 +48,7 @@ The first tool is a **20 m measuring chain** (metal links, a brass tally tag eve
 
 ### The rules of real surveying, never spelled out
 
-The game follows real cartography. **When the player does something wrong, the map simply doesn't come back** — no error messages, no warnings, no hints on screen. If they're stuck, Grandfather explains.
+The game follows real cartography. **When the player does something wrong, the map simply doesn't come back** — no error messages, no warnings. The one voice that says why is Grandfather's (see "Grandfather").
 
 - **A reading is the chain's real length along its path.** It's only a good measurement if it matches the true horizontal distance (within about 15 cm).
   - **Kinked round an obstacle**: the chain's path is longer than the straight line → reads long → no good.
@@ -167,7 +167,9 @@ The player's **grandfather** is the cartographer who made the island's great map
 
 - He lives in town (**Open question:** where — a workshop near the town hall? a house with a view over the square?).
 - **At the start he helps the player draw the Founding Triangle on their map**, which brings the town square back. Everything after that builds on its corners.
-- **The player can visit him at any time.** He'll explain how to survey, how to use a newly found tool, or give a hint about a problem — but only when asked. He's where the hidden rules come out: "pull the chain tight or it reads long", "a chain bent round a tree measures the tree, not the distance", "you need two known points to fix a stake", "don't make your triangles too thin".
+- **He calls out while the player works near town.** When a reading is spoiled, a speech bubble appears on the side of the screen he's on, saying what went wrong: the chain is loose, it's caught round something, or the ground slopes. When he's in view the bubble hangs by him. He says it in full the first time, then only now and then. It shows the player he's always there to teach. Far from town they're out of earshot and on their own.
+- **He knows where the next tool is,** and says so when visited. When the land beats the tool in hand, he calls the player over: "Come and see me. I know what you need."
+- **The player can visit him at any time.** He'll explain how to survey, how to use a newly found tool, or give a hint about a problem. He's where the hidden rules come out: "pull the chain tight or it reads long", "a chain bent round a tree measures the tree, not the distance", "you need two known points to fix a stake", "don't make your triangles too thin".
 - This replaces forced tutorials: experienced players can ignore him; anyone stuck knows where to go.
 - His health and spirits could improve as the island comes back to life.
 
@@ -195,11 +197,13 @@ The islanders are trapped where they are: without the map they can't see the roa
 
 ## The player's tools
 
+**The rule for every tool (decided):** it must open enough of the map to reach the next one, then meet land it can't measure. The first step: the well chain maps the flat plain around town but fails on the hills, so the farm road can't be finished. It does reach Grandfather's old hut on the west road, where his clinometer is. With that, the hills and the farm open up.
+
 Grandfather's instruments, found as new areas are surveyed and opened. Each opens new ground and quietly brings in a new idea.
 
 | Tool | What it does in play | The idea behind it |
 |---|---|---|
-| Measuring chain (20 m) | Measure distances between points on gentle ground | Distance, scale, triangulation by distances |
+| The old well chain (20 m) | Measure distances between points on gentle ground | Distance, scale, triangulation by distances |
 | Compass | Take bearings | Direction and bearings |
 | Angle finder | Measure angles between landmarks | Angles and degrees |
 | Height tool (clinometer / surveying telescope) | Measure across slopes; reveals contours | Angles of elevation, tangent |
@@ -265,7 +269,8 @@ The math is never the point, but it is always real:
 | Region | Key tool | Transport | Notes |
 |---|---|---|---|
 | Town square | — | Foot | Only area still visible after the accident |
-| Town plain | Measuring chain | Foot | Gentle ground; first surveying |
+| Town plain | Well chain | Foot | Gentle ground; first surveying. The clinometer is at Grandfather's old hut, at its western edge |
+| Hills and the farm | Clinometer | Foot | The farm road climbs over a pass the chain can't measure |
 | | | | |
 
 ## Controls and camera

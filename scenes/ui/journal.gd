@@ -12,6 +12,7 @@ var _tabs: TabContainer
 var _map: FieldMap
 var _chain_button: Button
 var _stakes_label: Label
+var _clinometer_label: Label
 var _mouse_mode_before: Input.MouseMode = Input.MOUSE_MODE_VISIBLE
 
 
@@ -76,7 +77,9 @@ func _ready() -> void:
 	_stakes_label = _item_label("")
 	list.add_child(_stakes_label)
 	list.add_child(_item_label("Field book — every chain reading goes in it, and onto the Map page."))
-	for i: int in 3:
+	_clinometer_label = _item_label("")
+	list.add_child(_clinometer_label)
+	for i: int in 2:
 		list.add_child(_item_label("— empty —", 0.45))
 
 	var hint := Label.new()
@@ -138,7 +141,9 @@ func _focus_page() -> void:
 func _refresh_backpack() -> void:
 	var out := _chain != null and _chain.active
 	_chain_button.set_pressed_no_signal(out)
-	_chain_button.text = "Measuring chain (%d m)  —  %s" % [
+	_chain_button.text = "The old well chain (%d m)  —  %s" % [
 			roundi(SurveyMap.settings.chain_length), "in hand" if out else "packed away"]
+	_clinometer_label.text = "Grandfather's clinometer, for measuring on slopes" if SurveyMap.height_tool else "— empty —"
+	_clinometer_label.modulate.a = 1.0 if SurveyMap.height_tool else 0.45
 	_stakes_label.text = "Survey stakes, with red cloth  —  %d in the bag, %d in the ground (the bag holds %d)" % [
 			SurveyMap.stakes_in_hand(), SurveyMap.stakes_in_ground(), SurveyMap.settings.stake_capacity]

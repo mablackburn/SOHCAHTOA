@@ -1,0 +1,35 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/tools/clinometer.gd" id="1_clinometer"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_table"]
+size = Vector3(1.3, 0.8, 0.7)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_line"]
+top_radius = 0.012
+bottom_radius = 0.012
+height = 0.5
+
+[sub_resource type="SphereMesh" id="SphereMesh_weight"]
+radius = 0.05
+height = 0.1
+
+[node name="Clinometer" type="Node3D"]
+script = ExtResource("1_clinometer")
+
+[node name="Table" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, 0)
+mesh = SubResource("BoxMesh_table")
+
+[node name="Instrument" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.25, 1.38, 0)
+
+[node name="Arc" type="MeshInstance3D" parent="Instrument"]
+
+[node name="PlumbLine" type="MeshInstance3D" parent="Instrument"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.02, -0.25, 0.06)
+mesh = SubResource("CylinderMesh_line")
+
+[node name="Weight" type="MeshInstance3D" parent="Instrument"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.02, -0.5, 0.06)
+mesh = SubResource("SphereMesh_weight")

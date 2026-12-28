@@ -7,6 +7,7 @@ var _prompt: Label
 var _help: Label
 var _chain_prompt: String = ""
 var _bag_prompt: String = ""
+var _interaction: String = ""
 
 
 ## Call once with the chain tool and the stake bag.
@@ -17,6 +18,14 @@ func setup(chain: MeasuringChain, bag: StakeBag) -> void:
 	bag.prompt_changed.connect(func(text: String) -> void:
 		_bag_prompt = text
 		_show_prompts())
+
+
+## What the "use" button would do with a person or thing in reach ("" for nothing). It
+## takes the button over from the chain.
+func show_interaction(text: String) -> void:
+	if text != _interaction:
+		_interaction = text
+		_show_prompts()
 
 
 func _ready() -> void:
@@ -49,7 +58,8 @@ func _style(label: Label, size: int) -> void:
 
 func _show_prompts() -> void:
 	var lines: PackedStringArray = []
-	for text: String in [_chain_prompt, _bag_prompt]:
+	var use_prompt := _chain_prompt if _interaction.is_empty() else "[E / A]  %s" % _interaction
+	for text: String in [use_prompt, _bag_prompt]:
 		if not text.is_empty():
 			lines.append(text)
 	_prompt.text = "\n".join(lines)

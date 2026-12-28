@@ -21,6 +21,9 @@ const TOWER_SPOT := Vector2(-60.0, -95.0)
 ## into hills over the ramp distance. The town's plain is wide so the measuring chain
 ## (which can't cross steep ground) has room to work.
 const PLAINS: Array[Vector4] = [Vector4(0, 0, 60, 40), Vector4(110, 115, 24, 30), Vector4(-140, 70, 18, 30)]
+## How much the plains rise and fall. Low enough that the chain works all over them, so the
+## hills are a clear limit rather than odd patches of the plain failing.
+const PLAIN_RELIEF: float = 1.5
 ## Settlement cores: (center x, center z, radius). Perfectly flat inside, for buildings.
 const CORES: Array[Vector3] = [Vector3(0, 0, 26), Vector3(110, 115, 24), Vector3(-140, 70, 18)]
 const RIVER: Array[Vector2] = [Vector2(-200, -170), Vector2(-150, -80), Vector2(-95, -10), Vector2(-100, 60), Vector2(-80, 130), Vector2(-40, 200)]
@@ -28,14 +31,24 @@ const RIVER_HALF_WIDTH: float = 6.0
 const RIVER_BED: float = -2.5
 const WATER_LEVEL: float = -1.0
 const FARM_PATH: Array[Vector2] = [Vector2(7, 8), Vector2(20, 25), Vector2(36, 42), Vector2(55, 55), Vector2(75, 76), Vector2(92, 96), Vector2(104, 108)]
-## The farm path runs through a gentle valley, so the measuring chain can map the whole way
-## there: this far either side of the path is gently rolling, then it rises into hills.
-const FARM_VALLEY_HALF_WIDTH: float = 14.0
-const FARM_VALLEY_RAMP: float = 30.0
+## The farm road climbs over the hills through a pass: this far either side of it, the hills
+## are only FARM_PASS_HILLS of their full height. Easy to walk, but well past what the chain
+## can measure without the clinometer, so the farm is the first place the chain can't reach.
+const FARM_PASS_HILLS: float = 0.4
+const FARM_PASS_HALF_WIDTH: float = 14.0
+const FARM_PASS_RAMP: float = 30.0
 ## Where the farmer waits in the square, and how far short of the path's end (which runs up
 ## to the farmhouse wall) they stop.
 const FARMER_WAITS_AT := Vector2(4, 3)
 const FARMER_STOPS_SHORT: float = 8.0
+## Grandfather sits out in front of the town hall. His old hut, with the clinometer on a
+## table outside, is by the west road at the edge of the plain: flat all the way, so the
+## chain alone can map a way there.
+const GRANDFATHER_AT := Vector2(8, -6)
+const HUT_SPOT := Vector2(-47, 31)
+const CLINOMETER_AT := Vector2(-46, 26.5)
+const GRANDFATHER_SCENE: PackedScene = preload("res://scenes/people/grandfather.tscn")
+const CLINOMETER_SCENE: PackedScene = preload("res://scenes/tools/clinometer.tscn")
 const FARMER_SCENE: PackedScene = preload("res://scenes/people/farmer.tscn")
 const HAMLET_PATH: Array[Vector2] = [Vector2(-9, 6), Vector2(-30, 15), Vector2(-55, 26), Vector2(-80, 36), Vector2(-100, 42), Vector2(-118, 52), Vector2(-132, 64)]
 ## Forest clusters: (center x, center z, radius).
@@ -61,7 +74,11 @@ const WATER := Color(0.32, 0.58, 0.78)
 var _noise := FastNoiseLite.new()
 var _rng := RandomNumberGenerator.new()
 var _path_points := PackedVector2Array()  # every path, for keeping trees off them
+var grandfather: Grandfather
+var clinometer: Clinometer
+
 var _farm_path := PackedVector2Array()
+var _hamlet_path := PackedVector2Array()
 var _convex_shapes: Dictionary = {}  # Mesh -> Shape3D, shared between copies
 
 
@@ -81,11 +98,13 @@ func _ready() -> void:
 	_build_town()
 	_build_farm()
 	_build_hamlet()
+	_build_hut()
 	_build_tower()
 	_build_hedges()
 	_build_trees()
 	_build_villagers()
 	_add_farmer()
+	_add_grandfather()
 
 
 ## Ground height at a point: hills, gentle plains around settlements, flat settlement
@@ -93,13 +112,13 @@ func _ready() -> void:
 func height_at(x: float, z: float) -> float:
 	var n := _noise.get_noise_2d(x, z) * 0.5 + 0.5
 	var hill_height := n * 28.0
-	var plain_height := n * 2.5
+	var plain_height := n * PLAIN_RELIEF
 	var hills := 1.0
 	for plain: Vector4 in PLAINS:
 		var d := Vector2(x - plain.x, z - plain.y).length()
 		hills = minf(hills, smoothstep(plain.z, plain.z + plain.w, d))
 	var from_farm_path := _distance_to_polyline(Vector2(x, z), FARM_PATH)
-	hills = minf(hills, smoothstep(FARM_VALLEY_HALF_WIDTH, FARM_VALLEY_HALF_WIDTH + FARM_VALLEY_RAMP, from_farm_path))
+	hills = minf(hills, maxf(FARM_PASS_HILLS, smoothstep(FARM_PASS_HALF_WIDTH, FARM_PASS_HALF_WIDTH + FARM_PASS_RAMP, from_farm_path)))
 	var rolling := 1.0
 	for core: Vector3 in CORES:
 		var d := Vector2(x - core.x, z - core.y).length()
@@ -274,6 +293,7 @@ func _build_paths() -> void:
 	_path_points.append_array(farm_points)
 	SurveyMap.add_feature("path", farm_points, 1.5)
 	var hamlet_points := _build_ribbon("PathToHamlet", HAMLET_PATH, 1.5, RevealMaterials.path(PATH), path_height)
+	_hamlet_path = hamlet_points
 	_path_points.append_array(hamlet_points)
 	SurveyMap.add_feature("path", hamlet_points, 1.5)
 
@@ -448,6 +468,16 @@ func _build_hamlet() -> void:
 		_add_building(spot, a, Vector3(4.5, 3.2, 4.0), PLASTER, ROOF)
 
 
+# --- Grandfather's old hut -----------------------------------------------------
+
+func _build_hut() -> void:
+	_add_building(HUT_SPOT, 0.2, Vector3(4.5, 3.0, 4.0), PLASTER, WOOD)
+	clinometer = CLINOMETER_SCENE.instantiate()
+	add_child(clinometer)
+	clinometer.position = ground_point(CLINOMETER_AT.x, CLINOMETER_AT.y)
+	clinometer.rotation.y = PI  # facing the road
+
+
 # --- Watchtower on a hill (a future tangent puzzle) ---------------------------
 
 func _build_tower() -> void:
@@ -567,6 +597,8 @@ func _add_collider(body: StaticBody3D, shape: Shape3D, at: Transform3D) -> void:
 func _too_close_to_landmark(spot: Vector2) -> bool:
 	if spot.distance_to(TOWN_CENTER) < 30.0 or spot.distance_to(FARM_CENTER) < 40.0:
 		return true
+	if spot.distance_to(HUT_SPOT) < 9.0:
+		return true
 	if spot.distance_to(HAMLET_CENTER) < 22.0 or spot.distance_to(TOWER_SPOT) < 6.0:
 		return true
 	if _distance_to_paths(spot) < 5.0 or _distance_to_polyline(spot, RIVER) < RIVER_HALF_WIDTH + 4.0:
@@ -616,6 +648,22 @@ func farmer_route() -> PackedVector2Array:
 			break
 		route.append(p)
 	return route
+
+
+## The west road as far as the clinometer, for testing that the chain can map it.
+func hut_route() -> PackedVector2Array:
+	var route := PackedVector2Array()
+	for p: Vector2 in _hamlet_path:
+		if p.x < CLINOMETER_AT.x:
+			break
+		route.append(p)
+	return route
+
+
+func _add_grandfather() -> void:
+	grandfather = GRANDFATHER_SCENE.instantiate()
+	add_child(grandfather)
+	grandfather.position = ground_point(GRANDFATHER_AT.x, GRANDFATHER_AT.y) + Vector3(0, 0.1, 0)
 
 
 ## The farmer cut off from their farm: walks home once the way there can be seen.

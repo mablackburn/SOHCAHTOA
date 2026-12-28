@@ -18,6 +18,8 @@ extends RefCounted
 ## The reveal shader (reveal_common.gdshaderinc) does the coverage sums per pixel.
 
 enum Band { FULL, FADED, SKETCHED, BLANK }
+## What spoiled a chain reading (see reading_fault).
+enum ReadingFault { NONE, SLACK, BENT, SLOPE }
 
 
 ## Distance across the ground, ignoring height.
@@ -100,6 +102,20 @@ static func sag_error(length: float) -> float:
 static func is_good_reading(length: float, a: Vector3, b: Vector3, tolerance_percent: float) -> bool:
 	var d := ground_distance(a, b)
 	return absf(length - d) <= d * tolerance_percent * 0.01 + 0.001
+
+
+## Why a chain reading isn't a good measurement, for Grandfather to explain. Takes the same
+## chain as chain_length_along, and the two ground points it was measured between.
+## If pulling the chain tight would have been enough, it's SLACK. Otherwise if the chain
+## goes the long way round, seen from above, it's BENT; if not, the ground is what's wrong.
+static func reading_fault(path: PackedVector3Array, pulled_tight: bool, sag_error: float, levelled: bool, a: Vector3, b: Vector3, tolerance_percent: float) -> ReadingFault:
+	if is_good_reading(chain_length_along(path, pulled_tight, sag_error, levelled), a, b, tolerance_percent):
+		return ReadingFault.NONE
+	if is_good_reading(chain_length_along(path, true, 0.0, levelled), a, b, tolerance_percent):
+		return ReadingFault.SLACK
+	if not is_good_reading(chain_length_along(path, true, 0.0, true), a, b, tolerance_percent):
+		return ReadingFault.BENT
+	return ReadingFault.SLOPE
 
 
 ## The steepest even slope (rise over run) a chain laid on the ground can still measure

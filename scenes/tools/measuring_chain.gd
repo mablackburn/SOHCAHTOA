@@ -1,7 +1,8 @@
 class_name MeasuringChain
 extends Node3D
-## The first surveying tool: a measuring chain (settings.chain_length, 20 m), made of
-## metal links with a brass tally tag every 2 m.
+## The first surveying tool: the town's old well chain (settings.chain_length, 20 m), made
+## of metal links with a brass tally tag every 2 m. It was made for finding how deep the
+## water is, not for maps, but in the emergency it does the job on flat ground.
 ##
 ## How it works, like a real one:
 ## - Use it at a stake or town landmark to hook one end there.
@@ -18,6 +19,8 @@ extends Node3D
 ## chain reads long, and the map won't come back; nothing here says so (Grandfather can).
 
 signal prompt_changed(text: String)
+## The chain has just been read. For Grandfather, not for the screen.
+signal reading_taken(fault: SurveyMath.ReadingFault)
 
 ## Standing this close to a stake counts as "at" it.
 const STAKE_PICK_RADIUS: float = 1.3
@@ -145,8 +148,12 @@ func use() -> void:
 	path.append(SurveyMap.positions[target] + up)
 	path = SurveyMath.drape_over_ground(path, ground_height, GROUND_CLEARANCE)  # humps and dips add length
 	var paid_out := _length_of(path)
-	var length := SurveyMath.chain_length_along(path, is_tight(), SurveyMath.sag_error(paid_out), SurveyMap.height_tool)
+	var tight := is_tight()
+	var sag := SurveyMath.sag_error(paid_out)
+	var length := SurveyMath.chain_length_along(path, tight, sag, SurveyMap.height_tool)
 	SurveyMap.record_measurement(anchor, target, snappedf(length, 0.1), length)
+	reading_taken.emit(SurveyMath.reading_fault(path, tight, sag, SurveyMap.height_tool,
+			SurveyMap.positions[anchor], SurveyMap.positions[target], SurveyMap.settings.measure_tolerance_percent))
 	hook(target)  # carry on from here
 
 
