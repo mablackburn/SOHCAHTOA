@@ -53,47 +53,62 @@ func _test_chain_readings() -> void:
 	var b := Vector3(12, 0, 0)
 	var straight := PackedVector3Array([a, b])
 	var tol := 0.5  # percent of the distance
-	_check(is_equal_approx(Survey.chain_reading(straight, true, 0.5, false), 12.0), "a straight, tight chain reads the true distance")
-	_check(Survey.is_good_reading(Survey.chain_length_along(straight, true, 0.5, false), a, b, tol), "...and that is a good measurement")
+	_check(is_equal_approx(Survey.chain_reading(straight, true, 0.5), 12.0), "a straight, tight chain reads the true distance")
+	_check(Survey.is_good_reading(Survey.chain_length_along(straight, true, 0.5), a, b, tol), "...and that is a good measurement")
 
-	var slack := Survey.chain_length_along(straight, false, Survey.sag_error(12.0), false)
+	var slack := Survey.chain_length_along(straight, false, Survey.sag_error(12.0))
 	_check(slack > 12.0 and not Survey.is_good_reading(slack, a, b, tol), "a slack chain reads long: not a good measurement")
 
 	# Bent round a tree at (6, 0, 2): the chain's path is longer than the straight line.
-	var bent := Survey.chain_length_along(PackedVector3Array([a, Vector3(6, 0, 2), b]), true, 0.5, false)
+	var bent := Survey.chain_length_along(PackedVector3Array([a, Vector3(6, 0, 2), b]), true, 0.5)
 	_check(not Survey.is_good_reading(bent, a, b, tol), "a chain kinked round an obstacle reads long: not good")
 
 	# 20 m across, 6 m up: along the slope it reads ~20.9 m.
 	var low := Vector3(0, 0, 0)
 	var high := Vector3(20, 6, 0)
-	var on_slope := Survey.chain_length_along(PackedVector3Array([low, high]), true, 0.5, false)
+	var on_slope := Survey.chain_length_along(PackedVector3Array([low, high]), true, 0.5)
 	_check(not Survey.is_good_reading(on_slope, low, high, tol), "a chain laid along a steep slope reads long: not good")
-	var levelled := Survey.chain_length_along(PackedVector3Array([low, high]), true, 0.5, true)
-	_check(Survey.is_good_reading(levelled, low, high, tol), "held level (height tool), the same slope measures fine")
-	var gentle := Survey.chain_length_along(PackedVector3Array([low, Vector3(20, 1, 0)]), true, 0.5, false)
+	var hill_angle := Survey.elevation_angle(low, high)
+	_check(is_equal_approx(rad_to_deg(Survey.elevation_angle(Vector3.ZERO, Vector3(10, 10, 0))), 45.0), "10 up in 10 across is a 45 degree angle")
+	_check(is_equal_approx(Survey.elevation_angle(high, low), -hill_angle), "looking down the hill gives the same angle, downward")
+	_check(is_equal_approx(Survey.flat_distance(on_slope, hill_angle), 20.0), "chain length x cos(slope angle) is the distance on the map")
+	_check(is_equal_approx(Survey.flat_distance(on_slope, -hill_angle), 20.0), "...from the top of the hill too")
+	_check(Survey.flat_distance(12.0, Survey.NOT_SIGHTED) == 12.0, "without a sighting, the chain's length is used as it is")
+	var gentle := Survey.chain_length_along(PackedVector3Array([low, Vector3(20, 1, 0)]), true, 0.5)
 	_check(Survey.is_good_reading(gentle, low, Vector3(20, 1, 0), tol), "a gentle (5%) slope is within tolerance")
-	var short_steep := Survey.chain_length_along(PackedVector3Array([low, Vector3(5, 1, 0)]), true, 0.5, false)
+	var short_steep := Survey.chain_length_along(PackedVector3Array([low, Vector3(5, 1, 0)]), true, 0.5)
 	_check(not Survey.is_good_reading(short_steep, low, Vector3(5, 1, 0), tol), "a short chain on a 20% slope is not good either")
 	_check(absf(Survey.max_chain_slope(0.5) - 0.1) < 0.002, "0.5% tolerance allows about a 10% slope")
 
 	# What Grandfather says went wrong.
 	var sag := Survey.sag_error(12.0)
+	var none := Survey.NOT_SIGHTED
 	var bent_path := PackedVector3Array([a, Vector3(6, 0, 2), b])
 	var hill_path := PackedVector3Array([low, high])
-	_check(Survey.reading_fault(straight, true, sag, false, a, b, tol) == Survey.ReadingFault.NONE, "a good reading has no fault")
-	_check(Survey.reading_fault(straight, false, sag, false, a, b, tol) == Survey.ReadingFault.SLACK, "a loose chain on flat ground: slack")
-	_check(Survey.reading_fault(bent_path, true, sag, false, a, b, tol) == Survey.ReadingFault.BENT, "a chain round a tree: bent")
-	_check(Survey.reading_fault(hill_path, true, sag, false, low, high, tol) == Survey.ReadingFault.SLOPE, "a tight chain up a hill: slope")
-	_check(Survey.reading_fault(hill_path, false, sag, false, low, high, tol) == Survey.ReadingFault.SLOPE, "a loose chain up a hill: still the slope, since tightening wouldn't help")
-	_check(Survey.reading_fault(hill_path, true, sag, true, low, high, tol) == Survey.ReadingFault.NONE, "with the clinometer the hill is no fault")
+	_check(Survey.reading_fault(straight, true, sag, none, a, b, tol) == Survey.ReadingFault.NONE, "a good reading has no fault")
+	_check(Survey.reading_fault(straight, false, sag, none, a, b, tol) == Survey.ReadingFault.SLACK, "a loose chain on flat ground: slack")
+	_check(Survey.reading_fault(bent_path, true, sag, none, a, b, tol) == Survey.ReadingFault.BENT, "a chain round a tree: bent")
+	_check(Survey.reading_fault(hill_path, true, sag, none, low, high, tol) == Survey.ReadingFault.SLOPE, "a tight chain up a hill: slope")
+	_check(Survey.reading_fault(hill_path, false, sag, none, low, high, tol) == Survey.ReadingFault.SLOPE, "a loose chain up a hill: still the slope, since tightening wouldn't help")
+	_check(Survey.reading_fault(hill_path, true, sag, hill_angle, low, high, tol) == Survey.ReadingFault.NONE, "with the slope sighted the hill is no fault")
+	_check(Survey.reading_fault(hill_path, false, sag, hill_angle, low, high, tol) == Survey.ReadingFault.SLACK, "slope sighted but the chain loose: slack")
+	_check(Survey.reading_fault(hill_path, true, sag, hill_angle + deg_to_rad(3.0), low, high, tol) == Survey.ReadingFault.AIM, "sighted 3 degrees off the mark: aim")
+	_check(Survey.reading_fault(hill_path, true, sag, hill_angle + deg_to_rad(0.3), low, high, tol) == Survey.ReadingFault.NONE, "a third of a degree off is close enough on a 30% slope")
+	var bent_up := PackedVector3Array([low, Vector3(10, 3, 4), high])
+	_check(Survey.reading_fault(bent_up, true, sag, hill_angle, low, high, tol) == Survey.ReadingFault.BENT, "slope sighted but the chain caught on something: bent")
+	# A mark at the same height on both stakes keeps the sight line parallel to the slope.
+	var mark := Vector3(0, 1.5, 0)
+	_check(is_equal_approx(Survey.elevation_angle(low + mark, high + mark), hill_angle), "equal mark heights: the sighted angle is the slope's angle")
 
 	# Flat ends, a 2 m hump in the middle: laid over the ground, the chain reads long.
 	var hump := func(x: float, _z: float) -> float: return 2.0 * maxf(0.0, 1.0 - absf(x - 10.0) / 5.0)
 	var over_hump := Survey.drape_over_ground(PackedVector3Array([Vector3(0, 0.5, 0), Vector3(20, 0.5, 0)]), hump, 0.3)
-	_check(not Survey.is_good_reading(Survey.chain_length_along(over_hump, true, 0.5, false), Vector3.ZERO, Vector3(20, 0, 0), tol),
+	_check(not Survey.is_good_reading(Survey.chain_length_along(over_hump, true, 0.5), Vector3.ZERO, Vector3(20, 0, 0), tol),
 			"a chain laid over a hump between flat ends reads long: not good")
+	_check(Survey.reading_fault(over_hump, true, sag, Survey.NOT_SIGHTED, Vector3.ZERO, Vector3(20, 0, 0), tol) == Survey.ReadingFault.HUMP, "...and Grandfather blames the hump, not a slope")
+	_check(Survey.reading_fault(over_hump, true, sag, 0.0, Vector3.ZERO, Vector3(20, 0, 0), tol) == Survey.ReadingFault.HUMP, "...sighting it well doesn't help")
 	var flat := Survey.drape_over_ground(PackedVector3Array([Vector3(0, 1, 0), Vector3(20, 1, 0)]), func(_x: float, _z: float) -> float: return 0.0, 0.3)
-	_check(is_equal_approx(Survey.chain_length_along(flat, true, 0.5, false), 20.0), "on flat ground, laying it on the ground changes nothing")
+	_check(is_equal_approx(Survey.chain_length_along(flat, true, 0.5), 20.0), "on flat ground, laying it on the ground changes nothing")
 
 
 func _test_fixing() -> void:

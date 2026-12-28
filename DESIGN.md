@@ -167,7 +167,7 @@ The player's **grandfather** is the cartographer who made the island's great map
 
 - He lives in town (**Open question:** where — a workshop near the town hall? a house with a view over the square?).
 - **At the start he helps the player draw the Founding Triangle on their map**, which brings the town square back. Everything after that builds on its corners.
-- **He calls out while the player works near town.** When a reading is spoiled, a speech bubble appears on the side of the screen he's on, saying what went wrong: the chain is loose, it's caught round something, or the ground slopes. When he's in view the bubble hangs by him. He says it in full the first time, then only now and then. It shows the player he's always there to teach. Far from town they're out of earshot and on their own.
+- **He calls out while the player works near town.** When a reading is spoiled, a speech bubble appears on the side of the screen he's on, saying what went wrong: the chain is loose, it's caught round something, the ground slopes, the clinometer wasn't on the mark, or there's a hump between the stakes. When he's in view the bubble hangs by him. He says it in full the first time, then only now and then. It shows the player he's always there to teach. Far from town they're out of earshot and on their own.
 - **He knows where the next tool is,** and says so when visited. When the land beats the tool in hand, he calls the player over: "Come and see me. I know what you need."
 - **The player can visit him at any time.** He'll explain how to survey, how to use a newly found tool, or give a hint about a problem. He's where the hidden rules come out: "pull the chain tight or it reads long", "a chain bent round a tree measures the tree, not the distance", "you need two known points to fix a stake", "don't make your triangles too thin".
 - This replaces forced tutorials: experienced players can ignore him; anyone stuck knows where to go.
@@ -206,11 +206,21 @@ Grandfather's instruments, found as new areas are surveyed and opened. Each open
 | The old well chain (20 m) | Measure distances between points on gentle ground | Distance, scale, triangulation by distances |
 | Compass | Take bearings | Direction and bearings |
 | Angle finder | Measure angles between landmarks | Angles and degrees |
-| Height tool (clinometer / surveying telescope) | Measure across slopes; reveals contours | Angles of elevation, tangent |
+| Height tool (clinometer / surveying telescope) | Measure across slopes; reveals contours | Angles of elevation, cosine, tangent |
 | Triangulation instrument | Fix far-off points from two stations without walking there | Laws of sines and cosines |
 | Mechanical calculating wheel | Navigation over long distances | Unit circle and trigonometric functions |
 
 **Open question:** Where is each tool found, and in what order?
+
+### Sighting a slope (the clinometer)
+
+Every part of real map making should have its own step in play, so the clinometer is used, not just carried (decided):
+
+- Every stake and founding pillar has a painted white band 1.5 m up, and the clinometer stands on a tripod exactly as tall. Because the two heights match, the line of sight runs parallel to the slope and the angle read is the slope's angle.
+- In play: hook the chain, walk to the next stake, pull tight, then look back with the clinometer. First person: tilt until the cross-wires sit on the band; a weighted string shows the angle on a brass scale. Read it, and the field book gets the flat distance, chain length x cos(angle).
+- Explore mode does that sum for the player. **Proposed:** Cartographer mode gives them the chain length and the angle and leaves the sum to them.
+- Flat ground doesn't need it: the chain alone is good enough up to about a 10% slope. Skipping it on a hill spoils the reading.
+- What can go wrong, and Grandfather explains: not on the mark (it matters more the steeper the ground), or a hump between the stakes, which needs a stake on top and a measurement down each side.
 
 ### Stakes: a limited bag
 

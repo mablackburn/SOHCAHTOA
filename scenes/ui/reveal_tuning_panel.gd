@@ -119,7 +119,7 @@ func _build() -> void:
 			_add_slider(page, spec)
 
 	_note(pages["Reveal"], "Full color only inside triangles of fixed points.\n\"Past edge\" = how far each band spreads beyond a triangle (or a measurement).", true)
-	_add_check(pages["Reveal"], "Height tool unlocked (level chain + contours)", SurveyMap.height_tool,
+	_add_check(pages["Reveal"], "Height tool unlocked (clinometer + contours)", SurveyMap.height_tool,
 			SurveyMap.set_height_tool, SurveyMap.height_tool_changed)
 	_add_check(pages["Reveal"], "Coverage heat map", SurveyMap.heat_map, SurveyMap.set_heat_map, SurveyMap.heat_map_changed)
 
@@ -273,5 +273,5 @@ func _update_info() -> void:
 	_info.text += "A single measurement fades %.1f m and sketches %.1f m to each side\n" % [
 			s.faded_reach * s.link_reach_scale, s.sketch_reach * s.link_reach_scale]
 	var slope := SurveyMath.max_chain_slope(s.measure_tolerance_percent)
-	_info.text += "The chain (not held level) measures ground up to a %.0f%% slope (%.1f°)" % [
+	_info.text += "The chain without the clinometer measures ground up to a %.0f%% slope (%.1f°)" % [
 			slope * 100.0, rad_to_deg(atan(slope))]

@@ -13,9 +13,14 @@ signal founding_drawn_changed(on: bool)
 signal cartographer_mode_changed(on: bool)
 
 const DEFAULTS_PATH: String = "res://config/reveal_defaults.tres"
-## Heights of the markers, from the ground to the top where the chain hooks on.
-const FOUNDING_MARKER_HEIGHT: float = 1.3
-const STAKE_HEIGHT: float = 1.1
+## Heights of the markers, from the ground to the top.
+const FOUNDING_MARKER_HEIGHT: float = 1.7
+const STAKE_HEIGHT: float = 1.6
+## The painted band on every marker, and the clinometer on its tripod, are both this high.
+## Because they match, the line of sight runs parallel to the slope between two stakes.
+const MARK_HEIGHT: float = 1.5
+## Where the chain's ring hooks on: below the band, so the chain never hides it.
+const HOOK_HEIGHT: float = 1.1
 
 var settings: RevealSettings
 ## Station positions in world space (at ground level).
@@ -68,7 +73,8 @@ var ground_colour_at: Callable
 ## func(x: float, z: float) -> float. Set by the world; empty = no hachures.
 var ground_height_at: Callable
 
-## Tool unlock: with a height tool, the chain is held level on slopes and contours appear.
+## Tool unlock: with a height tool (the clinometer) the player can sight a slope's angle, so
+## the chain can measure across it, and contours appear.
 var height_tool: bool = false
 ## Testing tool: show coverage as a heat map instead of the normal look.
 var heat_map: bool = false
@@ -134,9 +140,10 @@ func pull_up_stake(station: int) -> bool:
 	return true
 
 
-## How tall a station's marker is (where the chain hooks on).
-func marker_height(station: int) -> float:
-	return FOUNDING_MARKER_HEIGHT if permanent[station] else STAKE_HEIGHT
+## The middle of the painted band on a station's marker: what the clinometer sights, and
+## where the clinometer itself stands.
+func mark_position(station: int) -> Vector3:
+	return positions[station] + Vector3(0, MARK_HEIGHT, 0)
 
 
 func clear_features() -> void:
@@ -265,8 +272,9 @@ func nearest_station(position: Vector3, max_distance: float, skip: int = -1) -> 
 
 ## Record a chain reading between two stations. Whether it's good is decided here, from
 ## the true positions, and never shown to the player.
-## length: the chain's real length before rounding (SurveyMath.chain_length_along); the
-## reading (to 0.1 m) is what goes in the field book. Leave it out to use the reading.
+## length: the measured distance before rounding (SurveyMath.chain_length_along, through
+## flat_distance if the slope was sighted); the reading (to 0.1 m) is what goes in the
+## field book. Leave it out to use the reading.
 func record_measurement(a: int, b: int, reading: float, length: float = -1.0) -> void:
 	if a == b or a < 0 or b < 0:
 		return

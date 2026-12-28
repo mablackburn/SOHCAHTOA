@@ -18,8 +18,12 @@ extends RefCounted
 ## The reveal shader (reveal_common.gdshaderinc) does the coverage sums per pixel.
 
 enum Band { FULL, FADED, SKETCHED, BLANK }
-## What spoiled a chain reading (see reading_fault).
-enum ReadingFault { NONE, SLACK, BENT, SLOPE }
+## What spoiled a reading (see reading_fault). AIM: the clinometer wasn't on the far mark.
+## HUMP: the ground between the stakes bulges, so no single angle describes it.
+enum ReadingFault { NONE, SLACK, BENT, SLOPE, AIM, HUMP }
+
+## In place of a sighted angle, when the clinometer wasn't used.
+const NOT_SIGHTED: float = NAN
 
 
 ## Distance across the ground, ignoring height.
@@ -55,20 +59,31 @@ static func nearest_stations(positions: PackedVector3Array, point: Vector3, max_
 ## What the chain reads, in metres (to the nearest 0.1 m, like reading its links).
 ## path: the points the chain lies along, end to end (bends included).
 ## pulled_tight: false adds the sag of a slack chain (sag_error metres).
-## levelled: with a height tool the chain is held level, so slopes don't add length.
-static func chain_reading(path: PackedVector3Array, pulled_tight: bool, sag_error: float, levelled: bool) -> float:
-	return snappedf(chain_length_along(path, pulled_tight, sag_error, levelled), 0.1)
+static func chain_reading(path: PackedVector3Array, pulled_tight: bool, sag_error: float) -> float:
+	return snappedf(chain_length_along(path, pulled_tight, sag_error), 0.1)
 
 
 ## The chain's real length along its path, before it's read off to the nearest 0.1 m.
 ## Whether a measurement is good is judged on this, so rounding never decides it.
-static func chain_length_along(path: PackedVector3Array, pulled_tight: bool, sag_error: float, levelled: bool) -> float:
+static func chain_length_along(path: PackedVector3Array, pulled_tight: bool, sag_error: float) -> float:
 	var length := 0.0
 	for i: int in range(1, path.size()):
-		length += ground_distance(path[i - 1], path[i]) if levelled else path[i - 1].distance_to(path[i])
+		length += path[i - 1].distance_to(path[i])
 	if not pulled_tight:
 		length += sag_error
 	return length
+
+
+## The angle (radians, up is positive) from one point to another, as a clinometer at
+## `from` reads it when it's sighted on `to`.
+static func elevation_angle(from: Vector3, to: Vector3) -> float:
+	return atan2(to.y - from.y, ground_distance(from, to))
+
+
+## The distance across the map, from a chain laid up a slope and the slope's angle:
+## chain length x cos(angle). Without a sighting it's just the chain's length.
+static func flat_distance(chain_length: float, sight_angle: float) -> float:
+	return chain_length if is_nan(sight_angle) else chain_length * cos(sight_angle)
 
 
 ## Lay a tight chain over the ground: points along each straight stretch, lifted to at
@@ -104,18 +119,30 @@ static func is_good_reading(length: float, a: Vector3, b: Vector3, tolerance_per
 	return absf(length - d) <= d * tolerance_percent * 0.01 + 0.001
 
 
-## Why a chain reading isn't a good measurement, for Grandfather to explain. Takes the same
-## chain as chain_length_along, and the two ground points it was measured between.
-## If pulling the chain tight would have been enough, it's SLACK. Otherwise if the chain
-## goes the long way round, seen from above, it's BENT; if not, the ground is what's wrong.
-static func reading_fault(path: PackedVector3Array, pulled_tight: bool, sag_error: float, levelled: bool, a: Vector3, b: Vector3, tolerance_percent: float) -> ReadingFault:
-	if is_good_reading(chain_length_along(path, pulled_tight, sag_error, levelled), a, b, tolerance_percent):
+## Why a reading isn't a good measurement, for Grandfather to explain. Takes the same
+## chain as chain_length_along, the clinometer's angle (or NOT_SIGHTED), and the two ground
+## points it was measured between.
+## - SLACK: pulling the chain tight would have been enough.
+## - BENT: seen from above, the chain goes the long way round.
+## - SLOPE: the ground climbs too much for a chain alone, and the clinometer wasn't used.
+## - AIM: it was used, and the right angle would have given a good measurement.
+## - HUMP: even the right angle wouldn't have; the ground bulges between the two points.
+static func reading_fault(path: PackedVector3Array, pulled_tight: bool, sag_error: float, sight_angle: float, a: Vector3, b: Vector3, tolerance_percent: float) -> ReadingFault:
+	if is_good_reading(flat_distance(chain_length_along(path, pulled_tight, sag_error), sight_angle), a, b, tolerance_percent):
 		return ReadingFault.NONE
-	if is_good_reading(chain_length_along(path, true, 0.0, levelled), a, b, tolerance_percent):
+	var tight_length := chain_length_along(path, true, 0.0)
+	if is_good_reading(flat_distance(tight_length, sight_angle), a, b, tolerance_percent):
 		return ReadingFault.SLACK
-	if not is_good_reading(chain_length_along(path, true, 0.0, true), a, b, tolerance_percent):
+	var seen_from_above := 0.0
+	for i: int in range(1, path.size()):
+		seen_from_above += ground_distance(path[i - 1], path[i])
+	if not is_good_reading(seen_from_above, a, b, tolerance_percent):
 		return ReadingFault.BENT
-	return ReadingFault.SLOPE
+	if is_nan(sight_angle):
+		return ReadingFault.HUMP if is_good_reading(a.distance_to(b), a, b, tolerance_percent) else ReadingFault.SLOPE
+	if is_good_reading(flat_distance(tight_length, elevation_angle(a, b)), a, b, tolerance_percent):
+		return ReadingFault.AIM
+	return ReadingFault.HUMP
 
 
 ## The steepest even slope (rise over run) a chain laid on the ground can still measure

@@ -8,13 +8,16 @@ extends Node3D
 ## - Use it at a stake or town landmark to hook one end there.
 ## - Walk away: the chain pays out behind you and drags on the ground. You can't walk
 ##   farther than its length from where it's hooked.
-## - It hooks to the top of the stake or marker and hangs between there and your hand.
+## - It hooks to a ring on the stake or marker and hangs between there and your hand.
 ## - It catches on trees, walls and buildings: walk round one and the chain wraps round
 ##   it (walk back the way you came to unwrap it).
 ## - Hold "pull" to pull it tight (you stop walking while you pull).
 ## - Use it again to read the chain: at another stake, or on open ground to drive a new
 ##   stake (if there's one left in the StakeBag). The reading goes into the field book, and the chain stays hooked at the stake
 ##   you just reached, ready for the next leg. Use it at the hooked stake to unhook.
+## - With Grandfather's clinometer, "sight" does the same but first looks back along the
+##   chain (ClinometerSight) for the slope's angle, and the field book gets the flat
+##   distance: chain length x cos(angle). On flat ground there's no need to.
 ## The reading is the chain's real length along its path. A slack, wrapped or sloping
 ## chain reads long, and the map won't come back; nothing here says so (Grandfather can).
 
@@ -25,7 +28,7 @@ signal reading_taken(fault: SurveyMath.ReadingFault)
 ## Standing this close to a stake counts as "at" it.
 const STAKE_PICK_RADIUS: float = 1.3
 ## Readings are taken between points this high above each station's ground (the same
-## at both ends, so the marker's own height never changes a reading).
+## at both ends, so the hook's own height never changes a reading).
 const MEASURE_HEIGHT: float = 1.0
 ## The chain never dips closer to the ground than this.
 const GROUND_CLEARANCE: float = 0.3
@@ -37,6 +40,12 @@ const MAX_BENDS: int = 16
 const WRAP_OFFSET: float = 0.18
 
 var player: Player
+## The clinometer on its tripod, for sighting slopes. Set by the scene.
+var sight: ClinometerSight:
+	set(value):
+		sight = value
+		sight.sighted.connect(_on_sighted)
+		sight.closed.connect(_on_sight_closed)
 ## Ground height at (x, z), so the dragging chain lies on the ground: (x, z) -> float.
 var ground_height: Callable
 ## Whether the chain is in the player's hand (taken out of the backpack).
@@ -59,6 +68,9 @@ var _bend_normals: Array[Vector3] = []
 var _links := MultiMeshInstance3D.new()
 var _tags := MultiMeshInstance3D.new()
 var _prompt: String = ""
+## While sighting: the stake the clinometer stands at, and whether the chain was tight.
+var _sight_target: int = -1
+var _sight_tight: bool = false
 
 
 func _ready() -> void:
@@ -108,6 +120,8 @@ func hook(station: int) -> void:
 
 
 func unhook() -> void:
+	if is_sighting():
+		sight.close()
 	anchor = -1
 	pulling = false
 	_bends.clear()
@@ -122,7 +136,7 @@ func unhook() -> void:
 
 ## The "use tool" button.
 func use() -> void:
-	if not active or player == null:
+	if not active or player == null or is_sighting():
 		return
 	var feet := player.global_position
 	var here := SurveyMap.nearest_station(feet, STAKE_PICK_RADIUS)
@@ -137,24 +151,67 @@ func use() -> void:
 		unhook()
 		return
 
-	var target := here
-	if target < 0:
-		target = SurveyMap.add_station(feet)
-		if target < 0:
-			return
+	var target := here if here >= 0 else SurveyMap.add_station(feet)
+	if target >= 0:
+		_record(target, is_tight(), SurveyMath.NOT_SIGHTED)
+
+
+## The "sight" button: stand the clinometer at the stake here (driving one if there's none)
+## and look back along the chain. The reading is taken when the player reads the angle.
+func start_sighting() -> void:
+	if not _can_sight():
+		return
+	var feet := player.global_position
+	var here := SurveyMap.nearest_station(feet, STAKE_PICK_RADIUS)
+	_sight_tight = is_tight()  # before letting go of the chain to use the clinometer
+	_sight_target = here if here >= 0 else SurveyMap.add_station(feet)
+	if _sight_target < 0:
+		return
+	player.can_move = false
+	player.visible = false
+	sight.open(SurveyMap.mark_position(_sight_target), SurveyMap.mark_position(anchor), ground_height)
+	_update_prompt()
+
+
+func is_sighting() -> bool:
+	return sight != null and sight.is_open()
+
+
+## Whether there's a chain laid out to sight along, and something to stand the clinometer at.
+func _can_sight() -> bool:
+	if not active or player == null or anchor < 0 or sight == null or is_sighting() or not SurveyMap.height_tool:
+		return false
+	var here := SurveyMap.nearest_station(player.global_position, STAKE_PICK_RADIUS)
+	return here != anchor and (here >= 0 or SurveyMap.stakes_in_hand() > 0)
+
+
+func _on_sighted(angle: float) -> void:
+	_record(_sight_target, _sight_tight, angle)
+
+
+func _on_sight_closed() -> void:
+	player.visible = true
+	player.can_move = true
+	_update_prompt()
+
+
+## Write a measurement from the hooked station to `target` in the field book, and hook on there.
+## sight_angle: the slope's angle from the clinometer, or SurveyMath.NOT_SIGHTED.
+func _record(target: int, tight: bool, sight_angle: float) -> void:
 	var up := Vector3(0, MEASURE_HEIGHT, 0)
 	var path := PackedVector3Array([SurveyMap.positions[anchor] + up])
 	path.append_array(PackedVector3Array(_bends))
 	path.append(SurveyMap.positions[target] + up)
 	path = SurveyMath.drape_over_ground(path, ground_height, GROUND_CLEARANCE)  # humps and dips add length
 	var paid_out := _length_of(path)
-	var tight := is_tight()
 	var sag := SurveyMath.sag_error(paid_out)
-	var length := SurveyMath.chain_length_along(path, tight, sag, SurveyMap.height_tool)
+	var length := SurveyMath.flat_distance(SurveyMath.chain_length_along(path, tight, sag), sight_angle)
 	SurveyMap.record_measurement(anchor, target, snappedf(length, 0.1), length)
-	reading_taken.emit(SurveyMath.reading_fault(path, tight, sag, SurveyMap.height_tool,
-			SurveyMap.positions[anchor], SurveyMap.positions[target], SurveyMap.settings.measure_tolerance_percent))
+	# From the target, since that's the end the clinometer looks from.
+	var fault := SurveyMath.reading_fault(path, tight, sag, sight_angle,
+			SurveyMap.positions[target], SurveyMap.positions[anchor], SurveyMap.settings.measure_tolerance_percent)
 	hook(target)  # carry on from here
+	reading_taken.emit(fault)
 
 
 ## Tight if the player is pulling, or has walked out the chain's whole length.
@@ -168,6 +225,10 @@ func _physics_process(_delta: float) -> void:
 	if not active or anchor < 0:
 		_update_prompt()
 		return
+	if is_sighting():
+		player.can_move = false
+		_draw_chain(SurveyMap.positions[_sight_target] + Vector3(0, SurveyMap.HOOK_HEIGHT, 0), _sight_tight)
+		return
 	pulling = Input.is_action_pressed(&"chain_pull")
 	player.can_move = not pulling
 
@@ -178,7 +239,7 @@ func _physics_process(_delta: float) -> void:
 	var pivot := _last_point()
 	var used := _fixed_length()
 	player.set_leash(pivot, maxf(SurveyMap.settings.chain_length - used, 0.5))
-	_draw_chain(hand)
+	_draw_chain(hand, is_tight())
 	_update_prompt()
 
 
@@ -187,9 +248,10 @@ func _on_survey_changed() -> void:
 		unhook()
 
 
-## The top of the stake or marker, where the chain's ring hooks on.
+## The ring on the stake or marker that the chain hooks on.
+
 func _hook_point(station: int) -> Vector3:
-	return SurveyMap.positions[station] + Vector3(0, SurveyMap.marker_height(station), 0)
+	return SurveyMap.positions[station] + Vector3(0, SurveyMap.HOOK_HEIGHT, 0)
 
 
 func _last_point() -> Vector3:
@@ -258,11 +320,11 @@ func _is_clear(from: Vector3, to: Vector3) -> bool:
 
 ## Lay the chain's links along its path. Slack, it droops between the points it hangs
 ## from; pulled tight it runs nearly straight. It never drops below GROUND_CLEARANCE.
-func _draw_chain(hand: Vector3) -> void:
+func _draw_chain(hand: Vector3, tight: bool) -> void:
 	var points := PackedVector3Array([_hook_point(anchor)])
 	points.append_array(PackedVector3Array(_bends))
 	points.append(hand)
-	var sag := 0.008 if is_tight() else 0.05
+	var sag := 0.008 if tight else 0.05
 
 	var samples := PackedVector3Array()
 	samples.append(points[0])
@@ -310,7 +372,9 @@ func _draw_chain(hand: Vector3) -> void:
 ## measurement is any good.
 func _update_prompt() -> void:
 	var text := ""
-	if active and player != null:
+	if is_sighting():
+		text = "[E / A]  Read the angle      [R / LB]  Step back"
+	elif active and player != null:
 		var here := SurveyMap.nearest_station(player.global_position, STAKE_PICK_RADIUS)
 		var have_stake := SurveyMap.stakes_in_hand() > 0
 		if anchor < 0:
@@ -325,6 +389,8 @@ func _update_prompt() -> void:
 			if here < 0:
 				action = "[E / A]  Drive a stake and read the chain" if have_stake else "No stakes left to drive"
 			text = "%s      [Hold right mouse / RT]  Pull tight" % action
+			if _can_sight():
+				text += "      [R / LB]  Look back with the clinometer"
 	if text != _prompt:
 		_prompt = text
 		prompt_changed.emit(text)

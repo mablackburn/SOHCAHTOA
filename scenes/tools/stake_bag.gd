@@ -43,7 +43,7 @@ func _own_stake_here() -> int:
 
 func _update_prompt() -> void:
 	var text := ""
-	if _own_stake_here() >= 0:
+	if _own_stake_here() >= 0 and not (chain != null and chain.is_sighting()):
 		text = "[G / X]  Pull up the stake"
 	if text != _prompt:
 		_prompt = text

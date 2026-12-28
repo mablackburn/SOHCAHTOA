@@ -6,7 +6,9 @@ extends Node3D
 ##   --demo-survey         a few stakes and readings west of the square (good and bad)
 ##   --demo-farm           get the clinometer and survey the farm road, so the farmer walks home
 ##   --demo-hut            survey the west road to Grandfather's old hut (chain only)
-##   --spoil=<slack|bent|slope>  as if a reading had just gone wrong that way
+##   --sight=<a>,<b>[,<off>]  look from station b back to a through the clinometer, aimed
+##                         <off> degrees above the mark (0 if left out)
+##   --spoil=<slack|bent|slope|aim|hump>  as if a reading had just gone wrong that way
 ##   --talk                talk to Grandfather
 ##   --wait=<seconds>      how long to wait before the screenshot (game time)
 ##   --hook=<station>      take out the chain, hooked to this station
@@ -37,6 +39,7 @@ var _screenshot_wait: float = 0.0
 @onready var _player: Player = $Player
 @onready var _chain: MeasuringChain = $MeasuringChain
 @onready var _bag: StakeBag = $StakeBag
+@onready var _sight: ClinometerSight = $ClinometerSight
 @onready var _tool_bar: CanvasLayer = $ToolBar
 @onready var _journal: CanvasLayer = $Journal
 @onready var _bubble: SpeechBubble = $SpeechBubble
@@ -53,6 +56,11 @@ func _ready() -> void:
 
 	_chain.player = _player
 	_chain.ground_height = _world.height_at
+	_sight.rig = _rig
+	_chain.sight = _sight
+	# The walking camera holds still while the player looks through the clinometer.
+	_sight.opened.connect(_set_rig_active.bind(false))
+	_sight.closed.connect(_set_rig_active.bind(true))
 	_bag.player = _player
 	_bag.chain = _chain
 	_tool_bar.setup(_chain, _bag)
@@ -110,9 +118,16 @@ func _physics_process(_delta: float) -> void:
 	_tool_bar.show_interaction(target.prompt() if target != null else "")
 
 
+func _set_rig_active(on: bool) -> void:
+	_rig.set_process(on)
+	_rig.set_process_unhandled_input(on)
+
+
 ## The nearest person or thing the "use" button would act on, or null. With the
 ## chain hooked up and a stake or marker underfoot, the button belongs to the chain.
 func _interactable_in_reach() -> Interactable:
+	if _chain.is_sighting():
+		return null
 	var here := _player.global_position
 	if _chain.anchor >= 0 and SurveyMap.nearest_station(here, MeasuringChain.STAKE_PICK_RADIUS) >= 0:
 		return null
@@ -151,6 +166,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			target.interact()
 		else:
 			_chain.use()
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed(&"tool_sight"):
+		_chain.start_sighting()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed(&"pull_stake"):
 		_bag.pull_up()
@@ -198,8 +216,19 @@ func _handle_test_args() -> void:
 		elif arg == "--demo-hut":
 			_add_demo_hut_survey()
 		elif arg.begins_with("--spoil="):
-			var faults := {"slack": SurveyMath.ReadingFault.SLACK, "bent": SurveyMath.ReadingFault.BENT, "slope": SurveyMath.ReadingFault.SLOPE}
+			var faults := {"slack": SurveyMath.ReadingFault.SLACK, "bent": SurveyMath.ReadingFault.BENT, "slope": SurveyMath.ReadingFault.SLOPE,
+					"aim": SurveyMath.ReadingFault.AIM, "hump": SurveyMath.ReadingFault.HUMP}
 			_world.grandfather.on_reading_taken(faults.get(arg.trim_prefix("--spoil="), SurveyMath.ReadingFault.NONE))
+		elif arg.begins_with("--sight="):
+			var parts := arg.trim_prefix("--sight=").split_floats(",")
+			SurveyMap.set_height_tool(true)
+			_chain.active = true
+			_chain.hook(int(parts[0]))
+			var stand := SurveyMap.positions[int(parts[1])]
+			_player.global_position = stand + Vector3(0, 0.05, 0)
+			_chain.start_sighting()
+			var off := parts[2] if parts.size() > 2 else 0.0
+			_sight.aim(0.0, rad_to_deg(SurveyMath.elevation_angle(stand, SurveyMap.positions[int(parts[0])])) + off)
 		elif arg == "--talk":
 			_world.grandfather.interact()
 		elif arg.begins_with("--wait="):
@@ -259,7 +288,7 @@ func _add_demo_survey() -> void:
 		SurveyMap.record_measurement(pair.x, pair.y, snappedf(a.distance_to(b), 0.1))
 	var slack := SurveyMap.positions[p].distance_to(SurveyMap.positions[q])
 	SurveyMap.record_measurement(p, q, SurveyMath.chain_reading(
-			PackedVector3Array([SurveyMap.positions[p], SurveyMap.positions[q]]), false, SurveyMath.sag_error(slack), false))
+			PackedVector3Array([SurveyMap.positions[p], SurveyMap.positions[q]]), false, SurveyMath.sag_error(slack)))
 
 
 ## Map the farm road, clinometer in hand (it goes over the hills).
@@ -294,25 +323,37 @@ func _add_demo_hut_survey() -> void:
 
 ## A narrow strip of triangles along a route, carrying on from two fixed stations. Every
 ## reading is taken the way the chain takes it (over the ground, and only where nothing is
-## in the way), so this also checks the route can really be mapped with one bag of stakes.
-## Returns the last two stations.
+## in the way, sighting the slope once there's a clinometer), so this also checks the route
+## can really be mapped with one bag of stakes. Returns the last two stations.
 func _add_demo_strip(route: PackedVector2Array, from_point: int, before: int, last: int) -> Vector2i:
 	var side := 1.0
-	# Path points are about 1.5 m apart: a stake every 6 m or so, on alternate sides.
-	for i: int in range(from_point, route.size() + 3, 4):
-		var k := mini(i, route.size() - 1)
-		var along := (route[k] - route[k - 1]).normalized()
-		var spot := route[k] + Vector2(-along.y, along.x) * 2.5 * side
-		if k == route.size() - 1:
-			spot += along * 2.0  # a little past the end, to close round it
+	var at := from_point
+	while true:
+		var spot := _strip_spot(route, at, side)
+		# Path points are about 1.5 m apart: a stake every 6 m or so, on alternate sides, or
+		# closer where a hump would spoil the readings.
+		for closer: int in 3:
+			var ground := _world.ground_point(spot.x, spot.y)
+			if _demo_leg_is_good(SurveyMap.positions[before], ground) and _demo_leg_is_good(SurveyMap.positions[last], ground):
+				break
+			at -= 1
+			spot = _strip_spot(route, at, side)
 		side = -side
 		var stake := _demo_stake(spot)
 		_demo_measure(before, stake)
 		_demo_measure(last, stake)
 		before = last
 		last = stake
+		if at >= route.size() - 1:
+			break
+		at = mini(at + 4, route.size() - 1)
 	return Vector2i(before, last)
 
+
+func _strip_spot(route: PackedVector2Array, at: int, side: float) -> Vector2:
+	var along := (route[at] - route[at - 1]).normalized()
+	var spot := route[at] + Vector2(-along.y, along.x) * 2.5 * side
+	return spot + along * 2.0 if at == route.size() - 1 else spot  # a little past the end, to close round it
 
 ## Drive a stake, pulling up the oldest one if the bag is empty.
 func _demo_stake(spot: Vector2) -> int:
@@ -324,19 +365,37 @@ func _demo_stake(spot: Vector2) -> int:
 
 
 func _demo_measure(a: int, b: int) -> void:
+	var length := _demo_length(SurveyMap.positions[a], SurveyMap.positions[b])
+	if length < 0.0:
+		push_warning("Demo survey: can't measure from station %d to %d" % [a, b])
+		return
+	SurveyMap.record_measurement(a, b, snappedf(length, 0.1), length)
+
+
+func _demo_leg_is_good(a: Vector3, b: Vector3) -> bool:
+	var length := _demo_length(a, b)
+	return length >= 0.0 and SurveyMath.is_good_reading(length, a, b, SurveyMap.settings.measure_tolerance_percent)
+
+
+## What a careful player would measure between two places on the ground: the chain tight, and
+## the slope sighted if there's a clinometer. -1 if something is in the way of the chain
+## or the sight line, or it's too far.
+func _demo_length(a: Vector3, b: Vector3) -> float:
 	var up := Vector3(0, MeasuringChain.MEASURE_HEIGHT, 0)
-	var from := SurveyMap.positions[a] + up
-	var to := SurveyMap.positions[b] + up
-	var query := PhysicsRayQueryParameters3D.create(from, to, 1)
+	var query := PhysicsRayQueryParameters3D.create(a + up, b + up, 1)
 	var terrain := _world.get_node(^"Terrain").get_child(0) as StaticBody3D
 	query.exclude = [terrain.get_rid()]  # the chain lies over the ground; only things on it block it
-	var hit := get_world_3d().direct_space_state.intersect_ray(query)
-	if not hit.is_empty() or SurveyMath.ground_distance(from, to) > SurveyMap.settings.chain_length:
-		push_warning("Demo survey: the chain can't reach from station %d to %d" % [a, b])
-		return
-	var path := SurveyMath.drape_over_ground(PackedVector3Array([from, to]), _world.height_at, MeasuringChain.GROUND_CLEARANCE)
-	var length := SurveyMath.chain_length_along(path, true, 0.0, SurveyMap.height_tool)
-	SurveyMap.record_measurement(a, b, snappedf(length, 0.1), length)
+	var space := get_world_3d().direct_space_state
+	if not space.intersect_ray(query).is_empty() or SurveyMath.ground_distance(a, b) > SurveyMap.settings.chain_length:
+		return -1.0
+	var angle := SurveyMath.NOT_SIGHTED
+	if SurveyMap.height_tool:
+		var mark := Vector3(0, SurveyMap.MARK_HEIGHT, 0)
+		if not space.intersect_ray(PhysicsRayQueryParameters3D.create(b + mark, a + mark, 1)).is_empty():
+			return -1.0
+		angle = SurveyMath.elevation_angle(b, a)
+	var path := SurveyMath.drape_over_ground(PackedVector3Array([a + up, b + up]), _world.height_at, MeasuringChain.GROUND_CLEARANCE)
+	return SurveyMath.flat_distance(SurveyMath.chain_length_along(path, true, 0.0), angle)
 
 func _save_screenshot_and_quit(path: String) -> void:
 	if _screenshot_wait > 0.0:

@@ -1,7 +1,8 @@
 class_name Clinometer
 extends Interactable
 ## Grandfather's clinometer: a brass quarter circle with a plumb line that shows how steep
-## the ground is. With it the chain can measure across slopes (SurveyMap.height_tool).
+## the ground is. With it the chain can measure across slopes (SurveyMap.height_tool); this is
+## the one lying there to be found, and ClinometerSight is what using it looks like.
 ## It lies on a table by his old hut. Like any place it's blank until the land round it is
 ## mapped, and what can't be seen can't be picked up.
 

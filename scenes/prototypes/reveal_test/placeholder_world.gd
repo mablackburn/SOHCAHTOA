@@ -37,6 +37,9 @@ const FARM_PATH: Array[Vector2] = [Vector2(7, 8), Vector2(20, 25), Vector2(36, 4
 const FARM_PASS_HILLS: float = 0.4
 const FARM_PASS_HALF_WIDTH: float = 14.0
 const FARM_PASS_RAMP: float = 30.0
+## How gradually the climb levels off at the top of the pass (0 = a sharp crease, which no
+## leg of the survey could cross, even with the clinometer).
+const FARM_PASS_ROUNDING: float = 0.35
 ## Where the farmer waits in the square, and how far short of the path's end (which runs up
 ## to the farmhouse wall) they stop.
 const FARMER_WAITS_AT := Vector2(4, 3)
@@ -118,7 +121,8 @@ func height_at(x: float, z: float) -> float:
 		var d := Vector2(x - plain.x, z - plain.y).length()
 		hills = minf(hills, smoothstep(plain.z, plain.z + plain.w, d))
 	var from_farm_path := _distance_to_polyline(Vector2(x, z), FARM_PATH)
-	hills = minf(hills, maxf(FARM_PASS_HILLS, smoothstep(FARM_PASS_HALF_WIDTH, FARM_PASS_HALF_WIDTH + FARM_PASS_RAMP, from_farm_path)))
+	var out_of_pass := smoothstep(FARM_PASS_HALF_WIDTH, FARM_PASS_HALF_WIDTH + FARM_PASS_RAMP, from_farm_path)
+	hills = lerpf(_smooth_min(hills, FARM_PASS_HILLS, FARM_PASS_ROUNDING), hills, out_of_pass)
 	var rolling := 1.0
 	for core: Vector3 in CORES:
 		var d := Vector2(x - core.x, z - core.y).length()
@@ -127,6 +131,12 @@ func height_at(x: float, z: float) -> float:
 	var river_distance := _distance_to_polyline(Vector2(x, z), RIVER)
 	var carve := 1.0 - smoothstep(RIVER_HALF_WIDTH, RIVER_HALF_WIDTH + 25.0, river_distance)
 	return lerpf(h, RIVER_BED, carve)
+
+
+## The smaller of two values, but rounded off where they cross (within `rounding`).
+func _smooth_min(a: float, b: float, rounding: float) -> float:
+	var near := maxf(rounding - absf(a - b), 0.0) / rounding
+	return minf(a, b) - near * near * rounding * 0.25
 
 
 ## The ground's colour here, matching the terrain mesh (normals from the 2 m grid) and

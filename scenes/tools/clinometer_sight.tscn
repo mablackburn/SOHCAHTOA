@@ -1,0 +1,21 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/tools/clinometer_sight.gd" id="1_sight"]
+
+[node name="ClinometerSight" type="Node3D"]
+script = ExtResource("1_sight")
+
+[node name="Tripod" type="Node3D" parent="."]
+
+[node name="Camera" type="Camera3D" parent="."]
+fov = 25.0
+near = 0.3
+far = 1500.0
+
+[node name="Instrument" type="Node3D" parent="Camera"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.6)
+
+[node name="Scale" type="Node3D" parent="Camera/Instrument"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.14, 0.03, 0)
+
+[node name="String" type="Node3D" parent="Camera/Instrument/Scale"]

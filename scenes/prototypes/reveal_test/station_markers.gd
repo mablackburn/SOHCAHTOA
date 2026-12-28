@@ -1,7 +1,8 @@
 extends Node3D
 ## Draws the survey stations as they'd look in the real world: the corners of the town's
 ## founding triangle are carved stone pillars with a brass cap and hook ring, the player's
-## stakes are plain wooden stakes with a strip of red cloth. Nothing shows how they're connected or how far apart they are —
+## stakes are plain wooden stakes with a strip of red cloth. All of them carry a painted
+## band at SurveyMap.MARK_HEIGHT for the clinometer to sight. Nothing shows how they're connected or how far apart they are —
 ## that only goes on the player's map.
 ## Testing only: with SurveyMap.debug_truth on, every measurement is drawn as a line
 ## (green = good, red = bad) with its reading.
@@ -13,10 +14,16 @@ var _stake_mesh := CylinderMesh.new()
 var _cloth_mesh := BoxMesh.new()
 var _marker_mesh := CylinderMesh.new()
 var _cap_mesh := CylinderMesh.new()
+var _stake_band := CylinderMesh.new()
+var _stake_band_edge := CylinderMesh.new()
+var _marker_band := CylinderMesh.new()
+var _marker_band_edge := CylinderMesh.new()
 var _wood := StandardMaterial3D.new()
 var _cloth := StandardMaterial3D.new()
 var _stone := StandardMaterial3D.new()
 var _brass := StandardMaterial3D.new()
+var _band_white := StandardMaterial3D.new()
+var _band_dark := StandardMaterial3D.new()
 var _good_line := StandardMaterial3D.new()
 var _bad_line := StandardMaterial3D.new()
 var _line_mesh := ImmediateMesh.new()
@@ -37,6 +44,13 @@ func _ready() -> void:
 	_cap_mesh.top_radius = 0.1
 	_cap_mesh.bottom_radius = 0.12
 	_cap_mesh.height = 0.06
+	# White between two dark rings: it shows against wood, stone, grass and blank paper alike.
+	_size_band(_stake_band, 0.05, 0.08, 12)
+	_size_band(_stake_band_edge, 0.048, 0.13, 12)
+	_size_band(_marker_band, 0.175, 0.08, 4)
+	_size_band(_marker_band_edge, 0.172, 0.13, 4)
+	_band_white.albedo_color = Color(0.98, 0.97, 0.93)
+	_band_dark.albedo_color = Color(0.1, 0.09, 0.1)
 	_wood.albedo_color = Color(0.55, 0.38, 0.2)
 	_wood.roughness = 0.9
 	_cloth.albedo_color = Color(0.8, 0.12, 0.1)
@@ -70,14 +84,27 @@ func _rebuild() -> void:
 			var pillar := _add_mesh(_marker_mesh, _stone, base + Vector3(0, MARKER_HEIGHT * 0.5 - 0.03, 0))
 			pillar.rotation.y = PI * 0.25
 			_add_mesh(_cap_mesh, _brass, base + Vector3(0, MARKER_HEIGHT - 0.03, 0))
+			for band: MeshInstance3D in [
+					_add_mesh(_marker_band, _band_white, SurveyMap.mark_position(i)),
+					_add_mesh(_marker_band_edge, _band_dark, SurveyMap.mark_position(i))]:
+				band.rotation.y = PI * 0.25
 		else:
 			_add_mesh(_stake_mesh, _wood, base + Vector3(0, STAKE_HEIGHT * 0.5, 0))
-			_add_mesh(_cloth_mesh, _cloth, base + Vector3(0.04, STAKE_HEIGHT - 0.2, 0))
+			_add_mesh(_cloth_mesh, _cloth, base + Vector3(0.04, SurveyMap.MARK_HEIGHT - 0.25, 0))
+			_add_mesh(_stake_band, _band_white, SurveyMap.mark_position(i))
+			_add_mesh(_stake_band_edge, _band_dark, SurveyMap.mark_position(i))
 
 	_line_mesh.clear_surfaces()
 	if OS.is_debug_build() and SurveyMap.debug_truth:
 		_draw_truth(true, _good_line)
 		_draw_truth(false, _bad_line)
+
+
+func _size_band(mesh: CylinderMesh, radius: float, height: float, sides: int) -> void:
+	mesh.top_radius = radius
+	mesh.bottom_radius = radius
+	mesh.height = height
+	mesh.radial_segments = sides
 
 
 func _add_mesh(mesh: Mesh, material: Material, at: Vector3) -> MeshInstance3D:

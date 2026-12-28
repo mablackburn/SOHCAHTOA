@@ -22,14 +22,27 @@ const REMARKS: Dictionary = {
 	SurveyMath.ReadingFault.SLOPE: [
 		"That's a hill you're on! A chain laid up a slope measures the slope, and that's longer than the ground on a map. Come and see me. I know what you need.",
 		"Still the hill. That chain can't do it alone. Come and see me."],
+	SurveyMath.ReadingFault.AIM: [
+		"You weren't on the mark! Every stake has a white band, just as high as the tripod. Put the cross-wires right on it.",
+		"Off the mark again. Cross-wires on the white band, then read it."],
+	SurveyMath.ReadingFault.HUMP: [
+		"There's a hump between your stakes! The chain went up and over it. Put a stake on top and measure each side.",
+		"Another hump. Shorter legs, with a stake where the ground changes."],
 }
+## What he says instead about slopes once the player has the clinometer.
+const SLOPE_WITH_TOOL: Array[String] = [
+	"That's a slope, and you only read the chain! Look back with the clinometer, and the extra comes off.",
+	"A slope again. Look back along it with the clinometer."]
 const TALK: Dictionary = {
 	Topic.CHAIN: "That's only the old well chain, you know. It was made to drop straight down and find the water, which is what the brass tags are for. Nobody meant it for maps! But on flat ground it's honest, and it's what we have.",
 	Topic.FIXING: "One distance only tells you how far. Measure to the same stake from two places you're sure of, and there's just one spot it can be. Then you're sure of that one too.",
 	Topic.NEXT_TOOL: "For hills you want my clinometer. It tells you how steep the ground is, so you can take the extra back off. I left it at my old hut, along the west road, before the land drops to the river. It's flat all the way. The chain will get you there.",
 }
-const TALK_WITH_TOOL: String = "Read the slope, take off the extra, and a hill's no worse than a field. What you measured up there before is still wrong, mind. Measure it again. The farm road's waiting."
-const FOUND_TOOL: String = "You found my clinometer! Now that hill can't fool you. Go back and measure it again."
+const TALK_WITH_TOOL: Array[String] = [
+	"Pull the chain tight, stand the clinometer at your stake, and look back at the white band on the other one. Read the slope, take off the extra, and a hill's no worse than a field.",
+	"Why's the band as high as the tripod? So your eye runs level with the ground, up the hill or down it. Look at the top of the stake instead and you've measured a steeper hill than the one you're on.",
+	"What you measured up there before is still wrong, mind. Measure it again. The farm road's waiting."]
+const FOUND_TOOL: String = "You found my clinometer! It stands on its three legs at your stake. Look back along the chain to the white band on the other stake, and the string shows you the slope. Go and try it on that hill!"
 
 ## How far away (metres) the player can still hear him: the town and the foot of the hills.
 @export var hearing_range: float = 95.0
@@ -44,6 +57,7 @@ var player: Node3D
 
 var _fault_counts: Dictionary = {}  # SurveyMath.ReadingFault -> int
 var _next_topic: Topic = Topic.CHAIN
+var _next_tool_topic: int = 0
 
 @onready var _body: Node3D = $Body
 
@@ -54,13 +68,14 @@ func prompt() -> String:
 
 func interact() -> void:
 	if SurveyMap.height_tool:
-		said.emit(TALK_WITH_TOOL)
+		said.emit(TALK_WITH_TOOL[_next_tool_topic])
+		_next_tool_topic = (_next_tool_topic + 1) % TALK_WITH_TOOL.size()
 		return
 	said.emit(TALK[_next_topic])
 	_next_topic = ((_next_topic + 1) % Topic.size()) as Topic
 
 
-## The player has just read the chain. `fault`: what spoiled the reading, if anything.
+## The player has just taken a reading. `fault`: what spoiled the reading, if anything.
 func on_reading_taken(fault: SurveyMath.ReadingFault) -> void:
 	if fault == SurveyMath.ReadingFault.NONE or not _in_earshot():
 		return
@@ -68,13 +83,17 @@ func on_reading_taken(fault: SurveyMath.ReadingFault) -> void:
 		_next_topic = Topic.NEXT_TOOL  # so a visit gives the answer straight away
 	var count: int = _fault_counts.get(fault, 0)
 	_fault_counts[fault] = count + 1
+	var remarks: Array = REMARKS[fault]
+	if fault == SurveyMath.ReadingFault.SLOPE and SurveyMap.height_tool:
+		remarks = SLOPE_WITH_TOOL
 	if count == 0:
-		said.emit(REMARKS[fault][0])
+		said.emit(remarks[0])
 	elif count % remark_every == 0:
-		said.emit(REMARKS[fault][1])
+		said.emit(remarks[1])
 
 
 func on_tool_found() -> void:
+	_fault_counts.erase(SurveyMath.ReadingFault.SLOPE)  # he has something new to say about slopes
 	if _in_earshot():
 		said.emit(FOUND_TOOL)
 
