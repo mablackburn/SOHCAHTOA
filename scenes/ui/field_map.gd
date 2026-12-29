@@ -1,5 +1,5 @@
 class_name FieldMap
-extends Control
+extends HandDrawnPage
 ## The player's own map, drawn the way a surveyor plots a field book: only from what was
 ## recorded, never from the true world.
 ## - The founding triangle: the town square's three corner markers (△) and its sides,
@@ -11,7 +11,7 @@ extends Control
 ##   The short arcs stay on the page where they cross: a crisp X is a strong fix, arcs
 ##   that barely part are a weak one (nothing says so in words).
 ## - A groma sighting: a straight brown line from where it stood, with a small square there if
-##   it was a right angle. A point with no two readings is plotted where its lines cross.
+##   it was a right angle. In Explore mode only accurate ones are drawn, as soon as they're taken. A point with no two readings is plotted where its lines cross.
 ## - Every reading between two plotted points: a pencil line labelled with the reading.
 ## - Explore mode only: buildings, walls, hedges, trees, paths and the river inside mapped
 ##   land, and the player's own position. (In Cartographer mode they'll have to be surveyed.)
@@ -24,8 +24,6 @@ extends Control
 ## edges, hachures (short downhill strokes) on steep ground, and scalloped tree symbols.
 ## Every wobble is seeded from world positions, so the drawing never shimmers.
 
-const PAPER := Color(0.93, 0.89, 0.78)
-const INK := Color(0.2, 0.16, 0.12)
 const PENCIL := Color(0.3, 0.28, 0.26, 0.85)
 const ARC_INK := Color(0.42, 0.24, 0.12, 0.9)  # compass arcs at crossings: brown pencil
 const ARC_HALF_ANGLE: float = 0.35  # radians either side of the stake's rough bearing
@@ -74,7 +72,6 @@ var _land_edges: Array[PackedVector2Array] = []
 var _hachures: Array[PackedVector2Array] = []
 ## Uneven watercolour, in world units.
 var _wash_noise := FastNoiseLite.new()
-var _paper: ColorRect
 
 var _zoom: float = 1.0
 var _pan := Vector2.ZERO  # page pixels
@@ -89,35 +86,9 @@ func _ready() -> void:
 	_wash_noise.seed = 7
 	_wash_noise.frequency = 0.05
 	_wash_noise.fractal_octaves = 3
-	# The paper, drawn behind everything on the page.
-	_paper = ColorRect.new()
-	_paper.name = "Paper"
-	_paper.show_behind_parent = true
-	_paper.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_paper.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var paper_material := ShaderMaterial.new()
-	paper_material.shader = preload("res://scenes/ui/map_paper.gdshader")
-	_paper.material = paper_material
-	add_child(_paper)
+	_add_paper()
 	SurveyMap.changed.connect(refresh)
-	resized.connect(_on_resized)
 	refresh()
-
-
-func _on_resized() -> void:
-	_update_paper()
-	queue_redraw()
-
-
-func _update_paper() -> void:
-	if _paper == null:
-		return
-	var m := _paper.material as ShaderMaterial
-	var s := SurveyMap.settings
-	m.set_shader_parameter(&"paper", PAPER)
-	m.set_shader_parameter(&"grain", s.map_paper_grain)
-	m.set_shader_parameter(&"age", s.map_paper_age)
-	m.set_shader_parameter(&"page_size", size)
 
 
 ## Work out what the field book lets us plot, then redraw.
@@ -288,11 +259,6 @@ func _build_hachures() -> void:
 		row += 1
 
 
-## A steady number in [0, 1) from a point, for wobbles that never change between frames.
-static func _hash(p: Vector2) -> float:
-	return fposmod(sin(p.dot(Vector2(12.9898, 78.233))) * 43758.5453, 1.0)
-
-
 ## Explore mode: what's really on the island, wherever the land is mapped.
 func _find_shown_features() -> void:
 	for f: Dictionary in SurveyMap.features:
@@ -364,6 +330,8 @@ func _readings_to_plotted(station: int) -> Array[Array]:
 func _plot_from_lines(station: int) -> Variant:
 	var lines: Array[Dictionary] = []
 	for s: Dictionary in SurveyMap.sightings:
+		if not s["good"] and not SurveyMap.cartographer_mode:
+			continue
 		var line := _sighted_line(s, station)
 		if not line.is_empty():
 			lines.append(line)
@@ -425,10 +393,18 @@ func _along(line: Dictionary, p: Vector2) -> Vector2:
 	return line["dir"] if line.has("dir") else (p - (line["centre"] as Vector2)).normalized().orthogonal()
 
 
-## What to draw for each sighting whose stand is plotted: to the target if that's plotted,
-## otherwise a line running off that way.
+## What to draw for each sighting. Explore mode: every accurate one, straight away, running on
+## a little past a target that isn't placed yet, so two of them visibly cross; an inaccurate one
+## leaves no line. Cartographer mode: any sighting whose stand is plotted, right or wrong.
 func _find_sight_lines() -> void:
 	for s: Dictionary in SurveyMap.sightings:
+		if not SurveyMap.cartographer_mode:
+			if s["good"]:
+				var stand := _xz(s["stand"])
+				var target := _xz(s["target"])
+				var end := target if _plotted.has(s["target"]) else target + (target - stand).normalized() * 8.0
+				_sight_lines.append([stand, end, _xz(s["reference"]) if int(s["turns"]) % 2 == 1 else null])
+			continue
 		if not _plotted.has(s["stand"]):
 			continue
 		var from: Vector2 = _plotted[s["stand"]]
@@ -546,7 +522,7 @@ func _draw() -> void:
 	for arc: Array in _arcs:
 		bounds = bounds.expand(arc[0] + Vector2.from_angle(arc[2]) * float(arc[1]))
 	for line: Array in _sight_lines:
-		bounds = bounds.expand(line[1])
+		bounds = bounds.expand(line[0]).expand(line[1])
 	if _shows_player():
 		bounds = bounds.expand(_player_xz())
 	bounds = bounds.grow(12.0)
@@ -734,67 +710,6 @@ func _draw_features(to_page: Callable, scale: float) -> void:
 						page.append(to_page.call(p))
 					draw_colored_polygon(page, style[0])
 					_hand_outline(page, points, style[1], 1.3, 3.0 if kind == "building" else 0.0)
-
-
-# --- Hand-drawn strokes ---------------------------------------------------------------
-
-## Points along a line drawn by hand from a to b (page pixels): it wanders a little either
-## side, bows slightly, and runs up to `overshoot` pixels past each end, as a pen does at a
-## corner. `seed` (a world point) keeps the same wobble every frame.
-func _hand_points(a: Vector2, b: Vector2, seed: Vector2, overshoot: float = 0.0) -> PackedVector2Array:
-	var wobble := SurveyMap.settings.map_wobble
-	var length := a.distance_to(b)
-	if length < 0.5 or wobble <= 0.0 and overshoot <= 0.0:
-		return PackedVector2Array([a, b])
-	var dir := (b - a) / length
-	var side := Vector2(-dir.y, dir.x)
-	var start := a - dir * overshoot * (0.3 + 0.7 * _hash(seed))
-	var end := b + dir * overshoot * (0.3 + 0.7 * _hash(seed + Vector2(3.1, 7.7)))
-	var total := start.distance_to(end)
-	var steps := clampi(ceili(total / 8.0), 2, 240)
-	var phase1 := _hash(seed + Vector2(1.7, 9.2)) * TAU
-	var phase2 := _hash(seed + Vector2(8.4, 0.6)) * TAU
-	var bow := (_hash(seed + Vector2(5.3, 2.1)) - 0.5) * 2.0 * wobble * minf(total / 150.0, 1.5)
-	var points := PackedVector2Array()
-	for k: int in steps + 1:
-		var u := float(k) / steps
-		var t := u * total
-		var middle := sin(PI * u)
-		# Without overshoot the line meets its ends exactly (so pieces join up).
-		var envelope := middle if overshoot <= 0.0 else 0.35 + 0.65 * middle
-		var off := wobble * (0.6 * sin(t / 27.0 + phase1) + 0.35 * sin(t / 9.0 + phase2)) * envelope
-		points.append(start.lerp(end, u) + side * (off + bow * middle))
-	return points
-
-
-## A hand-drawn line: wandering, overshooting, pressed a little harder in places.
-func _hand_line(a: Vector2, b: Vector2, seed: Vector2, colour: Color, width: float, overshoot: float = 0.0) -> void:
-	_hand_stroke(_hand_points(a, b, seed, overshoot), seed, colour, width)
-
-
-## Draw a stroke whose ink varies a little along its length (pen pressure).
-func _hand_stroke(points: PackedVector2Array, seed: Vector2, colour: Color, width: float) -> void:
-	if points.size() < 2:
-		return
-	var colours := PackedColorArray()
-	var phase := _hash(seed + Vector2(4.4, 4.4)) * TAU
-	for k: int in points.size():
-		var pressure := 0.78 + 0.22 * sin(float(k) * 0.45 + phase)
-		colours.append(Color(colour, colour.a * pressure))
-	draw_polyline_colors(points, colours, width, true)
-
-
-## A hand-drawn arc, as swung with compasses whose point slipped a little.
-func _hand_arc(centre: Vector2, radius: float, from: float, to: float, seed: Vector2, colour: Color, width: float) -> void:
-	var wobble := SurveyMap.settings.map_wobble * 0.6
-	var steps := clampi(ceili(absf(to - from) * radius / 6.0), 4, 64)
-	var phase := _hash(seed) * TAU
-	var points := PackedVector2Array()
-	for k: int in steps + 1:
-		var angle := lerpf(from, to, float(k) / steps)
-		var r := radius + wobble * sin(angle * radius / 20.0 + phase)
-		points.append(centre + Vector2.from_angle(angle) * r)
-	_hand_stroke(points, seed, colour, width)
 
 
 ## A shape's outline drawn side by side by hand, corners crossing slightly.

@@ -8,6 +8,8 @@ extends Interactable
 ## The origin is at his feet. People are always visible, so he uses normal materials.
 
 signal said(text: String)
+## He has drawn the player how to use the groma (once, the first visit with it).
+signal drew_sketch
 
 enum Topic { CHAIN, FIXING, NEXT_TOOL }
 
@@ -67,6 +69,7 @@ const TALK_WITH_GROMA: Array[String] = [
 	"A groma knows two things: straight on, and dead square. Walk until two of your stakes and the pole are all in one line. Or walk until the pole is square to your line. Either will do.",
 	"The Romans measured rivers lying down, so to speak. They paced out the same triangle on dry land, turned over, and measured that one instead.",
 	"One line and one chain length will place a stake too. You don't always need two of the same."]
+const SKETCH: String = "There, that's the way of it. Keep the drawing, it's in your journal. Now take that groma [b]west[/b], past my hut, to the river!"
 const FOUND_TOOL: String = "You found my clinometer! It stands on its three legs at your stake. Look back along the chain to the white band on the other stake, and the string shows you the slope. Try it on the farm road, [b]southeast[/b] of the square!"
 
 ## How far away (metres) the player can still hear him: the town, the foot of the
@@ -88,6 +91,7 @@ var _narrow_seen: Dictionary = {}  # SurveyMap.narrow_crossings() last time
 var _next_topic: Topic = Topic.CHAIN
 var _next_tool_topic: int = 0
 var _next_groma_topic: int = 0
+var _has_drawn: bool = false
 
 @onready var _body: Node3D = $Body
 
@@ -112,6 +116,11 @@ func prompt() -> String:
 
 
 func interact() -> void:
+	if SurveyMap.groma and not _has_drawn:
+		_has_drawn = true
+		said.emit(SKETCH)
+		drew_sketch.emit()
+		return
 	if SurveyMap.groma:
 		said.emit(TALK_WITH_GROMA[_next_groma_topic])
 		_next_groma_topic = (_next_groma_topic + 1) % TALK_WITH_GROMA.size()

@@ -24,7 +24,7 @@ const WAITING_WITH_TOOL: Array[String] = [
 	"[b]Southeast[/b], over the hills. As soon as I can see the whole road, I'm off!"]
 const WALKING_LINE: String = "I can see the road! Follow me, [b]southeast[/b] to the farm. I've something there for you."
 const HOME_AGAIN: String = "Home! I thought I'd never see it again. Come and see me at the farm: I've a groma for you, for measuring across the river."
-const GIFT: String = "Take my groma! I square my fields with it. Line two strings up on a stake, and the other two point dead square to it, as far as you can see. Take it [b]west[/b] to the river. The bridge is down, and the hamlet can't buy my wheat until it's back."
+const GIFT: String = "Take my groma! I square my fields with it. Show it to Grandfather, [b]northwest[/b] in the square: he'll draw you how it works. Then take it [b]west[/b] to the river. The bridge is down, and the hamlet can't buy my wheat until it's back."
 const AFTER_GIFT: Array[String] = [
 	"Straight lines and square corners, that's all it knows. It won't tell you how far.",
 	"The hamlet folk are stuck across the river, out [b]west[/b]. Last I saw, they were stood on the bank waving poles about."]

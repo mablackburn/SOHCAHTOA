@@ -235,6 +235,8 @@ Every part of real map making should have its own step in play, so the clinomete
 - In play (first person): stand it at a stake or on open ground, turn it until the near and far strings line up on a stake, and set the cross. Then look round it along any arm, shuffling along the line until something sits behind both strings, and write it down.
 - **The map only cares whether it's accurate, not how it was done.** Every reading or sighting is a line the point must be on: a chain reading is a circle, a sighting is a straight line (or, for a stand seeing two points at a right angle, the circle through both). Where any two cross at 20° or more, the point is fixed. So two stakes in line with the pole from two places, a right angle and a line, or a line and one chain reading all work.
 - A good sighting between two fixed points counts as a known side, so land can fill in across water nobody has crossed. A sighting that's off (more than 0.5°, tunable) keeps the land white, like a wrong reading.
+- **Grandfather draws it.** The first time the player visits him with the groma, he sketches the whole method in four small pictures. It opens at once and stays as a page in the journal, to look at by the river. He can do the same for later tools.
+- In Explore mode an accurate sighting draws its line on the map page as soon as it's taken; an inaccurate one leaves nothing.
 - Grandfather explains: the cross not set on a stake, nothing on the strings, off the strings, and lines that cross too thinly.
 - Its limit, which sets up the next tool: only straight lines and right angles, and only as far as the eye can make out.
 

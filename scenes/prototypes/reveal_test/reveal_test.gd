@@ -13,6 +13,7 @@ extends Node3D
 ##   --groma[=<yaw>[,set]] unlock the groma and stand it where the player is, looking that way
 ##                         (degrees, 0 = north), with the cross set if asked
 ##   --spoil=<slack|bent|slope|aim|hump>  as if a reading had just gone wrong that way
+##   --sketch              visit Grandfather with the groma, so he draws how to use it
 ##   --talk[=farmer]       talk to Grandfather, or to the farmer
 ##   --wait=<seconds>      how long to wait before the screenshot (game time)
 ##   --hook=<station>      take out the chain, hooked to this station
@@ -83,6 +84,7 @@ func _ready() -> void:
 	var grandfather := _world.grandfather
 	grandfather.player = _player
 	grandfather.said.connect(func(text: String) -> void: _bubble.say(grandfather, "Grandfather", text))
+	grandfather.drew_sketch.connect(_journal.show_sketch)
 	_chain.reading_taken.connect(grandfather.on_reading_taken)
 	_chain.hanging_triangle_closed.connect(grandfather.on_hanging_triangle_closed)
 	_world.clinometer.picked_up.connect(grandfather.on_tool_found)
@@ -272,6 +274,9 @@ func _handle_test_args() -> void:
 			_sight.aim(0.0, rad_to_deg(SurveyMath.elevation_angle(stand, SurveyMap.positions[int(parts[0])])) + off)
 		elif arg == "--talk":
 			_world.grandfather.interact()
+		elif arg == "--sketch":
+			SurveyMap.set_groma(true)
+			_world.grandfather.interact.call_deferred()
 		elif arg == "--talk=farmer":
 			_world.farmer.interact()
 		elif arg.begins_with("--wait="):

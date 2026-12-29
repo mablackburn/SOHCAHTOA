@@ -1,5 +1,6 @@
 extends CanvasLayer
-## The journal (Tab / View button): the player's map and their backpack.
+## The journal (Tab / View button): the player's map, their backpack, and Grandfather's sketch
+## of the groma once he has drawn it.
 ## Opening it pauses the game and frees the mouse cursor; closing it puts things back.
 ## Switch pages with the tabs, Q / E, or LB / RB.
 
@@ -16,6 +17,8 @@ var _stakes_label: Label
 var _clinometer_label: Label
 var _groma_button: Button
 var _empty_slot: Label
+var _sketch_page: VBoxContainer
+var _sketch: GromaSketch
 var _mouse_mode_before: Input.MouseMode = Input.MOUSE_MODE_VISIBLE
 
 
@@ -29,6 +32,13 @@ func setup(chain: MeasuringChain, groma: Groma) -> void:
 ## Testing: zoom the map page in on its centre.
 func zoom_map(factor: float) -> void:
 	_map._zoom_at(_map.size * 0.5, factor)
+
+
+## Grandfather has drawn the groma sketch: keep it as a page, and look at it now.
+func show_sketch() -> void:
+	_tabs.set_tab_hidden(_sketch_page.get_index(), false)
+	_tabs.current_tab = _sketch_page.get_index()
+	set_open(true)
 
 
 func is_open() -> bool:
@@ -98,6 +108,18 @@ func _ready() -> void:
 	list.add_child(_empty_slot)
 	list.add_child(_item_label("— empty —", 0.45))
 
+	_sketch_page = VBoxContainer.new()
+	_sketch_page.name = "Sketch"
+	_tabs.add_child(_sketch_page)
+	_sketch = GromaSketch.new()
+	_sketch.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_sketch_page.add_child(_sketch)
+	var buttons := _item_label("Groma:   Q / Y  take it out      E / A  stand it, set the cross, sight      A, D / left stick  shuffle      R / LB  step back")
+	buttons.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_sketch_page.add_child(buttons)
+	_tabs.set_tab_title(_sketch_page.get_index(), "Grandfather's sketch")
+	_tabs.set_tab_hidden(_sketch_page.get_index(), true)
+
 	var hint := Label.new()
 	hint.text = "Tab / View: close     Q / E or LB / RB: change page     Map: wheel or D-pad zooms, drag or left stick moves, middle click or R3 resets"
 	hint.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
@@ -122,7 +144,10 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif is_open() and (event.is_action_pressed(&"journal_prev_page") or event.is_action_pressed(&"journal_next_page")):
 		var step := -1 if event.is_action_pressed(&"journal_prev_page") else 1
-		_tabs.current_tab = wrapi(_tabs.current_tab + step, 0, _tabs.get_tab_count())
+		var page := wrapi(_tabs.current_tab + step, 0, _tabs.get_tab_count())
+		if _tabs.is_tab_hidden(page):
+			page = wrapi(page + step, 0, _tabs.get_tab_count())
+		_tabs.current_tab = page
 		_focus_page()
 		get_viewport().set_input_as_handled()
 	elif is_open() and event.is_action_pressed(&"ui_cancel"):
@@ -150,6 +175,8 @@ func set_open(open: bool) -> void:
 func _focus_page() -> void:
 	if _tabs.get_current_tab_control().name == &"Backpack":
 		_chain_button.grab_focus()
+	elif _tabs.get_current_tab_control() == _sketch_page:
+		_sketch.grab_focus()
 	else:
 		_map.grab_focus()  # so the stick and D-pad move and zoom the map
 
