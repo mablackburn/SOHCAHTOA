@@ -218,6 +218,19 @@ func _test_connectivity() -> void:
 	_check(kept.has(Vector2i(0, 1)) and not kept.has(Vector2i(1, 2)) and kept.has(Vector2i(3, 4)),
 			"a stake pulled before it was fixed loses its links; a fixed one keeps them")
 
+	# Triangle 0-1-2 hanging off fixed stake 0, with side 1-2 measured wrong.
+	var sides: Array[Vector2i] = [Vector2i(0, 1), Vector2i(0, 2)]
+	var wrong: Array[Vector2i] = [Vector2i(1, 2)]
+	var standing: Array[bool] = [false, false, false]
+	var only_first: Array[bool] = [true, false, false]
+	var doubtful := Survey.doubtful_stations(wrong, standing, only_first)
+	_check(doubtful == ([false, true, true] as Array[bool]), "a wrong reading puts both its unfixed stakes in doubt")
+	_check(Survey.drop_links_at(sides, doubtful).is_empty(), "...so the good readings to them show nothing either")
+	var from_fixed: Array[Vector2i] = [Vector2i(0, 2)]
+	_check(Survey.doubtful_stations(from_fixed, standing, only_first) == ([false, false, true] as Array[bool]), "a fixed stake is never in doubt; the new one is")
+	var second_pulled: Array[bool] = [false, false, true]
+	_check(not Survey.doubtful_stations(wrong, second_pulled, only_first).has(true), "pulling up the far stake clears the doubt, since it can't be measured again")
+
 
 ## What decides whether islanders can see the way.
 func _test_distance_from_survey() -> void:

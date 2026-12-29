@@ -93,6 +93,7 @@ How finished an area looks depends on **how well it is surveyed**:
 - **A single distance is not enough for color.** A measured distance only brings the land along it to Faded or Sketched.
 - **Full color needs verified triangulation.** A stake becomes **fixed** when it has been measured from **two known points** (town landmarks or other fixed stakes). Two distances from two known points pin down exactly where a point is. Land inside a triangle of fixed points comes back in full color.
 - **Color only comes from the town.** Work not tied back to the founding triangle can only reach Sketched.
+- **A wrong measurement keeps the land white.** If a stake that isn't fixed yet has a wrong measurement, everything measured to it goes blank, good measurements included, until the wrong one is taken again. So the player sees at once that something is off, though not what (that's Grandfather's job). A stake that good measurements still fix is never wiped.
 - Bands blend smoothly into each other.
 - **Decided (to be confirmed by playing):** Faded is enough for islanders to travel, because paths are visible there. The whole route must be visible, end to end; if part of it disappears while someone is walking, they stop until it's back.
 

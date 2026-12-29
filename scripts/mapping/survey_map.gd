@@ -43,7 +43,7 @@ var cartographer_mode: bool = false
 var measurements: Array[Dictionary] = []
 
 ## Worked out from the above:
-## Pairs with a good measurement.
+## Pairs with a good measurement that shows (none to a lost stake or one in doubt: _rebuild).
 var good_pairs: Array[Vector2i] = []
 ## Whether each station is fixed (known for certain).
 var fixed: Array[bool] = []
@@ -331,9 +331,13 @@ func save_defaults() -> Error:
 func _rebuild() -> void:
 	var count := positions.size()
 	good_pairs.clear()
+	var bad_pairs: Array[Vector2i] = []
 	for m: Dictionary in measurements:
+		var pair := Vector2i(m["a"], m["b"])
 		if m["good"]:
-			good_pairs.append(Vector2i(m["a"], m["b"]))
+			good_pairs.append(pair)
+		else:
+			bad_pairs.append(pair)
 	# The founding corners are only known once the founding triangle is on the map.
 	var known: Array[bool] = []
 	for i: int in count:
@@ -344,6 +348,9 @@ func _rebuild() -> void:
 	# stations fix others.) They stay in the field book, and come back if the stake is fixed
 	# later from readings already taken.
 	good_pairs = SurveyMath.drop_lost_links(good_pairs, pulled, fixed)
+	# A wrong reading leaves the land round its stake blank, good readings to it included, so
+	# the player sees at once that something's wrong. (Can't unfix anything, as above.)
+	good_pairs = SurveyMath.drop_links_at(good_pairs, SurveyMath.doubtful_stations(bad_pairs, pulled, fixed))
 	connected = SurveyMath.connected_to_roots(count, good_pairs, known)
 
 	# Known sides: good measurements, plus the founding triangle's own sides.

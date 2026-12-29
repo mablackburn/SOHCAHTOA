@@ -340,6 +340,33 @@ static func drop_lost_links(links: Array[Vector2i], pulled: Array[bool], fixed: 
 	return kept
 
 
+## Stations in doubt: not fixed, and with a wrong reading to another standing stake. Nobody
+## can say which end of a wrong reading is out of place, so nothing measured to a stake in
+## doubt shows until that reading is taken again, or good ones fix the stake. Fixed stations
+## are never in doubt: what's mapped stays mapped. A reading to a stake since pulled up is
+## ignored, because it can't be taken again.
+static func doubtful_stations(bad: Array[Vector2i], pulled: Array[bool], fixed: Array[bool]) -> Array[bool]:
+	var doubtful: Array[bool] = []
+	doubtful.resize(fixed.size())
+	doubtful.fill(false)
+	for pair: Vector2i in bad:
+		if pulled[pair.x] or pulled[pair.y]:
+			continue
+		for station: int in [pair.x, pair.y]:
+			if not fixed[station]:
+				doubtful[station] = true
+	return doubtful
+
+
+## Links with neither end among the `hidden` stations.
+static func drop_links_at(links: Array[Vector2i], hidden: Array[bool]) -> Array[Vector2i]:
+	var kept: Array[Vector2i] = []
+	for link: Vector2i in links:
+		if not hidden[link.x] and not hidden[link.y]:
+			kept.append(link)
+	return kept
+
+
 ## Which stations can reach a root station (the town square) by following links.
 static func connected_to_roots(station_count: int, links: Array[Vector2i], is_root: Array[bool]) -> Array[bool]:
 	var neighbours: Array[PackedInt32Array] = []
