@@ -69,6 +69,7 @@ Pressing **Tab** (View button on a controller) opens the journal and pauses the 
   - A stake with one reading from a plotted point: a short **compass arc** at that distance.
   - A stake with readings from two plotted points: drawn **where the two arcs cross**, using the readings. Bad readings put it in the wrong place, or the arcs don't meet. The short arcs stay on the page where they cross, as on a real plot: a crisp X is a strong fix; arcs that barely part (the two points nearly in line from the stake) are a weak one that won't count. The player learns to read this; nothing says it in words.
   - Every reading between plotted points: a pencil line labelled with the reading. Stakes in the world show none of this.
+  - **Marks fade once a stake is pulled up:** its lines, distances, arcs and ring stay on the page as faint pencil, so the map keeps its history without the clutter. How faint is tunable ("Marks of pulled stakes").
   - A north arrow and a scale bar (it picks a round number of metres as you zoom).
   - Mapped land is coloured like the world's ground, but softer (like a hand-coloured plot): grass green, rocky slopes grey-brown, the town square stone.
   - The page looks made by hand, all generated in code (no painted assets needed): aged paper with grain, fibres, stains, browned edges and fold creases; ink lines that wander slightly and overshoot their corners; a watercolour wash that's uneven and darker where it dried at its edges; scalloped tree symbols with shadows; and **hachures** — short strokes running downhill on steep ground, the way old maps showed hills. Hachures start at about the steepest slope the chain can measure, so they quietly mark where the chain won't work. All tunable on the panel's Map page tab.
@@ -136,6 +137,13 @@ The player picks how much of the paperwork they want to do. **The fieldwork is t
 - **Proposed shape:** a 3-4-5 right triangle (24, 32 and 40 m), the simplest right triangle there is, which suits a town (and a game) built on trigonometry. Easy to change.
 - **The first thing the player does, with Grandfather:** draw the founding triangle on their map. This brings the town square back into view and makes its corners known points. Until then nothing is known and nothing is revealed.
 - The founding triangle's sides count as known; the player never has to measure them.
+
+### Grandfather's survey stones
+
+- When he made the great map, Grandfather set **carved stones with brass caps**, like the founding markers, **in pairs** at places worth coming back to. They're always visible, even in blank land, so they also show the player where to head next.
+- A stone starts out unknown. Once it's been measured in properly it's **known for good**: it can't be pulled up, and a bad reading later doesn't undo it. From a pair of known stones the player can start a new survey, so no one has to measure all the way from the founding triangle again.
+- So each pair works as a foothold, and reaching the next one is a natural goal. Now: by the hut, each side of the river, at the foot of the hills, over the pass, and at the farm. Every new region gets a pair.
+- On the map page they're △, like the founding corners. Grandfather tells the player about them.
 
 ### Trapped by your tools
 

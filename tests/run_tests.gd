@@ -202,6 +202,18 @@ func _test_enclosed() -> void:
 	var five_ring: Array[Vector2i] = [Vector2i(0, 1), Vector2i(1, 2), Vector2i(2, 3), Vector2i(3, 4), Vector2i(0, 4)]
 	var five_fixed: Array[bool] = [true, true, true, true, true]
 	_check(Survey.enclosed_triangles(pentagon, five_fixed, five_ring).size() == 3, "Explore: a closed five-sided shape fills (as three triangles)")
+	# Four small squares round a middle stake: the outer ring of eight adds nothing.
+	var grid := PackedVector3Array()
+	var grid_fixed: Array[bool] = []
+	var grid_sides: Array[Vector2i] = []
+	for i: int in 9:
+		grid.append(Vector3(i % 3, 0, i / 3) * 10.0)
+		grid_fixed.append(true)
+		if i % 3 < 2:
+			grid_sides.append(Vector2i(i, i + 1))
+		if i < 6:
+			grid_sides.append(Vector2i(i, i + 3))
+	_check(Survey.enclosed_triangles(grid, grid_fixed, grid_sides).size() == 8, "Explore: a ring round land that's already filled adds nothing")
 	_test_completion()
 
 

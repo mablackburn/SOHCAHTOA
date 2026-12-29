@@ -158,6 +158,7 @@ func _update_light() -> void:
 
 
 func _physics_process(_delta: float) -> void:
+	SurveyMap.meet_landmarks(_player.global_position, MeasuringChain.STAKE_PICK_RADIUS)
 	var target := _interactable_in_reach()
 	_tool_bar.show_interaction(target.prompt() if target != null else "")
 

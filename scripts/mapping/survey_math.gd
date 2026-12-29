@@ -289,9 +289,13 @@ static func enclosed_triangles(positions: PackedVector3Array, fixed: Array[bool]
 			linked[Vector2i(mini(side.x, side.y), maxi(side.x, side.y))] = true
 	var rings: Array[PackedInt32Array] = []
 	for start: int in count:
-		_grow_rings(PackedInt32Array([start]), neighbours, linked, max_sides, rings)
+		if neighbours[start].size() >= 2:
+			_grow_rings(PackedInt32Array([start]), neighbours, linked, max_sides, _steps_from(start, neighbours, max_sides / 2), rings)
 
+	# Smallest shapes first, so a bigger ring round land that's already filled adds nothing.
+	rings.sort_custom(func(a: PackedInt32Array, b: PackedInt32Array) -> bool: return a.size() < b.size())
 	var found := {}
+	var filled: Array[PackedVector2Array] = []
 	for ring: PackedInt32Array in rings:
 		var outline := PackedVector2Array()
 		for station: int in ring:
@@ -302,11 +306,41 @@ static func enclosed_triangles(positions: PackedVector3Array, fixed: Array[bool]
 		for t: int in range(0, cut.size(), 3):
 			var tri := [ring[cut[t]], ring[cut[t + 1]], ring[cut[t + 2]]]
 			tri.sort()
-			found[Vector3i(tri[0], tri[1], tri[2])] = true
+			var key := Vector3i(tri[0], tri[1], tri[2])
+			var corners := PackedVector2Array([outline[cut[t]], outline[cut[t + 1]], outline[cut[t + 2]]])
+			if found.has(key) or (ring.size() > 3 and _is_covered(corners, filled)):
+				continue
+			found[key] = true
+			filled.append(corners)
 	var result: Array[Vector3i] = []
 	result.assign(found.keys())
 	result.sort()
 	return result
+
+
+## Whether `shape` lies wholly under the triangles already there (to within a few cm²).
+static func _is_covered(shape: PackedVector2Array, triangles: Array[PackedVector2Array]) -> bool:
+	var left: Array[PackedVector2Array] = [shape]
+	var box := Rect2(shape[0], Vector2.ZERO).expand(shape[1]).expand(shape[2])
+	for tri: PackedVector2Array in triangles:
+		if not box.intersects(Rect2(tri[0], Vector2.ZERO).expand(tri[1]).expand(tri[2])):
+			continue
+		var still: Array[PackedVector2Array] = []
+		for piece: PackedVector2Array in left:
+			for part: PackedVector2Array in Geometry2D.clip_polygons(piece, tri):
+				if _outline_area(part) > 0.0005:
+					still.append(part)
+		left = still
+		if left.is_empty():
+			return true
+	return false
+
+
+static func _outline_area(outline: PackedVector2Array) -> float:
+	var twice := 0.0
+	for i: int in outline.size():
+		twice += outline[i].cross(outline[(i + 1) % outline.size()])
+	return absf(twice) * 0.5
 
 
 ## Area (square metres) covered by the union of `triangles` (each three (x, z) corners),
@@ -350,13 +384,32 @@ static func sky_reveal_elevation(completion: float) -> float:
 	return deg_to_rad(90.0) * (1.0 - clampf(completion, 0.0, 1.0))
 
 
+## How many sides away each station is from `start`, up to `limit`, using only later stations.
+static func _steps_from(start: int, neighbours: Array[PackedInt32Array], limit: int) -> Dictionary:
+	var steps := {start: 0}
+	var edge: Array[int] = [start]
+	for step: int in range(1, limit + 1):
+		var further: Array[int] = []
+		for station: int in edge:
+			for next: int in neighbours[station]:
+				if next > start and not steps.has(next):
+					steps[next] = step
+					further.append(next)
+		edge = further
+	return steps
+
+
 ## Depth-first search for chordless rings that start at `path[0]`, the lowest station in
 ## the ring (so each ring is found once per direction; the direction check keeps one).
-static func _grow_rings(path: PackedInt32Array, neighbours: Array[PackedInt32Array], linked: Dictionary, max_sides: int, rings: Array[PackedInt32Array]) -> void:
+## steps_home (_steps_from the start) drops paths too long to get back in time. Without it, a
+## big patch of ground takes seconds.
+static func _grow_rings(path: PackedInt32Array, neighbours: Array[PackedInt32Array], linked: Dictionary, max_sides: int, steps_home: Dictionary, rings: Array[PackedInt32Array]) -> void:
 	var start := path[0]
 	var last := path[path.size() - 1]
 	for next: int in neighbours[last]:
 		if next <= start or path.has(next):
+			continue
+		if not steps_home.has(next) or path.size() + int(steps_home[next]) > max_sides:
 			continue
 		# A known side from `next` back to the middle of the path would cut the ring in two.
 		var cuts := false
@@ -373,7 +426,7 @@ static func _grow_rings(path: PackedInt32Array, neighbours: Array[PackedInt32Arr
 			if longer[1] < next:
 				rings.append(longer)
 		elif longer.size() < max_sides:
-			_grow_rings(longer, neighbours, linked, max_sides, rings)
+			_grow_rings(longer, neighbours, linked, max_sides, steps_home, rings)
 
 
 ## True if no two non-neighbouring sides of the outline cross.

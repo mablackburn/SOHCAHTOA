@@ -15,6 +15,8 @@ extends HandDrawnPage
 ## - Every reading between two plotted points: a pencil line labelled with the reading.
 ## - Explore mode only: buildings, walls, hedges, trees, paths and the river inside mapped
 ##   land, and the player's own position. (In Cartographer mode they'll have to be surveyed.)
+## - Once a stake is pulled up, everything drawn from it fades (RevealSettings.map_pulled_marks),
+##   like old pencil construction lines. Permanent markers are △, stakes ⊙.
 ## North is up. Zoom with the mouse wheel or D-pad; move with a drag, WASD or the left stick;
 ## middle click or R3 resets the view.
 ##
@@ -57,7 +59,7 @@ var player: Node3D
 var _plotted: Dictionary = {}
 ## Arcs to draw: [centre: Vector2, radius: float, bearing: float].
 var _arcs: Array[Array] = []
-## Groma lines to draw: [from: Vector2, to: Vector2, right angle's other side: Vector2 or null].
+## Groma lines to draw: [from: Vector2, to: Vector2, right angle's other side: Vector2 or null, strength: float].
 var _sight_lines: Array[Array] = []
 ## Explore mode: real features inside mapped land. Shapes: {"kind", "points", "radius"};
 ## path and river pieces are two-point lines.
@@ -87,11 +89,19 @@ func _ready() -> void:
 	_wash_noise.frequency = 0.05
 	_wash_noise.fractal_octaves = 3
 	_add_paper()
-	SurveyMap.changed.connect(refresh)
+	# Only while it's being looked at: working the page out takes a moment, and the journal
+	# refreshes it on opening.
+	SurveyMap.changed.connect(func() -> void:
+		if is_visible_in_tree():
+			refresh())
+	visibility_changed.connect(func() -> void:
+		if is_visible_in_tree():
+			refresh())
 	refresh()
 
 
-## Work out what the field book lets us plot, then redraw.
+## Work out what the field book lets us plot, then redraw. Call it after a change made while the
+## page was out of sight.
 func refresh() -> void:
 	_update_paper()
 	_plotted.clear()
@@ -403,7 +413,7 @@ func _find_sight_lines() -> void:
 				var stand := _xz(s["stand"])
 				var target := _xz(s["target"])
 				var end := target if _plotted.has(s["target"]) else target + (target - stand).normalized() * 8.0
-				_sight_lines.append([stand, end, _xz(s["reference"]) if int(s["turns"]) % 2 == 1 else null])
+				_sight_lines.append([stand, end, _xz(s["reference"]) if int(s["turns"]) % 2 == 1 else null, _strength(s["stand"], s["target"])])
 			continue
 		if not _plotted.has(s["stand"]):
 			continue
@@ -412,10 +422,19 @@ func _find_sight_lines() -> void:
 		if int(s["turns"]) % 2 == 1 and _plotted.has(s["reference"]):
 			square = _plotted[s["reference"]]
 		if _plotted.has(s["target"]):
-			_sight_lines.append([from, _plotted[s["target"]], square])
+			_sight_lines.append([from, _plotted[s["target"]], square, _strength(s["stand"], s["target"])])
 		elif _plotted.has(s["reference"]):
 			var line := _sighted_line(s, s["target"])
-			_sight_lines.append([from, from + (line["dir"] as Vector2) * 30.0, square])
+			_sight_lines.append([from, from + (line["dir"] as Vector2) * 30.0, square, _strength(s["stand"], s["target"])])
+
+
+## How strongly to draw what was measured between two stations: faded once either is pulled up.
+func _strength(a: int, b: int) -> float:
+	return SurveyMap.settings.map_pulled_marks if SurveyMap.pulled[a] or SurveyMap.pulled[b] else 1.0
+
+
+static func _faded(colour: Color, strength: float) -> Color:
+	return Color(colour, colour.a * strength)
 
 
 func _plot_from_two(station: int, r1: Array, r2: Array) -> Vector2:
@@ -591,21 +610,23 @@ func _draw() -> void:
 		if SurveyMap.permanent[m["a"]] and SurveyMap.permanent[m["b"]]:
 			continue
 		if _plotted.has(m["a"]) and _plotted.has(m["b"]):
+			var strength := _strength(m["a"], m["b"])
 			var a: Vector2 = to_page.call(_plotted[m["a"]])
 			var b: Vector2 = to_page.call(_plotted[m["b"]])
-			_hand_line(a, b, _plotted[m["a"]] * 0.83 + _plotted[m["b"]], PENCIL, s.map_pencil_width, 3.0)
-			_draw_label_along(font, a, b, "%.1f m" % m["reading"], label_size)
+			_hand_line(a, b, _plotted[m["a"]] * 0.83 + _plotted[m["b"]], _faded(PENCIL, strength), s.map_pencil_width, 3.0)
+			_draw_label_along(font, a, b, "%.1f m" % m["reading"], label_size, _faded(INK, strength))
 
 	# Groma sightings, with a little square where one was a right angle.
 	for line: Array in _sight_lines:
 		var from: Vector2 = to_page.call(line[0])
 		var to: Vector2 = to_page.call(line[1])
-		_hand_line(from, to, line[0] * 0.37 + line[1], ARC_INK, maxf(s.map_pencil_width, 1.0), 6.0)
+		var ink := _faded(ARC_INK, line[3])
+		_hand_line(from, to, line[0] * 0.37 + line[1], ink, maxf(s.map_pencil_width, 1.0), 6.0)
 		if line[2] != null:
 			var k := 9.0
 			var u := (to - from).normalized() * k
 			var v := ((to_page.call(line[2]) as Vector2) - from).normalized() * k
-			draw_polyline(PackedVector2Array([from + u, from + u + v, from + v]), ARC_INK, 1.2, true)
+			draw_polyline(PackedVector2Array([from + u, from + u + v, from + v]), ink, 1.2, true)
 
 	# Where a plotted stake's arcs cross: a short compass arc from every plotted point it was
 	# read from, as left on a real plot. A strong fix shows a crisp X; a weak one (the points
@@ -622,7 +643,7 @@ func _draw() -> void:
 			var bearing := (plotted - from).angle()
 			var half := s.map_crossing_arc_length / radius
 			if half > 0.0:
-				_hand_arc(to_page.call(from), radius, bearing - half, bearing + half, from + plotted * 0.5, ARC_INK, s.map_crossing_arc_width)
+				_hand_arc(to_page.call(from), radius, bearing - half, bearing + half, from + plotted * 0.5, _faded(ARC_INK, _strength(i, r[0])), s.map_crossing_arc_width)
 
 	# Arcs for stakes with only one reading from a plotted point.
 	for arc: Array in _arcs:
@@ -638,15 +659,16 @@ func _draw() -> void:
 	var mark := s.map_station_size
 	for i: int in _plotted.keys():
 		var p: Vector2 = to_page.call(_plotted[i])
-		if SurveyMap.permanent[i]:
+		if SurveyMap.permanent[i] or SurveyMap.landmark[i]:
 			var k := mark / 5.0
 			var tri := PackedVector2Array([p + Vector2(0, -8) * k, p + Vector2(7, 5) * k, p + Vector2(-7, 5) * k])
 			var world := _xz(i)
 			_hand_outline(tri, PackedVector2Array([world, world + Vector2(1, 0), world + Vector2(0, 1)]), INK, 2.0, 1.5)
 		else:
+			var ink := _faded(INK, _strength(i, i))
 			var start := _hash(_xz(i)) * TAU
-			_hand_arc(p, mark, start, start + TAU * 1.08, _xz(i), INK, 1.5)  # the pen laps its start
-			draw_circle(p, maxf(mark * 0.3, 1.0), INK)
+			_hand_arc(p, mark, start, start + TAU * 1.08, _xz(i), ink, 1.5)  # the pen laps its start
+			draw_circle(p, maxf(mark * 0.3, 1.0), ink)
 
 	if _shows_player():
 		_draw_player_mark(to_page.call(_player_xz()), s.map_player_size)
@@ -809,14 +831,14 @@ func _draw_right_angle_marks(page: PackedVector2Array) -> void:
 
 
 ## Text along a line, kept the right way up.
-func _draw_label_along(font: Font, a: Vector2, b: Vector2, text: String, font_size: int) -> void:
+func _draw_label_along(font: Font, a: Vector2, b: Vector2, text: String, font_size: int, colour: Color = INK) -> void:
 	var angle := (b - a).angle()
 	if angle > PI * 0.5 or angle < -PI * 0.5:
 		angle += PI
 	var mid := (a + b) * 0.5
 	var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
 	draw_set_transform(mid, angle)
-	draw_string(font, Vector2(-width * 0.5, -4), text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, INK)
+	draw_string(font, Vector2(-width * 0.5, -4), text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, colour)
 	draw_set_transform(Vector2.ZERO)
 
 

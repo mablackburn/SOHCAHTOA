@@ -73,6 +73,18 @@ const HAMLET_PATH_FAR: Array[Vector2] = [BRIDGE_MIDDLE + BRIDGE_ALONG * BRIDGE_H
 ## Hamlet folk holding up marker poles on the far bank, for the groma to sight: how far along
 ## the bridge's line from its middle, and how far to its side (upstream is negative).
 const POLES: Array[Vector2] = [Vector2(16.0, 1.0), Vector2(17.0, -19.0)]
+## Grandfather's survey stones, from when he made the great map: a pair at each place worth
+## starting from again, far enough apart to measure on from and within one chain of each other.
+## Once measured in they're known for good. The river pair is wide enough for two groma lines to
+## the same pole to cross properly. Saved games go by their order: add new ones at the end.
+const STONES: Array[Vector2] = [
+	Vector2(-40.7, 25.4), Vector2(-44.9, 15.2),  # west road, by the hut
+	Vector2(-81.7, 49.7), Vector2(-80.6, 34.8),  # this side of the river
+	Vector2(-117.0, 45.7), Vector2(-116.2, 33.7),  # across the river
+	Vector2(31.1, 45.0), Vector2(38.4, 36.8),  # farm road, at the foot of the hills
+	Vector2(67.0, 75.2), Vector2(75.2, 68.0),  # farm road, over the pass
+	Vector2(90.1, 102.0), Vector2(98.1, 94.5),  # the farm
+]
 ## Forest clusters: (center x, center z, radius).
 const FORESTS: Array[Vector3] = [Vector3(60, -60, 45), Vector3(-30, 125, 38), Vector3(150, -10, 45), Vector3(-150, -60, 40), Vector3(20, -150, 40), Vector3(150, 170, 30)]
 ## Hedgerows: pairs of end points. The first two leave a gateway where the farm path goes through.
@@ -392,11 +404,11 @@ func _build_paths() -> void:
 ## People from the hamlet, cut off on the far bank, holding up tall poles for the player to
 ## sight. The far bank is blank paper until it's mapped, but people and what they hold show.
 func _add_pole_holders() -> void:
-	SurveyMap.landmark_spots.clear()
+	SurveyMap.clear_landmarks()
 	var colours: Array[Color] = [Color(0.15, 0.5, 0.75), Color(0.7, 0.3, 0.55)]
 	for i: int in POLES.size():
 		var foot := bridge_point(POLES[i].x, POLES[i].y)
-		SurveyMap.landmark_spots.append(foot)
+		SurveyMap.add_landmark(foot, false)
 		# Red and white bands, like a real surveyor's pole, with a flag on top.
 		for band: int in 6:
 			var piece := CylinderMesh.new()
@@ -412,6 +424,8 @@ func _add_pole_holders() -> void:
 		body.height = 1.7
 		var beside := bridge_point(POLES[i].x + 0.55, POLES[i].y + 0.15)
 		_add_plain(body, colours[i % colours.size()], beside + Vector3(0, 0.85, 0))
+	for spot: Vector2 in STONES:
+		SurveyMap.add_landmark(ground_point(spot.x, spot.y), true)  # drawn by the station markers
 
 
 ## A shape that always shows, for people and what they carry.

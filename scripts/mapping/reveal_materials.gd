@@ -5,10 +5,12 @@ extends RefCounted
 ## anything that should start as blank paper. People and the player's own tools don't use
 ## them — they are always visible.
 
-# Must match the array sizes in reveal_common.gdshaderinc.
-const MAX_STATIONS: int = 64
-const MAX_LINKS: int = 128
-const MAX_TRIANGLES: int = 64
+# MAX_POINTS, MAX_LINKS and MAX_TRIANGLES must match the array sizes in reveal_common.gdshaderinc.
+const MAX_POINTS: int = 64
+const MAX_LINKS: int = 256
+const MAX_TRIANGLES: int = 256
+## Every station the survey can hold, pulled-up stakes included. The shaders never see these.
+const MAX_STATIONS: int = 1024
 const SURFACE_SHADER: Shader = preload("res://scripts/mapping/reveal_surface.gdshader")
 const OUTLINE_SHADER: Shader = preload("res://scripts/mapping/reveal_outline.gdshader")
 
@@ -59,8 +61,8 @@ static func set_network(points: PackedVector4Array, links: PackedVector4Array, l
 	for scale: float in link_scales:
 		link_info.append(Vector4(scale, 0, 0, 0))
 	_network = {
-		&"net_points": _fit(points, MAX_STATIONS),
-		&"net_point_count": mini(points.size(), MAX_STATIONS),
+		&"net_points": _fit(points, MAX_POINTS),
+		&"net_point_count": mini(points.size(), MAX_POINTS),
 		&"net_links": _fit(links, MAX_LINKS),
 		&"net_link_info": _fit(link_info, MAX_LINKS),
 		&"net_link_count": mini(links.size(), MAX_LINKS),

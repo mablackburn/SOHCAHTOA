@@ -32,12 +32,17 @@ var permanent: Array[bool] = []
 ## Stakes the player has pulled up to carry again: no marker, can't be hooked or read,
 ## but their recorded measurements still count.
 var pulled: Array[bool] = []
-## Stations that aren't the player's: something already standing there that the groma sighted (a
+## Stations that aren't the player's: something already standing there (a survey stone, or a
 ## marker pole held on the far bank). Never in the bag, never pulled up.
 var landmark: Array[bool] = []
-## Things the groma can sight besides stakes, registered by the world (foot of each, on the
-## ground). One becomes a station the first time it's sighted.
+## Things to measure to besides stakes, registered by the world (foot of each, on the ground).
+## One becomes a station the first time it's sighted or walked up to.
 var landmark_spots := PackedVector3Array()
+## Which of those are Grandfather's survey stones (drawn like the founding markers).
+var landmark_is_stone: Array[bool] = []
+## Landmarks that have been fixed once: spot -> true. They stay known for good, whatever is
+## measured or pulled up later, so the player always has them to start from again.
+var established: Dictionary = {}
 ## Whether the founding triangle has been drawn on the player's map (Grandfather helps
 ## with this at the start). Until then nothing is known and nothing is revealed.
 var founding_drawn: bool = true
@@ -133,6 +138,24 @@ func add_station(position: Vector3, is_permanent: bool = false) -> int:
 	return positions.size() - 1
 
 
+## Called by the world as it's built.
+func clear_landmarks() -> void:
+	landmark_spots.clear()
+	landmark_is_stone.clear()
+
+
+func add_landmark(at: Vector3, is_stone: bool) -> void:
+	landmark_spots.append(at)
+	landmark_is_stone.append(is_stone)
+
+
+## Standing at a landmark makes it a station, so the chain can hook to it like a stake.
+func meet_landmarks(near: Vector3, distance: float) -> void:
+	for spot: int in landmark_spots.size():
+		if SurveyMath.ground_distance(landmark_spots[spot], near) <= distance:
+			station_for_landmark(spot)
+
+
 ## The station for a landmark spot, added the first time it's asked for. -1 if there's no room.
 func station_for_landmark(spot: int) -> int:
 	for i: int in positions.size():
@@ -201,6 +224,10 @@ func is_mapped(point: Vector2) -> bool:
 ## True if a person standing here could see the way: the land is at least faded in (halfway
 ## through the band's soft edge or better), so paths show. Matches what the shaders draw.
 func is_visible_at(point: Vector2) -> bool:
+	return _are_visible(PackedVector2Array([point]))
+
+
+func _are_visible(points: PackedVector2Array) -> bool:
 	var outlines: Array[PackedVector2Array] = []
 	for tri: Vector3i in triangles:
 		outlines.append(PackedVector2Array([_flat(tri.x), _flat(tri.y), _flat(tri.z)]))
@@ -210,16 +237,17 @@ func is_visible_at(point: Vector2) -> bool:
 			links.append(PackedVector2Array([_flat(pair.x), _flat(pair.y)]))
 	var none: Array[PackedVector2Array] = []
 	var edge := settings.softness * 0.5
-	return SurveyMath.distance_from_survey(point, outlines, links, settings.link_reach_scale) <= settings.faded_reach + edge \
-			or SurveyMath.distance_from_survey(point, outlines, none, 1.0) <= settings.full_reach + edge
+	for point: Vector2 in points:
+		if not SurveyMath.point_in_triangles(point, outlines) \
+				and SurveyMath.distance_from_survey(point, outlines, links, settings.link_reach_scale) > settings.faded_reach + edge \
+				and SurveyMath.distance_from_survey(point, outlines, none, 1.0) > settings.full_reach + edge:
+			return false
+	return true
 
 
 ## True if every point of a route can be seen. Islanders only travel where this is so.
 func is_route_visible(route: PackedVector2Array) -> bool:
-	for point: Vector2 in route:
-		if not is_visible_at(point):
-			return false
-	return not route.is_empty()
+	return not route.is_empty() and _are_visible(route)
 
 
 ## Every pair that brings land back along the line between them: measured or sighted.
@@ -294,6 +322,7 @@ func remove_station(index: int) -> void:
 
 ## Removes the player's stakes and all measurements, keeping the town's landmarks.
 func clear_player_stations() -> void:
+	established.clear()
 	measurements.clear()
 	sightings.clear()
 	for i: int in range(positions.size() - 1, -1, -1):
@@ -307,6 +336,7 @@ func clear_player_stations() -> void:
 
 ## Removes every station, permanent ones included.
 func reset() -> void:
+	established.clear()
 	positions.clear()
 	permanent.clear()
 	pulled.clear()
@@ -337,7 +367,7 @@ func save_state() -> Dictionary:
 	for s: Dictionary in sightings:
 		sights.append({"stand": s["stand"], "reference": s["reference"], "target": s["target"], "turns": s["turns"]})
 	return {"stations": stations, "measurements": readings, "sightings": sights, "height_tool": height_tool,
-			"groma": groma, "founding_drawn": founding_drawn, "cartographer_mode": cartographer_mode}
+			"groma": groma, "established": established.keys(), "founding_drawn": founding_drawn, "cartographer_mode": cartographer_mode}
 
 
 ## Call once the world is there and the town's own corners are in. Those, and landmarks, stay
@@ -369,6 +399,9 @@ func load_state(state: Dictionary) -> void:
 		permanent.append(true)
 		pulled.append(false)
 		landmark.append(false)
+	established.clear()
+	for spot: int in state.get("established", []):
+		established[spot] = true
 	measurements.assign(state.get("measurements", []))
 	sightings.assign(state.get("sightings", []))
 	for s: Dictionary in sightings:
@@ -537,7 +570,16 @@ func _rebuild() -> void:
 	var known: Array[bool] = []
 	for i: int in count:
 		known.append(permanent[i] and founding_drawn)
-	fixed = SurveyMath.fixed_stations(positions, known, good_pairs, settings.min_fix_angle, good_sightings)
+	# Landmarks that were fixed before stay known, but (unlike the founding corners) the sides
+	# between them still have to be measured.
+	var sure: Array[bool] = known.duplicate()
+	for i: int in count:
+		if landmark[i] and founding_drawn and established.has(landmark_spots.find(positions[i])):
+			sure[i] = true
+	fixed = SurveyMath.fixed_stations(positions, sure, good_pairs, settings.min_fix_angle, good_sightings)
+	for i: int in count:
+		if landmark[i] and fixed[i]:
+			established[landmark_spots.find(positions[i])] = true
 	# A stake pulled up before it was fixed is lost: nobody can say where it stood, so the
 	# readings to it reveal nothing. (Dropping them can't unfix anything: only fixed
 	# stations fix others.) They stay in the field book, and come back if the stake is fixed
@@ -548,7 +590,7 @@ func _rebuild() -> void:
 	var doubtful := SurveyMath.doubtful_stations(bad_pairs, pulled, fixed)
 	good_pairs = SurveyMath.drop_links_at(good_pairs, doubtful)
 	sighted_pairs = SurveyMath.drop_links_at(SurveyMath.drop_lost_links(sighted_pairs, pulled, fixed), doubtful)
-	connected = SurveyMath.connected_to_roots(count, shown_pairs(), known)
+	connected = SurveyMath.connected_to_roots(count, shown_pairs(), sure)
 
 	# Known sides: good measurements and sightings, plus the founding triangle's own sides.
 	var known_sides: Array[Vector2i] = shown_pairs()
@@ -585,9 +627,18 @@ func _rebuild() -> void:
 func _send_to_shaders() -> void:
 	var points := PackedVector4Array()
 
+	# The sides of mapped triangles add nothing the triangle doesn't already show (as long as a
+	# link reaches no further than a triangle does), so they're left out to keep the shaders quick.
+	var covered := {}
+	if settings.link_reach_scale <= 1.0:
+		for tri: Vector3i in triangles:
+			for side: Vector2i in [Vector2i(tri.x, tri.y), Vector2i(tri.y, tri.z), Vector2i(tri.x, tri.z)]:
+				covered[side] = true
 	var link_ends := PackedVector4Array()
 	var link_scales := PackedFloat32Array()
 	for pair: Vector2i in shown_pairs():
+		if covered.has(pair):
+			continue
 		if link_ends.size() >= RevealMaterials.MAX_LINKS:
 			break
 		var a := positions[pair.x]

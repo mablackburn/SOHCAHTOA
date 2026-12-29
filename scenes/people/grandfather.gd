@@ -11,7 +11,7 @@ signal said(text: String)
 ## He has drawn the player how to use the groma (once, the first visit with it).
 signal drew_sketch
 
-enum Topic { CHAIN, FIXING, NEXT_TOOL }
+enum Topic { CHAIN, FIXING, NEXT_TOOL, STONES }
 
 ## What he calls out, by SurveyMath.ReadingFault: the first time, then later times.
 const REMARKS: Dictionary = {
@@ -54,18 +54,23 @@ const GROMA_REMARKS: Dictionary = {
 const SLOPE_WITH_TOOL: Array[String] = [
 	"That's a slope, and you only read the chain! Look back with the clinometer, and the extra comes off.",
 	"A slope again. Look back along it with the clinometer."]
+## About his survey stones, whichever tools the player has.
+const STONES: String = "Seen my old stones? Carved, with brass caps, like the ones in the square. I set them in pairs when I made the great map: along the [b]west[/b] road, at the river, and on the way to the farm. Measure one in from two places you're sure of and it's yours for good. Then pull up all the stakes you like: you can start again from there."
 const TALK: Dictionary = {
 	Topic.CHAIN: "That's only the old well chain, you know. It was made to drop straight down and find the water, which is what the brass tags are for. Nobody meant it for maps! But on flat ground it's honest, and it's what we have.",
 	Topic.FIXING: "One distance only tells you how far. Measure to the same stake from two places you're sure of, and there's just one spot it can be. Then you're sure of that one too.",
 	Topic.NEXT_TOOL: "For hills you want my clinometer. It tells you how steep the ground is, so you can take the extra back off. I left it at my old hut, along the [b]west[/b] road, before the land drops to the river. It's flat all the way. The chain will get you there.",
+	Topic.STONES: STONES,
 }
 const TALK_WITH_TOOL: Array[String] = [
 	"Now you can take on the hills. The farm road runs [b]southeast[/b] from the square. See the farmer home: they have a groma, and you'll need it for the river, out [b]west[/b]. No chain will reach across that.",
+	STONES,
 	"Pull the chain tight, stand the clinometer at your stake, and look back at the white band on the other one. Read the slope, take off the extra, and a hill's no worse than a field.",
 	"Why's the band as high as the tripod? So your eye runs level with the ground, up the hill or down it. Look at the top of the stake instead and you've measured a steeper hill than the one you're on.",
 	"What you measured up there before is still wrong, mind. Measure it again."]
 const TALK_WITH_GROMA: Array[String] = [
 	"Take that groma [b]west[/b], past my hut, to the river. You don't have to cross a river to know where the other side is. From two places on this bank, find a straight line to the same pole. Where the lines cross, there it stands.",
+	STONES,
 	"A groma knows two things: straight on, and dead square. Walk until two of your stakes and the pole are all in one line. Or walk until the pole is square to your line. Either will do.",
 	"The Romans measured rivers lying down, so to speak. They paced out the same triangle on dry land, turned over, and measured that one instead.",
 	"One line and one chain length will place a stake too. You don't always need two of the same."]

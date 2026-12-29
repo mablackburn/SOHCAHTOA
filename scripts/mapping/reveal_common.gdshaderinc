@@ -26,12 +26,12 @@ global uniform float reveal_watercolour;
 uniform vec4 net_points[64];
 uniform int net_point_count = 0;
 // Links: end a (x, z), end b (x, z). Info: x = reach scale.
-uniform vec4 net_links[128];
-uniform vec4 net_link_info[128];
+uniform vec4 net_links[256];
+uniform vec4 net_link_info[256];
 uniform int net_link_count = 0;
 // Triangles: corner a (x, z), corner b (x, z). Extra: corner c (x, z), connected (+1/-1).
-uniform vec4 net_tris[64];
-uniform vec4 net_tri_extra[64];
+uniform vec4 net_tris[256];
+uniform vec4 net_tri_extra[256];
 uniform int net_tri_count = 0;
 
 // Signed distance from p to triangle abc: negative inside, positive outside.

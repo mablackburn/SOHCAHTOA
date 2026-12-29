@@ -1,6 +1,6 @@
 extends Node3D
 ## Draws the survey stations as they'd look in the real world: the corners of the town's
-## founding triangle are carved stone pillars with a brass cap and hook ring, the player's
+## founding triangle, and Grandfather's survey stones, are carved stone pillars with a brass cap and hook ring, the player's
 ## stakes are plain wooden stakes with a strip of red cloth. All of them carry a painted
 ## band at SurveyMap.MARK_HEIGHT for the clinometer to sight. Nothing shows how they're connected or how far apart they are —
 ## that only goes on the player's map.
@@ -88,23 +88,34 @@ func _rebuild() -> void:
 		if SurveyMap.pulled[i] or SurveyMap.landmark[i] or i == hidden_station:
 			continue  # back in the bag, or something that was already standing there
 		if SurveyMap.permanent[i]:
-			var pillar := _add_mesh(_marker_mesh, _stone, base + Vector3(0, MARKER_HEIGHT * 0.5 - 0.03, 0))
-			pillar.rotation.y = PI * 0.25
-			_add_mesh(_cap_mesh, _brass, base + Vector3(0, MARKER_HEIGHT - 0.03, 0))
-			for band: MeshInstance3D in [
-					_add_mesh(_marker_band, _band_white, SurveyMap.mark_position(i)),
-					_add_mesh(_marker_band_edge, _band_dark, SurveyMap.mark_position(i))]:
-				band.rotation.y = PI * 0.25
+			_add_pillar(base)
 		else:
 			_add_mesh(_stake_mesh, _wood, base + Vector3(0, STAKE_HEIGHT * 0.5, 0))
 			_add_mesh(_cloth_mesh, _cloth, base + Vector3(0.04, SurveyMap.MARK_HEIGHT - 0.25, 0))
 			_add_mesh(_stake_band, _band_white, SurveyMap.mark_position(i))
 			_add_mesh(_stake_band_edge, _band_dark, SurveyMap.mark_position(i))
+	# The survey stones stand there whether or not they've been measured to yet.
+	for spot: int in SurveyMap.landmark_spots.size():
+		var base := SurveyMap.landmark_spots[spot]
+		var hidden := hidden_station >= 0 and hidden_station < SurveyMap.station_count() and SurveyMap.positions[hidden_station] == base
+		if SurveyMap.landmark_is_stone[spot] and not hidden:
+			_add_pillar(base)
 
 	_line_mesh.clear_surfaces()
 	if OS.is_debug_build() and SurveyMap.debug_truth:
 		_draw_truth(true, _good_line)
 		_draw_truth(false, _bad_line)
+
+
+## A permanent marker: a carved stone pillar with a brass cap.
+func _add_pillar(base: Vector3) -> void:
+	var mark := base + Vector3(0, SurveyMap.MARK_HEIGHT, 0)
+	_add_mesh(_cap_mesh, _brass, base + Vector3(0, MARKER_HEIGHT - 0.03, 0))
+	for part: MeshInstance3D in [
+			_add_mesh(_marker_mesh, _stone, base + Vector3(0, MARKER_HEIGHT * 0.5 - 0.03, 0)),
+			_add_mesh(_marker_band, _band_white, mark),
+			_add_mesh(_marker_band_edge, _band_dark, mark)]:
+		part.rotation.y = PI * 0.25
 
 
 func _size_band(mesh: CylinderMesh, radius: float, height: float, sides: int) -> void:

@@ -82,6 +82,9 @@ extends Resource
 @export_range(0.5, 4.0, 0.1) var map_crossing_arc_width: float = 1.4
 ## Size of the station marks (stakes ⊙ and founding corners △).
 @export_range(2.0, 12.0, 0.5) var map_station_size: float = 5.0
+## How strongly the marks of pulled-up stakes still show: their reading lines and labels,
+## arcs, sight lines and rings (1 = like any other, 0 = gone).
+@export_range(0.0, 1.0, 0.05) var map_pulled_marks: float = 0.25
 ## Size of the "you are here" arrow (Explore mode).
 @export_range(4.0, 24.0, 1.0) var map_player_size: float = 10.0
 ## How far hand-drawn lines wander either side of true (page pixels; 0 = ruler-straight).
