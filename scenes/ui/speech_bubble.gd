@@ -3,6 +3,7 @@ extends CanvasLayer
 ## What someone is saying. If they're in view the bubble hangs over their head; if not, it
 ## sits at the side of the screen they're on, its tail pointing toward them, and moves as
 ## the camera turns. Pausing (the journal) pauses it too.
+## Lines can use [b]bold[/b]: for directions, so where to go next stands out.
 
 const PAPER := Color(1.0, 0.98, 0.92)
 const INK := Color(0.12, 0.1, 0.08)
@@ -30,7 +31,7 @@ var _tail_tip := Vector2.ZERO
 var _tail := Control.new()
 var _panel := PanelContainer.new()
 var _name_label := Label.new()
-var _text_label := Label.new()
+var _text_label := RichTextLabel.new()
 
 
 func _ready() -> void:
@@ -54,13 +55,24 @@ func _ready() -> void:
 	var lines := VBoxContainer.new()
 	lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_panel.add_child(lines)
-	for label: Label in [_name_label, _text_label]:
-		label.add_theme_color_override("font_color", INK)
+	_name_label.add_theme_color_override("font_color", INK)
+	_text_label.add_theme_color_override("default_color", INK)
+	for label: Control in [_name_label, _text_label]:
 		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		lines.add_child(label)
 	_name_label.add_theme_font_size_override("font_size", 15)
 	_name_label.modulate.a = 0.7
-	_text_label.add_theme_font_size_override("font_size", 20)
+	_text_label.bbcode_enabled = true
+	_text_label.fit_content = true
+	_text_label.scroll_active = false
+	# The default bold is so heavy that its letters run together.
+	var bold := FontVariation.new()
+	bold.base_font = _text_label.get_theme_font("normal_font")
+	bold.variation_embolden = 0.7
+	bold.spacing_glyph = 1
+	_text_label.add_theme_font_override("bold_font", bold)
+	_text_label.add_theme_font_size_override("normal_font_size", 20)
+	_text_label.add_theme_font_size_override("bold_font_size", 20)
 	_text_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_text_label.custom_minimum_size.x = TEXT_WIDTH
 
@@ -70,7 +82,7 @@ func say(speaker: Node3D, speaker_name: String, text: String) -> void:
 	_speaker = speaker
 	_name_label.text = speaker_name
 	_text_label.text = text
-	_time_left = notice_seconds + seconds_per_letter * text.length()
+	_time_left = notice_seconds + seconds_per_letter * _text_label.get_parsed_text().length()
 	visible = true
 	_place()
 

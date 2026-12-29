@@ -13,7 +13,7 @@ extends Node3D
 ##   --groma[=<yaw>[,set]] unlock the groma and stand it where the player is, looking that way
 ##                         (degrees, 0 = north), with the cross set if asked
 ##   --spoil=<slack|bent|slope|aim|hump>  as if a reading had just gone wrong that way
-##   --talk                talk to Grandfather
+##   --talk[=farmer]       talk to Grandfather, or to the farmer
 ##   --wait=<seconds>      how long to wait before the screenshot (game time)
 ##   --hook=<station>      take out the chain, hooked to this station
 ##   --open-map            open the journal on the Map page
@@ -272,6 +272,8 @@ func _handle_test_args() -> void:
 			_sight.aim(0.0, rad_to_deg(SurveyMath.elevation_angle(stand, SurveyMap.positions[int(parts[0])])) + off)
 		elif arg == "--talk":
 			_world.grandfather.interact()
+		elif arg == "--talk=farmer":
+			_world.farmer.interact()
 		elif arg.begins_with("--wait="):
 			_screenshot_wait = float(arg.trim_prefix("--wait="))
 		elif arg.begins_with("--hook="):

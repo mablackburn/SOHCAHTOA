@@ -6,6 +6,7 @@ extends Interactable
 ## again on the way, they stop until it's back.
 ## Home again, they hand over the groma they square their fields with, which is what the player
 ## needs to measure across the river.
+## They can be talked to at any time, and always say which way the farm is.
 ## The origin is at the farmer's feet. People are always visible, so this uses normal
 ## materials.
 
@@ -15,11 +16,18 @@ signal said(text: String)
 
 enum State { WAITING, WALKING, HOME }
 
-const HOME_AGAIN: String = "Home! I thought I'd never see it again. Come here a moment, I've something for you."
-const GIFT: String = "Take my groma! I square my fields with it. Line two strings up on a stake, and the other two point dead square to it, as far as you can see. No use to me until the hamlet can buy my wheat, and the bridge is down."
+const WAITING_LINES: Array[String] = [
+	"My farm's [b]southeast[/b] of town, over the hills, and I can't see the road any more. I'm not walking off into all that white! Could you find me the way home?",
+	"Ask Grandfather about the hills. He's the one who knows maps. I only know wheat."]
+const WAITING_WITH_TOOL: Array[String] = [
+	"That's Grandfather's clinometer! Then you can manage the hills. My road runs [b]southeast[/b] from the square. Get me home, and I've a tool there that will help you at the river.",
+	"[b]Southeast[/b], over the hills. As soon as I can see the whole road, I'm off!"]
+const WALKING_LINE: String = "I can see the road! Follow me, [b]southeast[/b] to the farm. I've something there for you."
+const HOME_AGAIN: String = "Home! I thought I'd never see it again. Come and see me at the farm: I've a groma for you, for measuring across the river."
+const GIFT: String = "Take my groma! I square my fields with it. Line two strings up on a stake, and the other two point dead square to it, as far as you can see. Take it [b]west[/b] to the river. The bridge is down, and the hamlet can't buy my wheat until it's back."
 const AFTER_GIFT: Array[String] = [
 	"Straight lines and square corners, that's all it knows. It won't tell you how far.",
-	"The hamlet folk are stuck across the river. Last I saw, they were stood on the bank waving poles about."]
+	"The hamlet folk are stuck across the river, out [b]west[/b]. Last I saw, they were stood on the bank waving poles about."]
 
 @export var walk_speed: float = 2.5
 ## How quickly the farmer turns to face where they're going (higher = snappier).
@@ -38,6 +46,7 @@ var _height_at: Callable
 var _next: int = 1
 var _hop_left: float = 0.0
 var _walk_time: float = 0.0
+var _lines: Array[String] = []  # what they're going through
 var _next_line: int = 0
 
 @onready var _body: Node3D = $Body
@@ -54,21 +63,31 @@ func setup(route: PackedVector2Array, height_at: Callable) -> void:
 	_on_survey_changed()
 
 
-func can_interact(from: Vector3) -> bool:
-	return state == State.HOME and super(from)
-
-
 func prompt() -> String:
 	return "Talk to the farmer"
 
 
 func interact() -> void:
+	if state == State.WALKING:
+		said.emit(WALKING_LINE)
+		return
+	if state == State.WAITING:
+		_say_next(WAITING_WITH_TOOL if SurveyMap.height_tool else WAITING_LINES)
+		return
 	if not SurveyMap.groma:
 		SurveyMap.set_groma(true)
 		said.emit(GIFT)
 		return
-	said.emit(AFTER_GIFT[_next_line])
-	_next_line = (_next_line + 1) % AFTER_GIFT.size()
+	_say_next(AFTER_GIFT)
+
+
+## The next of lines, starting from the first whenever there's something new to say.
+func _say_next(lines: Array[String]) -> void:
+	if lines != _lines:
+		_lines = lines
+		_next_line = 0
+	said.emit(lines[_next_line])
+	_next_line = (_next_line + 1) % lines.size()
 
 
 func _on_survey_changed() -> void:

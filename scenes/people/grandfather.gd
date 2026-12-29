@@ -55,19 +55,19 @@ const SLOPE_WITH_TOOL: Array[String] = [
 const TALK: Dictionary = {
 	Topic.CHAIN: "That's only the old well chain, you know. It was made to drop straight down and find the water, which is what the brass tags are for. Nobody meant it for maps! But on flat ground it's honest, and it's what we have.",
 	Topic.FIXING: "One distance only tells you how far. Measure to the same stake from two places you're sure of, and there's just one spot it can be. Then you're sure of that one too.",
-	Topic.NEXT_TOOL: "For hills you want my clinometer. It tells you how steep the ground is, so you can take the extra back off. I left it at my old hut, along the west road, before the land drops to the river. It's flat all the way. The chain will get you there.",
+	Topic.NEXT_TOOL: "For hills you want my clinometer. It tells you how steep the ground is, so you can take the extra back off. I left it at my old hut, along the [b]west[/b] road, before the land drops to the river. It's flat all the way. The chain will get you there.",
 }
 const TALK_WITH_TOOL: Array[String] = [
+	"Now you can take on the hills. The farm road runs [b]southeast[/b] from the square. See the farmer home: they have a groma, and you'll need it for the river, out [b]west[/b]. No chain will reach across that.",
 	"Pull the chain tight, stand the clinometer at your stake, and look back at the white band on the other one. Read the slope, take off the extra, and a hill's no worse than a field.",
 	"Why's the band as high as the tripod? So your eye runs level with the ground, up the hill or down it. Look at the top of the stake instead and you've measured a steeper hill than the one you're on.",
-	"What you measured up there before is still wrong, mind. Measure it again. The farm road's waiting.",
-	"The river? You'll not get a chain across that. You want a groma, and the farmer has one, for squaring fields. See them safely home first."]
+	"What you measured up there before is still wrong, mind. Measure it again."]
 const TALK_WITH_GROMA: Array[String] = [
-	"You don't have to cross a river to know where the other side is. From two places on this bank, find a straight line to the same pole. Where the lines cross, there it stands.",
+	"Take that groma [b]west[/b], past my hut, to the river. You don't have to cross a river to know where the other side is. From two places on this bank, find a straight line to the same pole. Where the lines cross, there it stands.",
 	"A groma knows two things: straight on, and dead square. Walk until two of your stakes and the pole are all in one line. Or walk until the pole is square to your line. Either will do.",
 	"The Romans measured rivers lying down, so to speak. They paced out the same triangle on dry land, turned over, and measured that one instead.",
 	"One line and one chain length will place a stake too. You don't always need two of the same."]
-const FOUND_TOOL: String = "You found my clinometer! It stands on its three legs at your stake. Look back along the chain to the white band on the other stake, and the string shows you the slope. Go and try it on that hill!"
+const FOUND_TOOL: String = "You found my clinometer! It stands on its three legs at your stake. Look back along the chain to the white band on the other stake, and the string shows you the slope. Try it on the farm road, [b]southeast[/b] of the square!"
 
 ## How far away (metres) the player can still hear him: the town, the foot of the
 ## hills and the near bank of the river.
