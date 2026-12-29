@@ -36,9 +36,14 @@ func zoom_map(factor: float) -> void:
 
 ## Grandfather has drawn the groma sketch: keep it as a page, and look at it now.
 func show_sketch() -> void:
-	_tabs.set_tab_hidden(_sketch_page.get_index(), false)
+	keep_sketch()
 	_tabs.current_tab = _sketch_page.get_index()
 	set_open(true)
+
+
+## Have the sketch as a page, without opening the journal.
+func keep_sketch() -> void:
+	_tabs.set_tab_hidden(_sketch_page.get_index(), false)
 
 
 func is_open() -> bool:
@@ -114,7 +119,7 @@ func _ready() -> void:
 	_sketch = GromaSketch.new()
 	_sketch.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_sketch_page.add_child(_sketch)
-	var buttons := _item_label("Groma:   Q / Y  take it out      E / A  stand it, set the cross, sight      A, D / left stick  shuffle      R / LB  step back")
+	var buttons := _item_label("Groma:   Q / Y  take it out      E / A  stand it, set the cross, sight (a stake goes in there)      A, D / left stick  shuffle      R / LB  step back")
 	buttons.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_sketch_page.add_child(buttons)
 	_tabs.set_tab_title(_sketch_page.get_index(), "Grandfather's sketch")

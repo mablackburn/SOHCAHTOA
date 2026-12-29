@@ -179,6 +179,28 @@ func on_tool_found() -> void:
 		said.emit(FOUND_TOOL)
 
 
+## For SaveGame: what he has said and explained, so he carries on from there.
+func save_state() -> Dictionary:
+	return {"faults": _fault_counts, "hanging": _hanging_count, "groma_faults": _groma_counts, "narrow": _narrow_seen,
+			"topic": _next_topic, "tool_topic": _next_tool_topic, "groma_topic": _next_groma_topic, "has_drawn": _has_drawn}
+
+
+## Before the survey is loaded, so he doesn't remark on narrow crossings he has already seen.
+func load_state(state: Dictionary) -> void:
+	_fault_counts = state.get("faults", {})
+	_hanging_count = state.get("hanging", 0)
+	_groma_counts = state.get("groma_faults", {})
+	_narrow_seen = state.get("narrow", {})
+	_next_topic = (int(state.get("topic", 0)) % Topic.size()) as Topic
+	_next_tool_topic = int(state.get("tool_topic", 0)) % TALK_WITH_TOOL.size()
+	_next_groma_topic = int(state.get("groma_topic", 0)) % TALK_WITH_GROMA.size()
+	_has_drawn = state.get("has_drawn", false)
+
+
+func has_drawn_sketch() -> bool:
+	return _has_drawn
+
+
 func _in_earshot() -> bool:
 	return player != null and distance_to(player.global_position) <= hearing_range
 

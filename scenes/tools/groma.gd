@@ -83,6 +83,7 @@ var _ease: float = 1.0
 var _start := Transform3D.IDENTITY
 var _prompt: String = ""
 var _noted_left: float = 0.0  # seconds left to show that something was written down
+var _drove_stake: bool = false  # whether that also put a stake in where it stands
 
 @onready var _camera: Camera3D = $Camera
 @onready var _cross: Node3D = $Cross
@@ -303,6 +304,7 @@ func _sight_along(turns: int) -> void:
 		var set_badly := absf(_off_arm(_reference, 0)) > tolerance
 		fault = SurveyMath.GromaFault.NOT_SET if set_badly else SurveyMath.GromaFault.OFF_LINE
 
+	_drove_stake = _station < 0
 	if _station < 0:
 		_station = SurveyMap.add_station(_stand)
 		stands_over.emit(_station)
@@ -389,7 +391,7 @@ func _update_prompt() -> void:
 		State.IN_HAND:
 			if player != null:
 				var at_stake := SurveyMap.nearest_station(player.global_position, MeasuringChain.STAKE_PICK_RADIUS) >= 0
-				text = "[E / A]  Stand the groma %s" % ("at this stake" if at_stake else "here")
+				text = "[E / A]  Stand the groma %s" % ("at this stake" if at_stake else "here (sighting from it drives a stake)")
 				if not _can_stand_here():
 					text = "No stakes left in your bag"
 		State.LINING_UP:
@@ -400,10 +402,14 @@ func _update_prompt() -> void:
 		State.SET:
 			text = "[E / A]  Sight along the strings"
 			if can_shuffle:
+				text += " and drive a stake here"
 				text += "      [WASD / left stick]  Shuffle along the line"
 			text += "      [R / LB]  Turn the cross again"
 			if _noted_left > 0.0:
-				text = "Written in the field book\n" + text
+				var noted := "Written in the field book"
+				if _drove_stake:
+					noted += ", and a stake driven where the groma stands"
+				text = noted + "\n" + text
 	if text != _prompt:
 		_prompt = text
 		prompt_changed.emit(text)

@@ -62,6 +62,7 @@ Web, mobile and classroom versions were dropped (see DESIGN.md, "Ideas set aside
 - People to talk to and things to pick up extend `scripts/interactable.gd` (group `interactable`); `reveal_test.gd` gives the use button to the nearest one, unless the chain is hooked and the player is at a stake.
 - Clinometer in use: `scenes/tools/clinometer_sight.gd` (first person, own camera; the walking camera is switched off meanwhile). `MeasuringChain.start_sighting()` opens it, and its `sighted(angle)` records `SurveyMath.flat_distance` = chain length x cos(angle). Without a sighting the raw chain length is recorded, so `height_tool` alone no longer makes hills measurable. Every marker's band and the tripod are at `SurveyMap.MARK_HEIGHT` (1.5 m); the chain hooks lower, at `HOOK_HEIGHT`.
 - Groma: `scenes/tools/groma.gd` (Q cycles chain, groma, empty hands). Line up on a stake, set the cross, look along an arm; `SurveyMap.record_sighting(stand, reference, target, turns)` judges it only against true positions (`SurveyMath.sighting_error`, `settings.sight_tolerance_degrees`). `SurveyMath.fixed_stations` treats every good reading or sighting as a curve through the station; two crossing at the min angle fix it. `SurveyMap.shown_pairs()` = measured + sighted pairs (reveal, known sides); `good_pairs` is chain only. In Explore mode the map page draws every accurate sighting at once, and no line for an inaccurate one.
+- Saving: `scripts/save_game.gd` (`SaveGame`, made in `reveal_test.gd` `_start_saving`) autosaves to `user://game.save` and loads it at the start. Each part has `save_state()` / `load_state(state)`; **anything new the player can change (a tool found, an islander's progress, what someone has said) must be added there**, and read with `state.get(name, default)` so older saves still load. Save only what the player did, never what can be worked out. Runs with test args or `--headless` never load or save unless given `--save-file=<path>`. A new tool flag in `SurveyMap` also goes in `new_game()`.
 - Landmarks the groma can sight (`SurveyMap.landmark_spots`, the hamlet folk's poles) become stations when first sighted (`landmark[i]`), so stake numbering doesn't shift. Use `is_players_stake()` for "in the bag / can be pulled up". Anything to be sighted in unmapped land must use normal materials, or it's invisible.
 - River: `PlaceholderWorld.RIVER_HALF_WIDTH` is the exact water's edge. Water blocks walking on physics layer 3 (value 4), not chains or sight. `scenes/world/bridge.gd` rebuilds itself once `crossing_route()` is visible. `--demo-river` maps it all; `--groma=<bearing>[,set]` looks through the groma.
 - Hills must stay smoothly rounded where the player has to survey: a crease in the terrain can't be measured across with any leg (`FARM_PASS_ROUNDING`).
@@ -92,7 +93,7 @@ Web, mobile and classroom versions were dropped (see DESIGN.md, "Ideas set aside
 ## Project layout
 
 - `scenes/` — `.tscn` scenes, grouped in subfolders by feature (player, world, puzzles, ui).
-- `scripts/` — shared scripts not tied to one scene (autoloads, math helpers).
+- `scripts/` — shared scripts not tied to one scene (autoloads, math helpers, saving).
 - `assets/models`, `assets/textures`, `assets/audio`, `assets/fonts` — imported art and sound.
 - `tests/` — automated checks for math and puzzle logic.
 

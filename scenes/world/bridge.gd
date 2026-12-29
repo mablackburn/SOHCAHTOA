@@ -50,8 +50,13 @@ func _process(delta: float) -> void:
 	for i: int in _planks.size():
 		if mini(i, _planks.size() - 1 - i) < laid:
 			_planks[i].visible = true
-	if _built_for < build_time:
-		return
+	if _built_for >= build_time:
+		_open()
+		rebuilt.emit()
+
+
+## The whole deck is down: people can walk on it, and it goes on the map.
+func _open() -> void:
 	set_process(false)
 	_deck.collision_layer = 1
 	_barrier.collision_layer = 0
@@ -60,7 +65,20 @@ func _process(delta: float) -> void:
 		var p := _world.bridge_point(PlaceholderWorld.BRIDGE_HALF_LENGTH * end)
 		ends.append(Vector2(p.x, p.z))
 	SurveyMap.add_feature("path", ends, WIDTH * 0.5)
-	rebuilt.emit()
+
+
+## For SaveGame. A bridge that was still being laid is finished on loading.
+func save_state() -> Dictionary:
+	return {"built": is_built}
+
+
+func load_state(state: Dictionary) -> void:
+	if not state.get("built", false):
+		return
+	is_built = true
+	for plank: Node3D in _planks:
+		plank.visible = true
+	_open()
 
 
 func _build_planks() -> void:

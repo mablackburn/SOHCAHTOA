@@ -38,6 +38,27 @@ func facing() -> Vector3:
 	return _body.global_basis.z
 
 
+## For SaveGame.
+func save_state() -> Dictionary:
+	return {"at": global_position, "above_ground": SurveyMap.above_ground(global_position), "yaw": _body.rotation.y}
+
+
+## Stays where the scene put them if something now stands in the saved place.
+func load_state(state: Dictionary) -> void:
+	if not state.has("at"):
+		return
+	var at := SurveyMap.on_ground(state["at"], maxf(state.get("above_ground", 0.0), 0.0)) + Vector3(0, 0.1, 0)
+	face(state.get("yaw", PI))
+	var collision := $Collision as CollisionShape3D
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = collision.shape
+	query.transform = Transform3D(Basis(), at + Vector3(0, 0.3, 0)) * collision.transform
+	query.collision_mask = collision_mask
+	if get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty():
+		global_position = at
+		velocity = Vector3.ZERO
+
+
 ## Where the player holds things (the end of the chain).
 func hand_position() -> Vector3:
 	return global_position + Vector3(0, 0.9, 0) + _body.global_basis.z * 0.35

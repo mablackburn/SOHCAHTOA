@@ -232,7 +232,7 @@ Every part of real map making should have its own step in play, so the clinomete
 - **Decided:** a naked-eye groma first. A **scope** is a separate tool, found later somewhere on the island.
 - The farmer gives it to the player once they're home (they square their fields with it), so the clinometer leads to it. Grandfather sends the player that way.
 - It's a flat cross with a weighted string on each arm. It measures nothing: it gives a straight line and an exact right angle, as far as the eye can see. The strings hang straight down, so slopes don't matter.
-- In play (first person): stand it at a stake or on open ground, turn it until the near and far strings line up on a stake, and set the cross. Then look round it along any arm, shuffling along the line until something sits behind both strings, and write it down.
+- In play (first person): stand it at a stake or on open ground, turn it until the near and far strings line up on a stake, and set the cross. Then look round it along any arm, shuffling along the line until something sits behind both strings, and write it down. That drives a stake where the groma stands, and the prompt says so.
 - **The map only cares whether it's accurate, not how it was done.** Every reading or sighting is a line the point must be on: a chain reading is a circle, a sighting is a straight line (or, for a stand seeing two points at a right angle, the circle through both). Where any two cross at 20° or more, the point is fixed. So two stakes in line with the pole from two places, a right angle and a line, or a line and one chain reading all work.
 - A good sighting between two fixed points counts as a known side, so land can fill in across water nobody has crossed. A sighting that's off (more than 0.5°, tunable) keeps the land white, like a wrong reading.
 - **Grandfather draws it.** The first time the player visits him with the groma, he sketches the whole method in four small pictures. It opens at once and stays as a page in the journal, to look at by the river. He can do the same for later tools.
@@ -344,6 +344,15 @@ Tools for tuning the game while it is being made. They appear only in debug/test
 - **Coverage view:** a heat map showing why an area looks the way it does.
 - **Measurement truth:** draws every measurement in the world, green if good and red if bad, with its reading and the true distance.
 - A way to save tuned values so the best settings become the game's defaults.
+
+- **Start the game over / swap with the game set aside:** begin again without losing the game in progress.
+
+## Saving
+
+- **Decided:** the game saves by itself, all the time, and carries on from there next time. No save points, and nothing on screen about it.
+- It keeps what the player did: stakes, field book, tools, who has said what, how far the farmer has got, the bridge, and where the player stands. The chain comes back unhooked.
+- What's mapped is worked out again on loading, so a saved game keeps up with changes to the island and the rules.
+- **Later:** a title screen with Continue and New Game, and more than one saved game.
 
 ## Ideas set aside
 

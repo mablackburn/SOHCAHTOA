@@ -84,6 +84,18 @@ func snap_to_follow() -> void:
 	_update_camera(0.0)
 
 
+## For SaveGame. Loaded after the player.
+func save_state() -> Dictionary:
+	return {"yaw": yaw_degrees, "pitch": pitch_degrees, "distance": distance}
+
+
+func load_state(state: Dictionary) -> void:
+	yaw_degrees = state.get("yaw", yaw_degrees)
+	pitch_degrees = clampf(state.get("pitch", pitch_degrees), min_pitch_degrees, max_pitch_degrees)
+	distance = clampf(state.get("distance", distance), min_distance, max_distance)
+	snap_to_follow()
+
+
 ## Swing the camera round behind a node, looking the way it faces (+Z of its "Body" child,
 ## or of itself if it has none).
 func recenter_behind(node: Node3D) -> void:

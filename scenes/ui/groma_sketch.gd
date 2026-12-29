@@ -10,8 +10,8 @@ const PANEL_TOP: float = 78.0
 const TITLE: String = "Measuring a river without getting your feet wet"
 const CAPTIONS: Array[String] = [
 	"1.  Stand the groma behind a stake you're sure of, with a pole across the river beyond it.",
-	"2.  Turn it onto the stake. If the pole's off to one side, shuffle until it slides in behind. Set the cross, then sight.",
-	"3.  That leaves a stake where you stood. Chain from it to both of your stakes by the water.",
+	"2.  Turn it onto the stake. If the pole's off to one side, shuffle until it slides in behind. Set the cross, then sight: a stake goes in right where you stand.",
+	"3.  Step back, and there's your new stake. Chain from it to both of your stakes by the water.",
 	"4.  Now the same again behind the other stake, to the same pole. Where the lines cross, there it stands!"]
 
 const WATER := Color(0.45, 0.6, 0.72, 0.55)
@@ -71,6 +71,7 @@ func _draw_where_to_stand() -> void:
 func _draw_chaining() -> void:
 	_draw_plan()
 	var stood := _behind(LEFT_STAKE)
+	draw_string(get_theme_default_font(), stood + Vector2(14, 14), "new stake", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(INK, 0.8))
 	_dashed(LEFT_STAKE, POLE)
 	for stake: Vector2 in [LEFT_STAKE, RIGHT_STAKE]:
 		_draw_chain(stood, stake)

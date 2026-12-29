@@ -316,6 +316,82 @@ func reset() -> void:
 	_rebuild()
 
 
+## Back to how a new game begins: no tools found, and nothing surveyed.
+func new_game() -> void:
+	reset()
+	set_height_tool(false)
+	set_groma(false)
+
+
+## For SaveGame. Only what the player did: whether a reading is good is judged again on loading.
+func save_state() -> Dictionary:
+	var stations: Array[Dictionary] = []
+	for i: int in positions.size():
+		var at := positions[i]
+		stations.append({"at": at, "above_ground": above_ground(at), "permanent": permanent[i], "pulled": pulled[i],
+				"spot": landmark_spots.find(at) if landmark[i] else -1})
+	var readings: Array[Dictionary] = []
+	for m: Dictionary in measurements:
+		readings.append({"a": m["a"], "b": m["b"], "reading": m["reading"], "length": m["length"]})
+	var sights: Array[Dictionary] = []
+	for s: Dictionary in sightings:
+		sights.append({"stand": s["stand"], "reference": s["reference"], "target": s["target"], "turns": s["turns"]})
+	return {"stations": stations, "measurements": readings, "sightings": sights, "height_tool": height_tool,
+			"groma": groma, "founding_drawn": founding_drawn, "cartographer_mode": cartographer_mode}
+
+
+## Call once the world is there and the town's own corners are in. Those, and landmarks, stay
+## where the world has them; the player's stakes stand on the ground as it is now.
+func load_state(state: Dictionary) -> void:
+	var town := PackedVector3Array()
+	for i: int in positions.size():
+		if permanent[i]:
+			town.append(positions[i])
+	positions.clear()
+	permanent.clear()
+	pulled.clear()
+	landmark.clear()
+	for station: Dictionary in state.get("stations", []):
+		var at: Vector3 = station["at"]
+		var spot: int = station.get("spot", -1)
+		if station["permanent"] and positions.size() < town.size():
+			at = town[positions.size()]
+		elif spot >= 0 and spot < landmark_spots.size():
+			at = landmark_spots[spot]
+		else:
+			at = on_ground(at, station.get("above_ground", 0.0))
+		positions.append(at)
+		permanent.append(station["permanent"])
+		pulled.append(station["pulled"])
+		landmark.append(spot >= 0)
+	for i: int in range(positions.size(), town.size()):
+		positions.append(town[i])
+		permanent.append(true)
+		pulled.append(false)
+		landmark.append(false)
+	measurements.assign(state.get("measurements", []))
+	sightings.assign(state.get("sightings", []))
+	for s: Dictionary in sightings:
+		s["error"] = SurveyMath.sighting_error(positions[s["stand"]], positions[s["reference"]], positions[s["target"]], s["turns"])
+	_judge_all()
+	founding_drawn = state.get("founding_drawn", founding_drawn)
+	cartographer_mode = state.get("cartographer_mode", cartographer_mode)
+	groma = state.get("groma", false)
+	founding_drawn_changed.emit(founding_drawn)
+	cartographer_mode_changed.emit(cartographer_mode)
+	groma_changed.emit(groma)
+	set_height_tool(state.get("height_tool", false))  # rebuilds
+
+
+func above_ground(at: Vector3) -> float:
+	return at.y - float(ground_height_at.call(at.x, at.z)) if ground_height_at.is_valid() else 0.0
+
+
+## A saved place, as high above the ground as it was, even if the ground has changed since.
+func on_ground(at: Vector3, above: float) -> Vector3:
+	return Vector3(at.x, float(ground_height_at.call(at.x, at.z)) + above, at.z) if ground_height_at.is_valid() else at
+
+
 ## Index of the nearest standing station (not pulled up) within max_distance (across the
 ## ground), or -1.
 func nearest_station(position: Vector3, max_distance: float, skip: int = -1) -> int:
@@ -419,11 +495,15 @@ func set_debug_truth(on: bool) -> void:
 ## Call after changing any value in `settings`.
 func settings_changed() -> void:
 	settings.apply_shader_globals()
+	_judge_all()
+	_rebuild()
+
+
+func _judge_all() -> void:
 	for m: Dictionary in measurements:
 		m["good"] = SurveyMath.is_good_reading(m["length"], positions[m["a"]], positions[m["b"]], settings.measure_tolerance_percent)
 	for s: Dictionary in sightings:
 		s["good"] = _is_good_sighting(s["error"])
-	_rebuild()
 
 
 ## Saves the current settings as the game's defaults. Only works when running from

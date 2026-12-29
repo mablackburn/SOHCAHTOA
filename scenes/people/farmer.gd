@@ -102,6 +102,21 @@ func _on_survey_changed() -> void:
 		state = State.WAITING
 
 
+## For SaveGame.
+func save_state() -> Dictionary:
+	return {"state": state, "next": _next, "at": Vector2(global_position.x, global_position.z)}
+
+
+func load_state(saved: Dictionary) -> void:
+	state = saved.get("state", State.WAITING)
+	_next = clampi(saved.get("next", 1), 1, _route.size() - 1)
+	_hop_left = 0.0
+	if state == State.HOME:
+		_stand_at(_route[-1])
+	elif _next > 1 or state == State.WALKING:
+		_stand_at(saved.get("at", _route[0]))
+
+
 func _process(delta: float) -> void:
 	var lift := 0.0
 	if _hop_left > 0.0:

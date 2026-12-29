@@ -147,6 +147,14 @@ func _build() -> void:
 	clear.pressed.connect(SurveyMap.clear_player_stations)
 	pages["Testing"].add_child(clear)
 
+	for action: Array in [["Start the game over (sets this one aside)", &"start_over"], ["Swap with the game set aside", &"bring_back"]]:
+		var button := Button.new()
+		button.text = action[0]
+		button.custom_minimum_size = Vector2(0, 36)
+		button.pressed.connect(func() -> void: get_tree().call_group(SaveGame.GROUP, action[1]))
+		pages["Testing"].add_child(button)
+	_note(pages["Testing"], "The game saves by itself and carries on from there next time.\nSliders aren't part of it: \"Save all sliders as defaults\" keeps those.")
+
 	var save := Button.new()
 	save.text = "Save all sliders as defaults"
 	save.custom_minimum_size = Vector2(0, 36)

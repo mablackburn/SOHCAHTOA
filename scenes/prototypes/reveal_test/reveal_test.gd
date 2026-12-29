@@ -32,6 +32,8 @@ extends Node3D
 ##   --distance=<metres>   start with the camera this far away
 ##   --yaw=<deg> --pitch=<deg>   start with the camera at this angle
 ##   --screenshot=<file>   save a PNG after a moment, then quit
+##   --save-file=<path>    load and save the game there. Without it, runs with any of these options
+##                         never load or save, so they can't touch the real saved game (SaveGame)
 
 ## Clicking within this distance of a station takes it down (testing mode only).
 @export var pick_radius: float = 2.5
@@ -99,8 +101,32 @@ func _ready() -> void:
 	await get_tree().physics_frame
 	await get_tree().physics_frame
 	_add_town_map()
+	_start_saving()
 	if OS.is_debug_build():
 		_handle_test_args()
+
+
+## Pick up the saved game, and save from here on. The order matters: the people before the
+## survey, so they don't take what they've already seen for news, and the bridge before the player.
+func _start_saving() -> void:
+	var save := SaveGame.new()
+	save.path = SaveGame.path_for_this_run()
+	save.parts = {"bridge": _world.bridge, "clinometer": _world.clinometer, "farmer": _world.farmer,
+			"grandfather": _world.grandfather, "survey": SurveyMap, "player": _player, "camera": _rig, "scene": self}
+	add_child(save)
+	save.start()
+
+
+## For SaveGame: which tool is in hand. The chain comes back unhooked.
+func save_state() -> Dictionary:
+	return {"in_hand": "chain" if _chain.active else "groma" if _groma.active else ""}
+
+
+func load_state(state: Dictionary) -> void:
+	_chain.active = state.get("in_hand", "") == "chain"
+	_groma.active = state.get("in_hand", "") == "groma" and SurveyMap.groma
+	if _world.grandfather.has_drawn_sketch():
+		_journal.keep_sketch()
 
 
 ## The town's founding triangle: its three corner markers are stations 0, 1 and 2, the

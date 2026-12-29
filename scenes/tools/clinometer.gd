@@ -37,10 +37,24 @@ func prompt() -> String:
 
 
 func interact() -> void:
-	_taken = true
-	_instrument.visible = false
+	_take()
 	SurveyMap.set_height_tool(true)
 	picked_up.emit()
+
+
+func _take() -> void:
+	_taken = true
+	_instrument.visible = false
+
+
+## For SaveGame.
+func save_state() -> Dictionary:
+	return {"taken": _taken}
+
+
+func load_state(state: Dictionary) -> void:
+	if state.get("taken", false):
+		_take()
 
 
 ## A flat quarter circle standing upright, its corner at the top left.
