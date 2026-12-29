@@ -24,6 +24,8 @@ extends Node3D
 signal prompt_changed(text: String)
 ## The chain has just been read. For Grandfather, not for the screen.
 signal reading_taken(fault: SurveyMath.ReadingFault)
+## A good reading has just closed a triangle that hangs from one fixed stake. Also for him.
+signal hanging_triangle_closed
 
 ## Standing this close to a stake counts as "at" it.
 const STAKE_PICK_RADIUS: float = 1.3
@@ -210,8 +212,11 @@ func _record(target: int, tight: bool, sight_angle: float) -> void:
 	# From the target, since that's the end the clinometer looks from.
 	var fault := SurveyMath.reading_fault(path, tight, sag, sight_angle,
 			SurveyMap.positions[target], SurveyMap.positions[anchor], SurveyMap.settings.measure_tolerance_percent)
+	var hangs := SurveyMath.closes_hanging_triangle(anchor, target, SurveyMap.good_pairs, SurveyMap.fixed)
 	hook(target)  # carry on from here
 	reading_taken.emit(fault)
+	if hangs:
+		hanging_triangle_closed.emit()
 
 
 ## Tight if the player is pulling, or has walked out the chain's whole length.

@@ -187,6 +187,20 @@ static func fixed_stations(positions: PackedVector3Array, known: Array[bool], go
 	return fixed
 
 
+## Whether the good reading a-b closes a triangle that hangs from a single fixed corner: all
+## three sides are right, but it could still swing round that corner, so it can't go on the
+## map until one of its other corners is measured from a second fixed station.
+static func closes_hanging_triangle(a: int, b: int, good: Array[Vector2i], fixed: Array[bool]) -> bool:
+	if not good.has(Vector2i(mini(a, b), maxi(a, b))):
+		return false
+	for c: int in fixed.size():
+		if c == a or c == b or int(fixed[a]) + int(fixed[b]) + int(fixed[c]) != 1:
+			continue
+		if good.has(Vector2i(mini(a, c), maxi(a, c))) and good.has(Vector2i(mini(b, c), maxi(b, c))):
+			return true
+	return false
+
+
 ## Every set of three stations joined pairwise by `edges` (pairs with x < y).
 static func find_triangles(station_count: int, edges: Array[Vector2i]) -> Array[Vector3i]:
 	var linked := {}

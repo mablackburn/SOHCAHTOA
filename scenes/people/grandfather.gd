@@ -2,8 +2,8 @@ class_name Grandfather
 extends Interactable
 ## The cartographer who made the great map, too ill to go surveying (DESIGN.md,
 ## "Grandfather"). He's the only one who ever says why a measurement went wrong:
-## - While the player works near town, he calls out when a reading is spoiled. The words
-##   show in a speech bubble on the side of the screen he's on (SpeechBubble).
+## - While the player works near town, he calls out when a reading is spoiled, or when a
+##   triangle of good readings is pinned at only one corner. The words show in a speech bubble on the side of the screen he's on (SpeechBubble).
 ## - Go and talk to him and he explains more, and says where the next tool is.
 ## The origin is at his feet. People are always visible, so he uses normal materials.
 
@@ -29,6 +29,10 @@ const REMARKS: Dictionary = {
 		"There's a hump between your stakes! The chain went up and over it. Put a stake on top and measure each side.",
 		"Another hump. Shorter legs, with a stake where the ground changes."],
 }
+## A triangle of good readings that hangs from one fixed stake: the first time, then later.
+const HANGING_TRIANGLE: Array[String] = [
+	"Good measuring! But that triangle's only pinned at one corner, so it could swing like a gate. Measure to it from another stake you're sure of.",
+	"That one's swinging like a gate too. Pin a second corner from another stake you're sure of."]
 ## What he says instead about slopes once the player has the clinometer.
 const SLOPE_WITH_TOOL: Array[String] = [
 	"That's a slope, and you only read the chain! Look back with the clinometer, and the extra comes off.",
@@ -56,6 +60,7 @@ const FOUND_TOOL: String = "You found my clinometer! It stands on its three legs
 var player: Node3D
 
 var _fault_counts: Dictionary = {}  # SurveyMath.ReadingFault -> int
+var _hanging_count: int = 0
 var _next_topic: Topic = Topic.CHAIN
 var _next_tool_topic: int = 0
 
@@ -86,6 +91,20 @@ func on_reading_taken(fault: SurveyMath.ReadingFault) -> void:
 	var remarks: Array = REMARKS[fault]
 	if fault == SurveyMath.ReadingFault.SLOPE and SurveyMap.height_tool:
 		remarks = SLOPE_WITH_TOOL
+	_remark(remarks, count)
+
+
+## The player's last good reading closed a triangle, but only one of its corners is fixed.
+func on_hanging_triangle_closed() -> void:
+	if not _in_earshot():
+		return
+	_next_topic = Topic.FIXING  # a visit explains why
+	_remark(HANGING_TRIANGLE, _hanging_count)
+	_hanging_count += 1
+
+
+## Says the first remark the first time, then the second every `remark_every` times.
+func _remark(remarks: Array, count: int) -> void:
 	if count == 0:
 		said.emit(remarks[0])
 	elif count % remark_every == 0:

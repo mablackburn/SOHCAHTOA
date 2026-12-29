@@ -130,6 +130,15 @@ func _test_fixing() -> void:
 	var sides: Array[Vector2i] = [Vector2i(0, 1), Vector2i(0, 2), Vector2i(1, 2)]
 	var mapped := Survey.mapped_triangles(4, fixed, sides)
 	_check(mapped.size() == 1 and mapped[0] == Vector3i(0, 1, 2), "a triangle of fixed points with known sides is mapped")
+
+	# Grandfather's "swing like a gate": triangle 0-1-2 by how many corners are fixed.
+	var one_corner: Array[bool] = [true, false, false, false]
+	var two_corners: Array[bool] = [true, true, false, false]
+	var no_corner: Array[bool] = [false, false, false, false]
+	_check(Survey.closes_hanging_triangle(2, 1, sides, one_corner), "closing a triangle with one fixed corner: it hangs")
+	_check(not Survey.closes_hanging_triangle(1, 2, two, one_corner), "...not while a side is missing")
+	_check(not Survey.closes_hanging_triangle(1, 2, sides, two_corners), "...not with two corners fixed")
+	_check(not Survey.closes_hanging_triangle(1, 2, sides, no_corner), "...not with none fixed: there's nothing to hang from")
 	var unfixed: Array[bool] = [true, true, false, false]
 	_check(Survey.mapped_triangles(4, unfixed, sides).is_empty(), "a triangle with an unfixed corner is not mapped")
 

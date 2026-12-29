@@ -72,6 +72,7 @@ func _ready() -> void:
 	grandfather.player = _player
 	grandfather.said.connect(func(text: String) -> void: _bubble.say(grandfather, "Grandfather", text))
 	_chain.reading_taken.connect(grandfather.on_reading_taken)
+	_chain.hanging_triangle_closed.connect(grandfather.on_hanging_triangle_closed)
 	_world.clinometer.picked_up.connect(grandfather.on_tool_found)
 
 	SurveyMap.changed.connect(_update_sky)
