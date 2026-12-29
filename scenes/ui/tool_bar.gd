@@ -6,12 +6,16 @@ extends CanvasLayer
 var _prompt: Label
 var _help: Label
 var _chain_prompt: String = ""
+var _groma_prompt: String = ""
 var _bag_prompt: String = ""
 var _interaction: String = ""
 
 
-## Call once with the chain tool and the stake bag.
-func setup(chain: MeasuringChain, bag: StakeBag) -> void:
+## Call once with the tools and the stake bag.
+func setup(chain: MeasuringChain, bag: StakeBag, groma: Groma) -> void:
+	groma.prompt_changed.connect(func(text: String) -> void:
+		_groma_prompt = text
+		_show_prompts())
 	chain.prompt_changed.connect(func(text: String) -> void:
 		_chain_prompt = text
 		_show_prompts())
@@ -40,7 +44,7 @@ func _ready() -> void:
 	add_child(_prompt)
 
 	_help = Label.new()
-	_help.text = "Move: WASD / left stick   •   Camera: mouse / right stick   •   Zoom: wheel / D-pad ↑↓\nTab / View button: map and backpack   •   Q / Y: take out or put away the chain   •   G / X: pull up a stake   •   Esc frees the cursor"
+	_help.text = "Move: WASD / left stick   •   Camera: mouse / right stick   •   Zoom: wheel / D-pad ↑↓\nTab / View button: map and backpack   •   Q / Y: next tool   •   G / X: pull up a stake   •   Esc frees the cursor"
 	_help.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	_help.offset_left = 12.0
 	_help.offset_top = 10.0
@@ -58,7 +62,8 @@ func _style(label: Label, size: int) -> void:
 
 func _show_prompts() -> void:
 	var lines: PackedStringArray = []
-	var use_prompt := _chain_prompt if _interaction.is_empty() else "[E / A]  %s" % _interaction
+	var tool_prompt := _chain_prompt if _groma_prompt.is_empty() else _groma_prompt
+	var use_prompt := tool_prompt if _interaction.is_empty() else "[E / A]  %s" % _interaction
 	for text: String in [use_prompt, _bag_prompt]:
 		if not text.is_empty():
 			lines.append(text)

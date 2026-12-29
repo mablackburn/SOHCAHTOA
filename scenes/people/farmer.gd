@@ -1,16 +1,25 @@
 class_name Farmer
-extends Node3D
+extends Interactable
 ## The farmer stranded in town. Islanders are frightened of the blank world and only travel
 ## where they can see the way (DESIGN.md, "The islanders won't"), so the farmer waits in the
 ## square until the whole road home is visible, then walks it. If part of it disappears
 ## again on the way, they stop until it's back.
+## Home again, they hand over the groma they square their fields with, which is what the player
+## needs to measure across the river.
 ## The origin is at the farmer's feet. People are always visible, so this uses normal
 ## materials.
 
 signal set_off
 signal arrived
+signal said(text: String)
 
 enum State { WAITING, WALKING, HOME }
+
+const HOME_AGAIN: String = "Home! I thought I'd never see it again. Come here a moment, I've something for you."
+const GIFT: String = "Take my groma! I square my fields with it. Line two strings up on a stake, and the other two point dead square to it, as far as you can see. No use to me until the hamlet can buy my wheat, and the bridge is down."
+const AFTER_GIFT: Array[String] = [
+	"Straight lines and square corners, that's all it knows. It won't tell you how far.",
+	"The hamlet folk are stuck across the river. Last I saw, they were stood on the bank waving poles about."]
 
 @export var walk_speed: float = 2.5
 ## How quickly the farmer turns to face where they're going (higher = snappier).
@@ -29,6 +38,7 @@ var _height_at: Callable
 var _next: int = 1
 var _hop_left: float = 0.0
 var _walk_time: float = 0.0
+var _next_line: int = 0
 
 @onready var _body: Node3D = $Body
 
@@ -42,6 +52,23 @@ func setup(route: PackedVector2Array, height_at: Callable) -> void:
 	_body.rotation.y = atan2(ahead.x, ahead.y)
 	SurveyMap.changed.connect(_on_survey_changed)
 	_on_survey_changed()
+
+
+func can_interact(from: Vector3) -> bool:
+	return state == State.HOME and super(from)
+
+
+func prompt() -> String:
+	return "Talk to the farmer"
+
+
+func interact() -> void:
+	if not SurveyMap.groma:
+		SurveyMap.set_groma(true)
+		said.emit(GIFT)
+		return
+	said.emit(AFTER_GIFT[_next_line])
+	_next_line = (_next_line + 1) % AFTER_GIFT.size()
 
 
 func _on_survey_changed() -> void:
@@ -86,6 +113,8 @@ func _walk(delta: float) -> void:
 			state = State.HOME
 			_hop_left = hop_time
 			arrived.emit()
+			if not SurveyMap.groma:
+				said.emit(HOME_AGAIN)
 			break
 	_stand_at(here)
 

@@ -8,6 +8,10 @@ extends Node3D
 ##   --demo-hut            survey the west road to Grandfather's old hut (chain only)
 ##   --sight=<a>,<b>[,<off>]  look from station b back to a through the clinometer, aimed
 ##                         <off> degrees above the mark (0 if left out)
+##   --demo-river          map the west road to the river, then sight across it with the groma, so
+##                         the bridge is rebuilt
+##   --groma[=<yaw>[,set]] unlock the groma and stand it where the player is, looking that way
+##                         (degrees, 0 = north), with the cross set if asked
 ##   --spoil=<slack|bent|slope|aim|hump>  as if a reading had just gone wrong that way
 ##   --talk                talk to Grandfather
 ##   --wait=<seconds>      how long to wait before the screenshot (game time)
@@ -40,6 +44,7 @@ var _screenshot_wait: float = 0.0
 @onready var _chain: MeasuringChain = $MeasuringChain
 @onready var _bag: StakeBag = $StakeBag
 @onready var _sight: ClinometerSight = $ClinometerSight
+@onready var _groma: Groma = $Groma
 @onready var _tool_bar: CanvasLayer = $ToolBar
 @onready var _journal: CanvasLayer = $Journal
 @onready var _bubble: SpeechBubble = $SpeechBubble
@@ -63,8 +68,15 @@ func _ready() -> void:
 	_sight.closed.connect(_set_rig_active.bind(true))
 	_bag.player = _player
 	_bag.chain = _chain
-	_tool_bar.setup(_chain, _bag)
-	_journal.setup(_chain)
+	_groma.player = _player
+	_groma.rig = _rig
+	_groma.ground_height = _world.height_at
+	_groma.opened.connect(_set_rig_active.bind(false))
+	_groma.closed.connect(_set_rig_active.bind(true))
+	_groma.stands_over.connect(func(station: int) -> void: $StationMarkers.hidden_station = station)
+	_bag.groma = _groma
+	_tool_bar.setup(_chain, _bag, _groma)
+	_journal.setup(_chain, _groma)
 	_journal.opened.connect(func() -> void: _tool_bar.visible = false)
 	_journal.closed.connect(func() -> void: _tool_bar.visible = true)
 
@@ -74,6 +86,9 @@ func _ready() -> void:
 	_chain.reading_taken.connect(grandfather.on_reading_taken)
 	_chain.hanging_triangle_closed.connect(grandfather.on_hanging_triangle_closed)
 	_world.clinometer.picked_up.connect(grandfather.on_tool_found)
+	_groma.sight_taken.connect(grandfather.on_groma_sighted)
+	var farmer := _world.farmer
+	farmer.said.connect(func(text: String) -> void: _bubble.say(farmer, "The farmer", text))
 
 	SurveyMap.changed.connect(_update_sky)
 	SurveyMap.changed.connect(_update_light)
@@ -127,7 +142,7 @@ func _set_rig_active(on: bool) -> void:
 ## The nearest person or thing the "use" button would act on, or null. With the
 ## chain hooked up and a stake or marker underfoot, the button belongs to the chain.
 func _interactable_in_reach() -> Interactable:
-	if _chain.is_sighting():
+	if _chain.is_sighting() or _groma.is_open():
 		return null
 	var here := _player.global_position
 	if _chain.anchor >= 0 and SurveyMap.nearest_station(here, MeasuringChain.STAKE_PICK_RADIUS) >= 0:
@@ -159,12 +174,14 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 
 	if event.is_action_pressed(&"tool_toggle"):
-		_chain.active = not _chain.active
+		_next_tool()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed(&"tool_use"):
 		var target := _interactable_in_reach()
 		if target != null:
 			target.interact()
+		elif _groma.active:
+			_groma.use()
 		else:
 			_chain.use()
 		get_viewport().set_input_as_handled()
@@ -174,6 +191,17 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed(&"pull_stake"):
 		_bag.pull_up()
 		get_viewport().set_input_as_handled()
+
+
+## Empty hands, then the chain, then the groma (once there is one), then empty hands again.
+func _next_tool() -> void:
+	if _chain.active:
+		_chain.active = false
+		_groma.active = SurveyMap.groma
+	elif _groma.active:
+		_groma.active = false
+	else:
+		_chain.active = true
 
 
 func _capture_mouse(on: bool) -> void:
@@ -216,6 +244,18 @@ func _handle_test_args() -> void:
 			_add_demo_farm_survey()
 		elif arg == "--demo-hut":
 			_add_demo_hut_survey()
+		elif arg == "--demo-river":
+			_add_demo_river_survey()
+		elif arg.begins_with("--groma"):
+			SurveyMap.set_groma(true)
+			var options := arg.trim_prefix("--groma").trim_prefix("=").split(",")
+			await get_tree().process_frame
+			_groma.active = true
+			_groma.use()
+			_groma.look(-rad_to_deg(wrapf(deg_to_rad(-float(options[0])) - _groma._yaw, -PI, PI)), 0.0)
+			if options.has("set"):
+				await get_tree().create_timer(Groma.EASE_TIME + 0.1).timeout
+				_groma.take_sight()
 		elif arg.begins_with("--spoil="):
 			var faults := {"slack": SurveyMath.ReadingFault.SLACK, "bent": SurveyMath.ReadingFault.BENT, "slope": SurveyMath.ReadingFault.SLOPE,
 					"aim": SurveyMath.ReadingFault.AIM, "hump": SurveyMath.ReadingFault.HUMP}
@@ -320,6 +360,39 @@ func _add_demo_hut_survey() -> void:
 		_demo_measure(ends.x, stake)
 		_demo_measure(ends.y, stake)
 		ends = Vector2i(ends.y, stake)
+
+
+## Map the west road down to the river (chain and clinometer), then place a pole on the far bank
+## with the groma, from two spots that line up with a stake and the pole.
+func _add_demo_river_survey() -> void:
+	SurveyMap.set_height_tool(true)
+	SurveyMap.set_groma(true)
+	var first := SurveyMap.add_station(_world.ground_point(-24, 4))
+	_demo_measure(0, first)
+	_demo_measure(2, first)
+	var second := SurveyMap.add_station(_world.ground_point(-24, 14))
+	_demo_measure(2, second)
+	_demo_measure(first, second)
+	var ends := _add_demo_strip(_world.river_route(), 14, first, second)
+	# Two more stakes at the water, one each side of the road.
+	var up := _demo_stake_from(ends, _world.bridge_point(-16, -7))
+	var down := _demo_stake_from(ends, _world.bridge_point(-16, 8))
+	_demo_measure(up, down)
+	var pole := SurveyMap.landmark_spots[0]
+	for ahead: int in [up, down]:
+		# Straight back from the pole through this stake, where the two line up.
+		var from := SurveyMap.positions[ahead]
+		var back := (from - pole).normalized() * 7.0
+		var stand := _demo_stake_from(Vector2i(up, down), from + back)
+		SurveyMap.record_sighting(stand, ahead, SurveyMap.station_for_landmark(0), 0)
+
+
+## A stake measured from two others.
+func _demo_stake_from(others: Vector2i, at: Vector3) -> int:
+	var stake := _demo_stake(Vector2(at.x, at.z))
+	_demo_measure(others.x, stake)
+	_demo_measure(others.y, stake)
+	return stake
 
 
 ## A narrow strip of triangles along a route, carrying on from two fixed stations. Every

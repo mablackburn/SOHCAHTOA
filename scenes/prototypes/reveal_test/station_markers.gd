@@ -10,6 +10,13 @@ extends Node3D
 const STAKE_HEIGHT: float = SurveyMap.STAKE_HEIGHT
 const MARKER_HEIGHT: float = SurveyMap.FOUNDING_MARKER_HEIGHT
 
+## A station whose marker isn't drawn, because an instrument stands over it (-1 = none).
+var hidden_station: int = -1:
+	set(value):
+		if value != hidden_station:
+			hidden_station = value
+			_rebuild()
+
 var _stake_mesh := CylinderMesh.new()
 var _cloth_mesh := BoxMesh.new()
 var _marker_mesh := CylinderMesh.new()
@@ -78,8 +85,8 @@ func _rebuild() -> void:
 		child.queue_free()
 	for i: int in SurveyMap.positions.size():
 		var base: Vector3 = SurveyMap.positions[i]
-		if SurveyMap.pulled[i]:
-			continue  # pulled up and back in the bag
+		if SurveyMap.pulled[i] or SurveyMap.landmark[i] or i == hidden_station:
+			continue  # back in the bag, or something that was already standing there
 		if SurveyMap.permanent[i]:
 			var pillar := _add_mesh(_marker_mesh, _stone, base + Vector3(0, MARKER_HEIGHT * 0.5 - 0.03, 0))
 			pillar.rotation.y = PI * 0.25
@@ -130,6 +137,17 @@ func _draw_truth(good: bool, material: StandardMaterial3D) -> void:
 		_line_mesh.surface_add_vertex(b)
 		var true_distance := SurveyMath.ground_distance(a, b)
 		_markers.add_child(_label(a.lerp(b, 0.5), "%.1f m (true %.1f)" % [m["reading"], true_distance], material.albedo_color))
+	for s: Dictionary in SurveyMap.sightings:
+		if s["good"] != good:
+			continue
+		if not any:
+			_line_mesh.surface_begin(Mesh.PRIMITIVE_LINES, material)
+			any = true
+		var a := SurveyMap.mark_position(s["stand"])
+		var b := SurveyMap.mark_position(s["target"])
+		_line_mesh.surface_add_vertex(a)
+		_line_mesh.surface_add_vertex(b)
+		_markers.add_child(_label(a.lerp(b, 0.5), "%d x 90°, off by %.2f°" % [s["turns"], rad_to_deg(s["error"])], material.albedo_color))
 	if any:
 		_line_mesh.surface_end()
 

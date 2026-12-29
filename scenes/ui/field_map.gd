@@ -10,6 +10,8 @@ extends Control
 ##   the readings. Bad readings put it in the wrong place, or the arcs don't meet at all.
 ##   The short arcs stay on the page where they cross: a crisp X is a strong fix, arcs
 ##   that barely part are a weak one (nothing says so in words).
+## - A groma sighting: a straight brown line from where it stood, with a small square there if
+##   it was a right angle. A point with no two readings is plotted where its lines cross.
 ## - Every reading between two plotted points: a pencil line labelled with the reading.
 ## - Explore mode only: buildings, walls, hedges, trees, paths and the river inside mapped
 ##   land, and the player's own position. (In Cartographer mode they'll have to be surveyed.)
@@ -57,9 +59,13 @@ var player: Node3D
 var _plotted: Dictionary = {}
 ## Arcs to draw: [centre: Vector2, radius: float, bearing: float].
 var _arcs: Array[Array] = []
+## Groma lines to draw: [from: Vector2, to: Vector2, right angle's other side: Vector2 or null].
+var _sight_lines: Array[Array] = []
 ## Explore mode: real features inside mapped land. Shapes: {"kind", "points", "radius"};
 ## path and river pieces are two-point lines.
 var _shown_features: Array[Dictionary] = []
+## Explore mode: the river's water inside mapped land, as outlines in world (x, z).
+var _water: Array[PackedVector2Array] = []
 ## Mapped land, coloured like the ground underneath (grass, rock), in world (x, z) units.
 var _land_mesh: ArrayMesh
 ## The outer edges of mapped land (world [a, b] pairs), where the watercolour dried darker.
@@ -119,13 +125,17 @@ func refresh() -> void:
 	_update_paper()
 	_plotted.clear()
 	_arcs.clear()
+	_sight_lines.clear()
 	_shown_features.clear()
+	_water.clear()
 	_build_land()
 	if not SurveyMap.founding_drawn:
 		queue_redraw()
 		return
 	for i: int in SurveyMap.station_count():
-		if SurveyMap.permanent[i]:
+		# Explore mode: a fixed stake goes where its land is drawn. Plotting it from rounded
+		# readings would drift, by metres after a long chain of stakes and a sight over the river.
+		if SurveyMap.permanent[i] or (SurveyMap.fixed[i] and not SurveyMap.cartographer_mode):
 			_plotted[i] = _xz(i)
 
 	var progress := true
@@ -134,6 +144,11 @@ func refresh() -> void:
 		for i: int in SurveyMap.station_count():
 			if _plotted.has(i) or (SurveyMap.pulled[i] and not SurveyMap.fixed[i]):
 				continue  # pulled up before it was fixed: lost, nothing to plot
+			var crossing: Variant = _plot_from_lines(i)
+			if crossing != null:
+				_plotted[i] = crossing
+				progress = true
+				continue
 			var readings := _readings_to_plotted(i)
 			if readings.size() < 2:
 				continue
@@ -148,6 +163,7 @@ func refresh() -> void:
 			var bearing := (_xz(i) - centre).angle()
 			_arcs.append([centre, r[1], bearing])
 
+	_find_sight_lines()
 	if not SurveyMap.cartographer_mode:
 		_find_shown_features()
 	queue_redraw()
@@ -282,7 +298,10 @@ func _find_shown_features() -> void:
 	for f: Dictionary in SurveyMap.features:
 		var points: PackedVector2Array = f["points"]
 		var kind: String = f["kind"]
-		if kind == "path" or kind == "river":
+		if kind == "river":
+			_find_water(points, f["radius"])
+			continue
+		if kind == "path":
 			# The mapped stretches of the line, each kept whole so it's drawn as one stroke.
 			var stretch := PackedVector2Array()
 			for k: int in points.size() - 1:
@@ -304,6 +323,21 @@ func _find_shown_features() -> void:
 			_shown_features.append(f)
 
 
+## The river is far wider than a path, so it's cut to the edges of mapped land instead of being
+## drawn as one stroke.
+func _find_water(points: PackedVector2Array, half_width: float) -> void:
+	var left := PackedVector2Array()
+	var right := PackedVector2Array()
+	for k: int in points.size():
+		var along := (points[mini(k + 1, points.size() - 1)] - points[maxi(k - 1, 0)]).normalized()
+		left.append(points[k] + along.orthogonal() * half_width)
+		right.append(points[k] - along.orthogonal() * half_width)
+	right.reverse()
+	left.append_array(right)
+	for outline: PackedVector2Array in SurveyMap.triangle_outlines:
+		_water.append_array(Geometry2D.intersect_polygons(left, outline))
+
+
 func _xz(station: int) -> Vector2:
 	var p := SurveyMap.positions[station]
 	return Vector2(p.x, p.z)
@@ -321,6 +355,91 @@ func _readings_to_plotted(station: int) -> Array[Array]:
 		if other >= 0 and _plotted.has(other):
 			result.append([other, m["reading"]])
 	return result
+
+
+## Where a sighted station's lines cross, going only by what was written down: the groma says
+## exactly straight on or exactly square, so each sighting is a straight line (or, for a stand
+## with a right angle between two points, the circle through both), and each reading a circle.
+## Uses the pair that crosses most squarely. Null if it wasn't sighted or nothing crosses.
+func _plot_from_lines(station: int) -> Variant:
+	var lines: Array[Dictionary] = []
+	for s: Dictionary in SurveyMap.sightings:
+		var line := _sighted_line(s, station)
+		if not line.is_empty():
+			lines.append(line)
+	if lines.is_empty():
+		return null
+	for r: Array in _readings_to_plotted(station):
+		lines.append({"centre": _plotted[r[0]], "radius": float(r[1])})
+	var truth := _xz(station)
+	var best: Variant = null
+	var best_crossing := 0.15  # nearly parallel: no telling where
+	for i: int in lines.size():
+		for j: int in range(i + 1, lines.size()):
+			var nearest: Variant = null
+			for p: Vector2 in _crossings(lines[i], lines[j]):
+				if nearest == null or p.distance_to(truth) < (nearest as Vector2).distance_to(truth):
+					nearest = p
+			if nearest == null:
+				continue
+			var crossing := absf(_along(lines[i], nearest).cross(_along(lines[j], nearest)))
+			if crossing > best_crossing:
+				best_crossing = crossing
+				best = nearest
+	return best
+
+
+## The line a sighting puts `station` on: {"point", "dir"} or {"centre", "radius"}. Empty if it
+## isn't about this station, or its others aren't plotted.
+func _sighted_line(s: Dictionary, station: int) -> Dictionary:
+	var stand: int = s["stand"]
+	var reference: int = s["reference"]
+	var target: int = s["target"]
+	var turn: float = int(s["turns"]) * PI * 0.5
+	if station == target and _plotted.has(stand) and _plotted.has(reference):
+		return {"point": _plotted[stand], "dir": (_plotted[reference] - _plotted[stand]).normalized().rotated(turn)}
+	if station == reference and _plotted.has(stand) and _plotted.has(target):
+		return {"point": _plotted[stand], "dir": (_plotted[target] - _plotted[stand]).normalized().rotated(-turn)}
+	if station == stand and _plotted.has(reference) and _plotted.has(target):
+		var a: Vector2 = _plotted[reference]
+		var b: Vector2 = _plotted[target]
+		if int(s["turns"]) % 2 == 0:
+			return {"point": a, "dir": (b - a).normalized()}
+		return {"centre": (a + b) * 0.5, "radius": a.distance_to(b) * 0.5}
+	return {}
+
+
+func _crossings(a: Dictionary, b: Dictionary) -> PackedVector2Array:
+	if a.has("centre") and b.has("centre"):
+		return SurveyMath.circle_intersections(a["centre"], a["radius"], b["centre"], b["radius"])
+	if a.has("centre"):
+		return SurveyMath.line_circle_intersections(b["point"], b["dir"], a["centre"], a["radius"])
+	if b.has("centre"):
+		return SurveyMath.line_circle_intersections(a["point"], a["dir"], b["centre"], b["radius"])
+	var hit: Variant = Geometry2D.line_intersects_line(a["point"], a["dir"], b["point"], b["dir"])
+	return PackedVector2Array([hit]) if hit != null else PackedVector2Array()
+
+
+## Which way a line runs where it passes through p.
+func _along(line: Dictionary, p: Vector2) -> Vector2:
+	return line["dir"] if line.has("dir") else (p - (line["centre"] as Vector2)).normalized().orthogonal()
+
+
+## What to draw for each sighting whose stand is plotted: to the target if that's plotted,
+## otherwise a line running off that way.
+func _find_sight_lines() -> void:
+	for s: Dictionary in SurveyMap.sightings:
+		if not _plotted.has(s["stand"]):
+			continue
+		var from: Vector2 = _plotted[s["stand"]]
+		var square: Variant = null
+		if int(s["turns"]) % 2 == 1 and _plotted.has(s["reference"]):
+			square = _plotted[s["reference"]]
+		if _plotted.has(s["target"]):
+			_sight_lines.append([from, _plotted[s["target"]], square])
+		elif _plotted.has(s["reference"]):
+			var line := _sighted_line(s, s["target"])
+			_sight_lines.append([from, from + (line["dir"] as Vector2) * 30.0, square])
 
 
 func _plot_from_two(station: int, r1: Array, r2: Array) -> Vector2:
@@ -426,6 +545,8 @@ func _draw() -> void:
 		bounds = bounds.expand(p)
 	for arc: Array in _arcs:
 		bounds = bounds.expand(arc[0] + Vector2.from_angle(arc[2]) * float(arc[1]))
+	for line: Array in _sight_lines:
+		bounds = bounds.expand(line[1])
 	if _shows_player():
 		bounds = bounds.expand(_player_xz())
 	bounds = bounds.grow(12.0)
@@ -499,6 +620,17 @@ func _draw() -> void:
 			_hand_line(a, b, _plotted[m["a"]] * 0.83 + _plotted[m["b"]], PENCIL, s.map_pencil_width, 3.0)
 			_draw_label_along(font, a, b, "%.1f m" % m["reading"], label_size)
 
+	# Groma sightings, with a little square where one was a right angle.
+	for line: Array in _sight_lines:
+		var from: Vector2 = to_page.call(line[0])
+		var to: Vector2 = to_page.call(line[1])
+		_hand_line(from, to, line[0] * 0.37 + line[1], ARC_INK, maxf(s.map_pencil_width, 1.0), 6.0)
+		if line[2] != null:
+			var k := 9.0
+			var u := (to - from).normalized() * k
+			var v := ((to_page.call(line[2]) as Vector2) - from).normalized() * k
+			draw_polyline(PackedVector2Array([from + u, from + u + v, from + v]), ARC_INK, 1.2, true)
+
 	# Where a plotted stake's arcs cross: a short compass arc from every plotted point it was
 	# read from, as left on a real plot. A strong fix shows a crisp X; a weak one (the points
 	# nearly in line from the stake) shows arcs that barely part; bad readings leave a gap.
@@ -551,8 +683,14 @@ func _draw_features(to_page: Callable, scale: float) -> void:
 	var opacity := SurveyMap.settings.map_object_opacity
 	if opacity <= 0.0:
 		return
-	# Flat things first (river, paths, fields), then shadows, then things that stand up.
-	for pass_kinds: Array in [["river", "path", "field"], ["wall", "hedge", "tree", "round", "building"]]:
+	var water: Color = FEATURE_STYLE["river"][0]
+	for shape: PackedVector2Array in _water:
+		var page := PackedVector2Array()
+		for p: Vector2 in shape:
+			page.append(to_page.call(p))
+		draw_colored_polygon(page, Color(water, water.a * opacity))
+	# Flat things first (paths, fields), then shadows, then things that stand up.
+	for pass_kinds: Array in [["path", "field"], ["wall", "hedge", "tree", "round", "building"]]:
 		if pass_kinds.has("building"):
 			_draw_shadows(to_page, scale)
 		for f: Dictionary in _shown_features:
@@ -566,12 +704,12 @@ func _draw_features(to_page: Callable, scale: float) -> void:
 			var points: PackedVector2Array = f["points"]
 			var radius: float = f["radius"]
 			match kind:
-				"river", "path", "wall", "hedge":
+				"path", "wall", "hedge":
 					var a: Vector2 = to_page.call(points[0])
 					var b: Vector2 = to_page.call(points[1])
 					var width := maxf(radius * 2.0 * scale, 1.5)
 					var seed := points[0] * 0.7 + points[1]
-					if kind == "river" or kind == "path":
+					if kind == "path":
 						# One stroke along the whole stretch; each piece wobbles between fixed ends.
 						var line := PackedVector2Array()
 						for k: int in points.size() - 1:

@@ -33,6 +33,21 @@ const REMARKS: Dictionary = {
 const HANGING_TRIANGLE: Array[String] = [
 	"Good measuring! But that triangle's only pinned at one corner, so it could swing like a gate. Measure to it from another stake you're sure of.",
 	"That one's swinging like a gate too. Pin a second corner from another stake you're sure of."]
+## What he calls out about the groma, by SurveyMath.GromaFault: the first time, then later.
+const GROMA_REMARKS: Dictionary = {
+	SurveyMath.GromaFault.NOT_SET: [
+		"Square to what? Line the strings up on a stake you know before you set the cross, or it's pointing at nothing.",
+		"Your cross isn't on a stake again. Set it properly first."],
+	SurveyMath.GromaFault.MISSED: [
+		"There's nothing on your strings! Shuffle along your line until what you want slides in behind them.",
+		"Nothing on the strings. Keep shuffling."],
+	SurveyMath.GromaFault.OFF_LINE: [
+		"Close, but not on the strings! Both of them, one behind the other, and the pole behind both. Pull that stake up and try again from the right spot.",
+		"Off the strings again. Near and far string together, then the pole."],
+	SurveyMath.GromaFault.NARROW: [
+		"Good line! But your two lines run nearly the same way, so who can say where they cross? Go further along the bank for the second one.",
+		"Those lines are too close together again. Further along the bank."],
+}
 ## What he says instead about slopes once the player has the clinometer.
 const SLOPE_WITH_TOOL: Array[String] = [
 	"That's a slope, and you only read the chain! Look back with the clinometer, and the extra comes off.",
@@ -45,11 +60,18 @@ const TALK: Dictionary = {
 const TALK_WITH_TOOL: Array[String] = [
 	"Pull the chain tight, stand the clinometer at your stake, and look back at the white band on the other one. Read the slope, take off the extra, and a hill's no worse than a field.",
 	"Why's the band as high as the tripod? So your eye runs level with the ground, up the hill or down it. Look at the top of the stake instead and you've measured a steeper hill than the one you're on.",
-	"What you measured up there before is still wrong, mind. Measure it again. The farm road's waiting."]
+	"What you measured up there before is still wrong, mind. Measure it again. The farm road's waiting.",
+	"The river? You'll not get a chain across that. You want a groma, and the farmer has one, for squaring fields. See them safely home first."]
+const TALK_WITH_GROMA: Array[String] = [
+	"You don't have to cross a river to know where the other side is. From two places on this bank, find a straight line to the same pole. Where the lines cross, there it stands.",
+	"A groma knows two things: straight on, and dead square. Walk until two of your stakes and the pole are all in one line. Or walk until the pole is square to your line. Either will do.",
+	"The Romans measured rivers lying down, so to speak. They paced out the same triangle on dry land, turned over, and measured that one instead.",
+	"One line and one chain length will place a stake too. You don't always need two of the same."]
 const FOUND_TOOL: String = "You found my clinometer! It stands on its three legs at your stake. Look back along the chain to the white band on the other stake, and the string shows you the slope. Go and try it on that hill!"
 
-## How far away (metres) the player can still hear him: the town and the foot of the hills.
-@export var hearing_range: float = 95.0
+## How far away (metres) the player can still hear him: the town, the foot of the
+## hills and the near bank of the river.
+@export var hearing_range: float = 125.0
 ## After the first time, he mentions the same mistake again only every this many times.
 @export var remark_every: int = 3
 ## He turns to look at the player when they're this close.
@@ -61,10 +83,28 @@ var player: Node3D
 
 var _fault_counts: Dictionary = {}  # SurveyMath.ReadingFault -> int
 var _hanging_count: int = 0
+var _groma_counts: Dictionary = {}  # SurveyMath.GromaFault -> int
+var _narrow_seen: Dictionary = {}  # SurveyMap.narrow_crossings() last time
 var _next_topic: Topic = Topic.CHAIN
 var _next_tool_topic: int = 0
+var _next_groma_topic: int = 0
 
 @onready var _body: Node3D = $Body
+
+
+func _ready() -> void:
+	SurveyMap.changed.connect(_on_survey_changed)
+
+
+## Speaks up when another good sighting still leaves a point's lines crossing too thinly. It
+## can take a chain reading to show it, so this watches the whole survey.
+func _on_survey_changed() -> void:
+	var narrow := SurveyMap.narrow_crossings()
+	for station: int in narrow:
+		if narrow[station] > int(_narrow_seen.get(station, 0)):
+			on_groma_sighted(SurveyMath.GromaFault.NARROW)
+			break
+	_narrow_seen = narrow
 
 
 func prompt() -> String:
@@ -72,6 +112,10 @@ func prompt() -> String:
 
 
 func interact() -> void:
+	if SurveyMap.groma:
+		said.emit(TALK_WITH_GROMA[_next_groma_topic])
+		_next_groma_topic = (_next_groma_topic + 1) % TALK_WITH_GROMA.size()
+		return
 	if SurveyMap.height_tool:
 		said.emit(TALK_WITH_TOOL[_next_tool_topic])
 		_next_tool_topic = (_next_tool_topic + 1) % TALK_WITH_TOOL.size()
@@ -101,6 +145,15 @@ func on_hanging_triangle_closed() -> void:
 	_next_topic = Topic.FIXING  # a visit explains why
 	_remark(HANGING_TRIANGLE, _hanging_count)
 	_hanging_count += 1
+
+
+## The player has just sighted along the groma. `fault`: what went wrong, if anything.
+func on_groma_sighted(fault: SurveyMath.GromaFault) -> void:
+	if fault == SurveyMath.GromaFault.NONE or not _in_earshot():
+		return
+	var count: int = _groma_counts.get(fault, 0)
+	_groma_counts[fault] = count + 1
+	_remark(GROMA_REMARKS[fault], count)
 
 
 ## Says the first remark the first time, then the second every `remark_every` times.

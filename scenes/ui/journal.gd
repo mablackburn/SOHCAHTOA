@@ -7,18 +7,22 @@ signal opened
 signal closed
 
 var _chain: MeasuringChain
+var _groma: Groma
 var _root: Control
 var _tabs: TabContainer
 var _map: FieldMap
 var _chain_button: Button
 var _stakes_label: Label
 var _clinometer_label: Label
+var _groma_button: Button
+var _empty_slot: Label
 var _mouse_mode_before: Input.MouseMode = Input.MOUSE_MODE_VISIBLE
 
 
-## Call once with the chain tool, so the backpack can hand it to the player.
-func setup(chain: MeasuringChain) -> void:
+## Call once with the tools, so the backpack can hand them to the player.
+func setup(chain: MeasuringChain, groma: Groma) -> void:
 	_chain = chain
+	_groma = groma
 	_map.player = chain.player
 
 
@@ -71,16 +75,28 @@ func _ready() -> void:
 	_chain_button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_chain_button.toggled.connect(func(on: bool) -> void:
 		if _chain != null:
+			_groma.active = false
 			_chain.active = on
 		_refresh_backpack())
 	list.add_child(_chain_button)
 	_stakes_label = _item_label("")
 	list.add_child(_stakes_label)
-	list.add_child(_item_label("Field book — every chain reading goes in it, and onto the Map page."))
+	list.add_child(_item_label("Field book — every reading and sighting goes in it, and onto the Map page."))
 	_clinometer_label = _item_label("")
 	list.add_child(_clinometer_label)
-	for i: int in 2:
-		list.add_child(_item_label("— empty —", 0.45))
+	_groma_button = Button.new()
+	_groma_button.toggle_mode = true
+	_groma_button.custom_minimum_size = Vector2(360, 48)
+	_groma_button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_groma_button.toggled.connect(func(on: bool) -> void:
+		if _groma != null:
+			_chain.active = false
+			_groma.active = on
+		_refresh_backpack())
+	list.add_child(_groma_button)
+	_empty_slot = _item_label("— empty —", 0.45)
+	list.add_child(_empty_slot)
+	list.add_child(_item_label("— empty —", 0.45))
 
 	var hint := Label.new()
 	hint.text = "Tab / View: close     Q / E or LB / RB: change page     Map: wheel or D-pad zooms, drag or left stick moves, middle click or R3 resets"
@@ -143,6 +159,11 @@ func _refresh_backpack() -> void:
 	_chain_button.set_pressed_no_signal(out)
 	_chain_button.text = "The old well chain (%d m)  —  %s" % [
 			roundi(SurveyMap.settings.chain_length), "in hand" if out else "packed away"]
+	var squaring := _groma != null and _groma.active
+	_groma_button.visible = SurveyMap.groma
+	_empty_slot.visible = not SurveyMap.groma
+	_groma_button.set_pressed_no_signal(squaring)
+	_groma_button.text = "The farmer's groma, for straight lines and right angles  —  %s" % ("in hand" if squaring else "packed away")
 	_clinometer_label.text = "Grandfather's clinometer, for measuring on slopes" if SurveyMap.height_tool else "— empty —"
 	_clinometer_label.modulate.a = 1.0 if SurveyMap.height_tool else 0.45
 	_stakes_label.text = "Survey stakes, with red cloth  —  %d in the bag, %d in the ground (the bag holds %d)" % [

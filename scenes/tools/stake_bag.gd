@@ -12,6 +12,8 @@ signal prompt_changed(text: String)
 var player: Player
 ## The chain, so pulling up the stake it's hooked to unhooks it first.
 var chain: MeasuringChain
+## The groma, which stands at a stake that has to stay put while it's in use.
+var groma: Groma
 
 var _prompt: String = ""
 
@@ -36,14 +38,15 @@ func _own_stake_here() -> int:
 	if player == null:
 		return -1
 	var here := SurveyMap.nearest_station(player.global_position, MeasuringChain.STAKE_PICK_RADIUS)
-	if here < 0 or SurveyMap.permanent[here]:
+	if here < 0 or not SurveyMap.is_players_stake(here):
 		return -1
 	return here
 
 
 func _update_prompt() -> void:
 	var text := ""
-	if _own_stake_here() >= 0 and not (chain != null and chain.is_sighting()):
+	var busy := (chain != null and chain.is_sighting()) or (groma != null and groma.is_open())
+	if _own_stake_here() >= 0 and not busy:
 		text = "[G / X]  Pull up the stake"
 	if text != _prompt:
 		_prompt = text

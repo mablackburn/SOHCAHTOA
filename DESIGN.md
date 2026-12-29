@@ -206,6 +206,8 @@ Grandfather's instruments, found as new areas are surveyed and opened. Each open
 | Tool | What it does in play | The idea behind it |
 |---|---|---|
 | The old well chain (20 m) | Measure distances between points on gentle ground | Distance, scale, triangulation by distances |
+| The farmer's groma | Straight lines and right angles, by eye; measures across the river | Perpendiculars, congruent triangles |
+| Scope (found later) | See and sight much further | Magnification, small angles |
 | Compass | Take bearings | Direction and bearings |
 | Angle finder | Measure angles between landmarks | Angles and degrees |
 | Height tool (clinometer / surveying telescope) | Measure across slopes; reveals contours | Angles of elevation, cosine, tangent |
@@ -223,6 +225,23 @@ Every part of real map making should have its own step in play, so the clinomete
 - Explore mode does that sum for the player. **Proposed:** Cartographer mode gives them the chain length and the angle and leaves the sum to them.
 - Flat ground doesn't need it: the chain alone is good enough up to about a 10% slope. Skipping it on a hill spoils the reading.
 - What can go wrong, and Grandfather explains: not on the mark (it matters more the steeper the ground), or a hump between the stakes, which needs a stake on top and a measurement down each side.
+
+### Straight lines and right angles (the groma)
+
+- **Decided:** a naked-eye groma first. A **scope** is a separate tool, found later somewhere on the island.
+- The farmer gives it to the player once they're home (they square their fields with it), so the clinometer leads to it. Grandfather sends the player that way.
+- It's a flat cross with a weighted string on each arm. It measures nothing: it gives a straight line and an exact right angle, as far as the eye can see. The strings hang straight down, so slopes don't matter.
+- In play (first person): stand it at a stake or on open ground, turn it until the near and far strings line up on a stake, and set the cross. Then look round it along any arm, shuffling along the line until something sits behind both strings, and write it down.
+- **The map only cares whether it's accurate, not how it was done.** Every reading or sighting is a line the point must be on: a chain reading is a circle, a sighting is a straight line (or, for a stand seeing two points at a right angle, the circle through both). Where any two cross at 20° or more, the point is fixed. So two stakes in line with the pole from two places, a right angle and a line, or a line and one chain reading all work.
+- A good sighting between two fixed points counts as a known side, so land can fill in across water nobody has crossed. A sighting that's off (more than 0.5°, tunable) keeps the land white, like a wrong reading.
+- Grandfather explains: the cross not set on a stake, nothing on the strings, off the strings, and lines that cross too thinly.
+- Its limit, which sets up the next tool: only straight lines and right angles, and only as far as the eye can make out.
+
+### The river
+
+- About 25 m wide, more than the 20 m chain. Nobody can walk into water; crossing it freely waits for the boat.
+- The bridge to the hamlet is down. Hamlet folk stand on the far bank holding marker poles, because blank land shows nothing to sight but people always show.
+- Once the whole crossing is mapped, the bridge is laid again, plank by plank from both banks, and it stays. The boat comes later, for the coast and longer trips.
 
 ### Stakes: a limited bag
 
@@ -282,7 +301,8 @@ The math is never the point, but it is always real:
 |---|---|---|---|
 | Town square | — | Foot | Only area still visible after the accident |
 | Town plain | Well chain | Foot | Gentle ground; first surveying. The clinometer is at Grandfather's old hut, at its western edge |
-| Hills and the farm | Clinometer | Foot | The farm road climbs over a pass the chain can't measure |
+| Hills and the farm | Clinometer | Foot | The farm road climbs over a pass the chain can't measure. The farmer gives the groma |
+| River and the hamlet | Groma | Foot, over the rebuilt bridge | The bridge is down until the crossing is mapped |
 | | | | |
 
 ## Controls and camera

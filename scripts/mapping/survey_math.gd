@@ -21,6 +21,11 @@ enum Band { FULL, FADED, SKETCHED, BLANK }
 ## What spoiled a reading (see reading_fault). AIM: the clinometer wasn't on the far mark.
 ## HUMP: the ground between the stakes bulges, so no single angle describes it.
 enum ReadingFault { NONE, SLACK, BENT, SLOPE, AIM, HUMP }
+## What went wrong with the groma. NOT_SET: the cross wasn't lined up on a stake first. MISSED:
+## nothing to sight was near the strings. OFF_LINE: something was, but not on them. NARROW: the
+## sightings are good, but the lines to that point cross too thinly to pin it down (this can
+## come out only later, when a chain reading fixes one of the stands).
+enum GromaFault { NONE, NOT_SET, MISSED, OFF_LINE, NARROW }
 
 ## In place of a sighted angle, when the clinometer wasn't used.
 const NOT_SIGHTED: float = NAN
@@ -152,10 +157,26 @@ static func max_chain_slope(tolerance_percent: float) -> float:
 	return sqrt(r * r - 1.0)
 
 
-## Which stations are fixed: known ones, plus any reached by good measurements from two
-## fixed stations whose lines meet at an angle between min_angle and 180° - min_angle.
-## Repeats, so newly fixed stakes can fix others.
-static func fixed_stations(positions: PackedVector3Array, known: Array[bool], good: Array[Vector2i], min_angle_degrees: float) -> Array[bool]:
+## The way from one point to another across the ground (x, z), as an angle in radians.
+static func ground_bearing(from: Vector3, to: Vector3) -> float:
+	return Vector2(to.x - from.x, to.z - from.z).angle()
+
+
+## How far off a groma sighting is, in radians. Standing at `stand` with the cross lined up on
+## `reference`, it says `target` is `quarter_turns` right angles round from there (0 = straight
+## on, 2 = straight behind). 0 means exactly true.
+static func sighting_error(stand: Vector3, reference: Vector3, target: Vector3, quarter_turns: int) -> float:
+	return wrapf(ground_bearing(stand, target) - ground_bearing(stand, reference) - quarter_turns * PI * 0.5, -PI, PI)
+
+
+## Which stations are fixed: known ones, plus any that two facts about fixed stations pin down.
+## Every fact is a line on the map that the station must be somewhere along:
+## - a good chain reading: a circle round the other station;
+## - a good groma sighting (stand, reference, target, quarter turns): a straight line, or, for
+##   a stand with its two sighted points at a right angle, the circle through both of them.
+## Where two of those cross at min_angle or more, there the station is. It doesn't matter which
+## tools they came from. Repeats, so newly fixed stations can fix others.
+static func fixed_stations(positions: PackedVector3Array, known: Array[bool], good: Array[Vector2i], min_angle_degrees: float, sightings: Array[Vector4i] = []) -> Array[bool]:
 	var count := positions.size()
 	var fixed: Array[bool] = known.duplicate()
 	var neighbours: Array[PackedInt32Array] = []
@@ -165,7 +186,7 @@ static func fixed_stations(positions: PackedVector3Array, known: Array[bool], go
 	for pair: Vector2i in good:
 		neighbours[pair.x].append(pair.y)
 		neighbours[pair.y].append(pair.x)
-	var min_angle := deg_to_rad(min_angle_degrees)
+	var min_crossing := sin(deg_to_rad(min_angle_degrees)) - 0.000001
 	var changed := true
 	while changed:
 		changed = false
@@ -173,18 +194,43 @@ static func fixed_stations(positions: PackedVector3Array, known: Array[bool], go
 			if fixed[i]:
 				continue
 			var p := Vector2(positions[i].x, positions[i].z)
-			var anchors: Array[Vector2] = []
+			# For each fact, the direction square to its line where it passes through the station.
+			var across: Array[Vector2] = []
 			for j: int in neighbours[i]:
 				if fixed[j]:
-					anchors.append((Vector2(positions[j].x, positions[j].z) - p).normalized())
-			for a: int in anchors.size():
-				for b: int in range(a + 1, anchors.size()):
-					var angle := anchors[a].angle_to(anchors[b])
-					if absf(angle) >= min_angle and absf(angle) <= PI - min_angle:
+					across.append((Vector2(positions[j].x, positions[j].z) - p).normalized())
+			for s: Vector4i in sightings:
+				var square := _across_sighting(positions, fixed, s, i)
+				if square != Vector2.ZERO:
+					across.append(square)
+			for a: int in across.size():
+				for b: int in range(a + 1, across.size()):
+					if absf(across[a].cross(across[b])) >= min_crossing:
 						fixed[i] = true
 			if fixed[i]:
 				changed = true
 	return fixed
+
+
+## The direction square to the line a sighting puts station `i` on, or zero if it says nothing
+## about it yet (another of its stations isn't fixed).
+static func _across_sighting(positions: PackedVector3Array, fixed: Array[bool], sighting: Vector4i, i: int) -> Vector2:
+	var others: Array[int] = []
+	for station: int in [sighting.x, sighting.y, sighting.z]:
+		if station != i:
+			if not fixed[station]:
+				return Vector2.ZERO
+			others.append(station)
+	if others.size() != 2:
+		return Vector2.ZERO
+	var a := Vector2(positions[others[0]].x, positions[others[0]].z)
+	var b := Vector2(positions[others[1]].x, positions[others[1]].z)
+	var p := Vector2(positions[i].x, positions[i].z)
+	if i == sighting.x:
+		# The stand: in line with both, or at the corner of a right angle between them.
+		return (b - a).normalized().orthogonal() if sighting.w % 2 == 0 else (p - (a + b) * 0.5).normalized()
+	var stand := Vector2(positions[sighting.x].x, positions[sighting.x].z)
+	return (p - stand).normalized().orthogonal()
 
 
 ## Whether the good reading a-b closes a triangle that hangs from a single fixed corner: all
@@ -421,6 +467,21 @@ static func circle_intersections(c1: Vector2, r1: float, c2: Vector2, r2: float)
 	result.append(mid + perp * h)
 	if h > 0.0001:
 		result.append(mid - perp * h)
+	return result
+
+
+## Where a straight line (through `point`, both ways along unit vector `dir`) crosses a circle.
+static func line_circle_intersections(point: Vector2, dir: Vector2, centre: Vector2, radius: float) -> PackedVector2Array:
+	var result := PackedVector2Array()
+	var along := (centre - point).dot(dir)
+	var nearest := point + dir * along
+	var off := nearest.distance_to(centre)
+	if off > radius:
+		return result
+	var half := sqrt(maxf(radius * radius - off * off, 0.0))
+	result.append(nearest + dir * half)
+	if half > 0.0001:
+		result.append(nearest - dir * half)
 	return result
 
 

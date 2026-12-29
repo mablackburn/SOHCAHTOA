@@ -13,6 +13,7 @@ func _init() -> void:
 	_test_distances()
 	_test_chain_readings()
 	_test_fixing()
+	_test_groma()
 	_test_circles()
 	_test_triangles()
 	_test_connectivity()
@@ -143,6 +144,36 @@ func _test_fixing() -> void:
 	_check(Survey.mapped_triangles(4, unfixed, sides).is_empty(), "a triangle with an unfixed corner is not mapped")
 
 	_test_enclosed()
+
+
+## The groma: straight lines and right angles pin points down along with chain readings.
+func _test_groma() -> void:
+	# Bank stakes 0 and 1 are known; 2 is a pole across the river, 30 m off, square to 0-1 at 0.
+	var p := PackedVector3Array([Vector3(0, 0, 0), Vector3(12, 0, 0), Vector3(0, 4, -30), Vector3(5, 0, 0), Vector3(14, 0, 5)])
+	var known: Array[bool] = [true, true, false, false, true]
+	var none: Array[Vector2i] = []
+	_check(is_zero_approx(Survey.sighting_error(p[0], p[1], p[2], 3)), "the pole is a quarter turn left of the bank line, whatever its height")
+	_check(is_equal_approx(absf(Survey.sighting_error(p[0], p[1], p[2], 0)), PI * 0.5), "...and a right angle away from straight on")
+	_check(is_zero_approx(Survey.sighting_error(p[3], p[0], p[1], 2)), "a stake between two others has them straight ahead and straight behind")
+	var one: Array[Vector4i] = [Vector4i(0, 1, 2, 3)]
+	_check(not Survey.fixed_stations(p, known, none, 20.0, one)[2], "one sighting doesn't fix the pole")
+	var twice: Array[Vector4i] = [Vector4i(0, 1, 2, 3), Vector4i(0, 4, 2, 0)]
+	_check(not Survey.fixed_stations(p, known, none, 20.0, twice)[2], "two sightings from the same stand are the same line")
+	var crossing: Array[Vector4i] = [Vector4i(0, 1, 2, 3), Vector4i(1, 4, 2, 2)]
+	_check(Survey.fixed_stations(p, known, none, 20.0, crossing)[2], "sightings from two stands cross at the pole and fix it")
+	_check(not Survey.fixed_stations(p, known, none, 30.0, crossing)[2], "...unless they cross too thinly")
+	var chained: Array[Vector2i] = [Vector2i(0, 3)]
+	var in_line: Array[Vector4i] = [Vector4i(3, 0, 1, 2)]
+	_check(Survey.fixed_stations(p, known, chained, 20.0, in_line)[3], "standing in line with two stakes, one chain reading fixes the stand")
+	_check(not Survey.fixed_stations(p, known, chained, 20.0)[3], "...the chain reading alone doesn't")
+	# A stand seeing 0 and 1 at a right angle is on the circle through both.
+	p[3] = Vector3(6, 0, 6)
+	var square: Array[Vector4i] = [Vector4i(3, 0, 1, 3)]
+	_check(is_zero_approx(Survey.sighting_error(p[3], p[0], p[1], 1)), "0 and 1 are square to each other from (6, 6)")
+	_check(Survey.fixed_stations(p, known, chained, 20.0, square)[3], "a right angle between two stakes and one reading fixes the stand")
+	var hits := Survey.line_circle_intersections(Vector2(0, 3), Vector2.RIGHT, Vector2.ZERO, 5.0)
+	_check(hits.size() == 2 and is_equal_approx(absf(hits[0].x), 4.0), "a line crosses a circle where 3-4-5 says")
+	_check(Survey.line_circle_intersections(Vector2(0, 6), Vector2.RIGHT, Vector2.ZERO, 5.0).is_empty(), "...or misses it")
 
 
 ## Explore mode: shapes closed all the way round by measured sides fill in; open ones don't.
