@@ -8,7 +8,7 @@ extends Node
 signal changed
 signal heat_map_changed(on: bool)
 signal height_tool_changed(on: bool)
-signal groma_changed(on: bool)
+signal staff_changed(on: bool)
 signal debug_truth_changed(on: bool)
 signal founding_drawn_changed(on: bool)
 signal cartographer_mode_changed(on: bool)
@@ -53,16 +53,17 @@ var cartographer_mode: bool = false
 ## Chain measurements, one per pair of stations (re-measuring replaces the old one).
 ## Each: {"a": int, "b": int, "reading": float, "good": bool}. a < b.
 var measurements: Array[Dictionary] = []
-## Groma sightings, also in the field book. Each: {"stand": int, "reference": int, "target": int,
-## "turns": int, "error": float, "good": bool}: from the stand, with the cross lined up on the
-## reference, the target is `turns` right angles round (0 = straight on). error: how far off
+## Staff sightings, also in the field book. Each: {"stand": int, "reference": int, "target": int,
+## "turns": int, "error": float, "good": bool}: from the stand, looking at the
+## reference, the target is `turns` right angles round (0 = straight on, all the sighting staff
+## does; games saved while there was a groma can have others). error: how far off
 ## that really is (radians; never shown to the player).
 var sightings: Array[Dictionary] = []
 
 ## Worked out from the above:
 ## Pairs with a good measurement that shows (none to a lost stake or one in doubt: _rebuild).
 var good_pairs: Array[Vector2i] = []
-## Pairs seen in line by a good groma sighting that shows. They bring land back and count as
+## Pairs seen in line by a good staff sighting that shows. They bring land back and count as
 ## known sides like measured pairs, but nobody knows how long they are.
 var sighted_pairs: Array[Vector2i] = []
 ## Whether each station is fixed (known for certain).
@@ -96,8 +97,8 @@ var ground_height_at: Callable
 ## Tool unlock: with a height tool (the clinometer) the player can sight a slope's angle, so
 ## the chain can measure across it, and contours appear.
 var height_tool: bool = false
-## Tool unlock: the groma, for straight lines and right angles (Groma).
-var groma: bool = false
+## Tool unlock: the staff, for straight lines (SightingStaff).
+var staff: bool = false
 ## Testing tool: show coverage as a heat map instead of the normal look.
 var heat_map: bool = false
 ## Testing tool: show every measurement as a line (green = good, red = bad).
@@ -350,7 +351,7 @@ func reset() -> void:
 func new_game() -> void:
 	reset()
 	set_height_tool(false)
-	set_groma(false)
+	set_staff(false)
 
 
 ## For SaveGame. Only what the player did: whether a reading is good is judged again on loading.
@@ -367,7 +368,7 @@ func save_state() -> Dictionary:
 	for s: Dictionary in sightings:
 		sights.append({"stand": s["stand"], "reference": s["reference"], "target": s["target"], "turns": s["turns"]})
 	return {"stations": stations, "measurements": readings, "sightings": sights, "height_tool": height_tool,
-			"groma": groma, "established": established.keys(), "founding_drawn": founding_drawn, "cartographer_mode": cartographer_mode}
+			"staff": staff, "established": established.keys(), "founding_drawn": founding_drawn, "cartographer_mode": cartographer_mode}
 
 
 ## Call once the world is there and the town's own corners are in. Those, and landmarks, stay
@@ -409,10 +410,10 @@ func load_state(state: Dictionary) -> void:
 	_judge_all()
 	founding_drawn = state.get("founding_drawn", founding_drawn)
 	cartographer_mode = state.get("cartographer_mode", cartographer_mode)
-	groma = state.get("groma", false)
+	staff = state.get("staff", state.get("groma", false))  # what it was before
 	founding_drawn_changed.emit(founding_drawn)
 	cartographer_mode_changed.emit(cartographer_mode)
-	groma_changed.emit(groma)
+	staff_changed.emit(staff)
 	set_height_tool(state.get("height_tool", false))  # rebuilds
 
 
@@ -464,7 +465,7 @@ func record_measurement(a: int, b: int, reading: float, length: float = -1.0) ->
 	_rebuild()
 
 
-## Record a groma sighting (see `sightings`). Like a chain reading, it's judged only against the
+## Record a staff sighting (see `sightings`). Like a chain reading, it's judged only against the
 ## true positions: however the player got there, what counts is whether it's right.
 func record_sighting(stand: int, reference: int, target: int, turns: int) -> void:
 	var error := SurveyMath.sighting_error(positions[stand], positions[reference], positions[target], turns)
@@ -500,9 +501,9 @@ func narrow_crossings() -> Dictionary:
 	return narrow
 
 
-func set_groma(on: bool) -> void:
-	groma = on
-	groma_changed.emit(on)
+func set_staff(on: bool) -> void:
+	staff = on
+	staff_changed.emit(on)
 	changed.emit()
 
 

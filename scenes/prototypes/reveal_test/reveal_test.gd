@@ -8,12 +8,11 @@ extends Node3D
 ##   --demo-hut            survey the west road to Grandfather's old hut (chain only)
 ##   --sight=<a>,<b>[,<off>]  look from station b back to a through the clinometer, aimed
 ##                         <off> degrees above the mark (0 if left out)
-##   --demo-river          map the west road to the river, then sight across it with the groma, so
-##                         the bridge is rebuilt
-##   --groma[=<yaw>[,set]] unlock the groma and stand it where the player is, looking that way
-##                         (degrees, 0 = north), with the cross set if asked
+##   --demo-river          map the west road to the river, then sight across it with the staff
+##   --staff[=<yaw>[,note]] unlock the staff and stand it where the player is, looking that way
+##                         (degrees, 0 = north), and write the line down if asked
 ##   --spoil=<slack|bent|slope|aim|hump>  as if a reading had just gone wrong that way
-##   --sketch              visit Grandfather with the groma, so he draws how to use it
+##   --sketch              visit Grandfather with the staff, so he draws how to use it
 ##   --talk[=farmer]       talk to Grandfather, or to the farmer
 ##   --wait=<seconds>      how long to wait before the screenshot (game time)
 ##   --hook=<station>      take out the chain, hooked to this station
@@ -50,7 +49,7 @@ var _menu := GameMenu.new()
 @onready var _chain: MeasuringChain = $MeasuringChain
 @onready var _bag: StakeBag = $StakeBag
 @onready var _sight: ClinometerSight = $ClinometerSight
-@onready var _groma: Groma = $Groma
+@onready var _staff: SightingStaff = $SightingStaff
 @onready var _tool_bar: CanvasLayer = $ToolBar
 @onready var _journal: CanvasLayer = $Journal
 @onready var _bubble: SpeechBubble = $SpeechBubble
@@ -74,15 +73,15 @@ func _ready() -> void:
 	_sight.closed.connect(_set_rig_active.bind(true))
 	_bag.player = _player
 	_bag.chain = _chain
-	_groma.player = _player
-	_groma.rig = _rig
-	_groma.ground_height = _world.height_at
-	_groma.opened.connect(_set_rig_active.bind(false))
-	_groma.closed.connect(_set_rig_active.bind(true))
-	_groma.stands_over.connect(func(station: int) -> void: $StationMarkers.hidden_station = station)
-	_bag.groma = _groma
-	_tool_bar.setup(_chain, _bag, _groma)
-	_journal.setup(_chain, _groma)
+	_staff.player = _player
+	_staff.rig = _rig
+	_staff.ground_height = _world.footing_at
+	_staff.opened.connect(_set_rig_active.bind(false))
+	_staff.closed.connect(_set_rig_active.bind(true))
+	_staff.stands_over.connect(func(station: int) -> void: $StationMarkers.hidden_station = station)
+	_bag.staff = _staff
+	_tool_bar.setup(_chain, _bag, _staff)
+	_journal.setup(_chain, _staff)
 	_journal.opened.connect(func() -> void: _tool_bar.visible = false)
 	_journal.closed.connect(func() -> void: _tool_bar.visible = true)
 
@@ -93,7 +92,7 @@ func _ready() -> void:
 	_chain.reading_taken.connect(grandfather.on_reading_taken)
 	_chain.hanging_triangle_closed.connect(grandfather.on_hanging_triangle_closed)
 	_world.clinometer.picked_up.connect(grandfather.on_tool_found)
-	_groma.sight_taken.connect(grandfather.on_groma_sighted)
+	_staff.sight_taken.connect(grandfather.on_staff_sighted)
 	var farmer := _world.farmer
 	farmer.said.connect(func(text: String) -> void: _bubble.say(farmer, "The farmer", text))
 
@@ -110,12 +109,11 @@ func _ready() -> void:
 
 
 ## Pick up the saved game, then show the title page (or go straight into the game). The order
-## matters: the people before the survey, so they don't take what they've already seen for news,
-## and the bridge before the player.
+## matters: the people before the survey, so they don't take what they've already seen for news.
 func _start_game() -> void:
 	var save := SaveGame.new()
 	save.path = SaveGame.path_for_this_run()
-	save.parts = {"bridge": _world.bridge, "clinometer": _world.clinometer, "farmer": _world.farmer,
+	save.parts = {"clinometer": _world.clinometer, "farmer": _world.farmer,
 			"grandfather": _world.grandfather, "survey": SurveyMap, "player": _player, "camera": _rig, "scene": self}
 	add_child(save)
 	var tuning := get_node_or_null(^"RevealTuningPanel") as RevealTuningPanel
@@ -144,12 +142,12 @@ func _starts_on_title() -> bool:
 
 ## For SaveGame: which tool is in hand. The chain comes back unhooked.
 func save_state() -> Dictionary:
-	return {"in_hand": "chain" if _chain.active else "groma" if _groma.active else ""}
+	return {"in_hand": "chain" if _chain.active else "staff" if _staff.active else ""}
 
 
 func load_state(state: Dictionary) -> void:
 	_chain.active = state.get("in_hand", "") == "chain"
-	_groma.active = state.get("in_hand", "") == "groma" and SurveyMap.groma
+	_staff.active = state.get("in_hand", "") in ["staff", "groma"] and SurveyMap.staff
 	if _world.grandfather.has_drawn_sketch():
 		_journal.keep_sketch()
 
@@ -196,7 +194,7 @@ func _set_rig_active(on: bool) -> void:
 ## The nearest person or thing the "use" button would act on, or null. With the
 ## chain hooked up and a stake or marker underfoot, the button belongs to the chain.
 func _interactable_in_reach() -> Interactable:
-	if _chain.is_sighting() or _groma.is_open():
+	if _chain.is_sighting() or _staff.is_open():
 		return null
 	var here := _player.global_position
 	if _chain.anchor >= 0 and SurveyMap.nearest_station(here, MeasuringChain.STAKE_PICK_RADIUS) >= 0:
@@ -229,8 +227,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		var target := _interactable_in_reach()
 		if target != null:
 			target.interact()
-		elif _groma.active:
-			_groma.use()
+		elif _staff.active:
+			_staff.use()
 		else:
 			_chain.use()
 		get_viewport().set_input_as_handled()
@@ -242,13 +240,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
-## Empty hands, then the chain, then the groma (once there is one), then empty hands again.
+## Empty hands, then the chain, then the staff (once there is one), then empty hands again.
 func _next_tool() -> void:
 	if _chain.active:
 		_chain.active = false
-		_groma.active = SurveyMap.groma
-	elif _groma.active:
-		_groma.active = false
+		_staff.active = SurveyMap.staff
+	elif _staff.active:
+		_staff.active = false
 	else:
 		_chain.active = true
 
@@ -295,16 +293,16 @@ func _handle_test_args() -> void:
 			_add_demo_hut_survey()
 		elif arg == "--demo-river":
 			_add_demo_river_survey()
-		elif arg.begins_with("--groma"):
-			SurveyMap.set_groma(true)
-			var options := arg.trim_prefix("--groma").trim_prefix("=").split(",")
+		elif arg.begins_with("--staff"):
+			SurveyMap.set_staff(true)
+			var options := arg.trim_prefix("--staff").trim_prefix("=").split(",")
 			await get_tree().process_frame
-			_groma.active = true
-			_groma.use()
-			_groma.look(-rad_to_deg(wrapf(deg_to_rad(-float(options[0])) - _groma._yaw, -PI, PI)), 0.0)
-			if options.has("set"):
-				await get_tree().create_timer(Groma.EASE_TIME + 0.1).timeout
-				_groma.take_sight()
+			_staff.active = true
+			_staff.use()
+			_staff.look(-rad_to_deg(wrapf(deg_to_rad(-float(options[0])) - _staff._yaw, -PI, PI)), 0.0)
+			if options.has("note"):
+				await get_tree().create_timer(SightingStaff.EASE_TIME + 0.1).timeout
+				_staff.take_sight()
 		elif arg.begins_with("--spoil="):
 			var faults := {"slack": SurveyMath.ReadingFault.SLACK, "bent": SurveyMath.ReadingFault.BENT, "slope": SurveyMath.ReadingFault.SLOPE,
 					"aim": SurveyMath.ReadingFault.AIM, "hump": SurveyMath.ReadingFault.HUMP}
@@ -322,7 +320,7 @@ func _handle_test_args() -> void:
 		elif arg == "--talk":
 			_world.grandfather.interact()
 		elif arg == "--sketch":
-			SurveyMap.set_groma(true)
+			SurveyMap.set_staff(true)
 			_world.grandfather.interact.call_deferred()
 		elif arg == "--talk=farmer":
 			_world.farmer.interact()
@@ -386,9 +384,8 @@ func _add_demo_survey() -> void:
 			PackedVector3Array([SurveyMap.positions[p], SurveyMap.positions[q]]), false, SurveyMath.sag_error(slack)))
 
 
-## Map the farm road, clinometer in hand (it goes over the hills).
+## Map the farm road with nothing but the chain.
 func _add_demo_farm_survey() -> void:
-	SurveyMap.set_height_tool(true)
 	var first := SurveyMap.add_station(_world.ground_point(-4, 6))
 	_demo_measure(0, first)
 	_demo_measure(2, first)
@@ -398,29 +395,25 @@ func _add_demo_farm_survey() -> void:
 	_add_demo_strip(_world.farmer_route(), 4, first, second)
 
 
-## Map the west road to Grandfather's old hut with nothing but the chain.
+## Map the way to Grandfather's old hut: across the river to the two stones on the far bank with
+## the staff, then on with the chain.
 func _add_demo_hut_survey() -> void:
-	var first := SurveyMap.add_station(_world.ground_point(-24, 4))
-	_demo_measure(0, first)
-	_demo_measure(2, first)
-	var second := SurveyMap.add_station(_world.ground_point(-24, 14))
-	_demo_measure(2, second)
-	_demo_measure(first, second)
-	var ends := _add_demo_strip(_world.hut_route(), 14, first, second)
+	_add_demo_river_survey([6, 7])
+	var ends := _add_demo_strip(_world.hut_route(), 5, SurveyMap.station_for_landmark(7), SurveyMap.station_for_landmark(6))
 	# Then off the road, round the table.
 	var by_table := PlaceholderWorld.CLINOMETER_AT
-	for offset: Vector2 in [Vector2(3, 0.5), Vector2(-3, -0.5)]:
+	for offset: Vector2 in [Vector2(0.5, 3), Vector2(-0.5, -3), Vector2(-2.5, 3.5)]:
 		var stake := _demo_stake(by_table + offset)
 		_demo_measure(ends.x, stake)
 		_demo_measure(ends.y, stake)
 		ends = Vector2i(ends.y, stake)
 
 
-## Map the west road down to the river (chain and clinometer), then place a pole on the far bank
-## with the groma, from two spots that line up with a stake and the pole.
-func _add_demo_river_survey() -> void:
-	SurveyMap.set_height_tool(true)
-	SurveyMap.set_groma(true)
+## Map the west road down to the river with the chain, then place some landmarks on the far bank
+## (the first pole, unless told otherwise) with the staff, each from two spots that line up with a
+## stake and the landmark.
+func _add_demo_river_survey(spots: Array = [0]) -> void:
+	SurveyMap.set_staff(true)
 	var first := SurveyMap.add_station(_world.ground_point(-24, 4))
 	_demo_measure(0, first)
 	_demo_measure(2, first)
@@ -432,13 +425,14 @@ func _add_demo_river_survey() -> void:
 	var up := _demo_stake_from(ends, _world.bridge_point(-16, -7))
 	var down := _demo_stake_from(ends, _world.bridge_point(-16, 8))
 	_demo_measure(up, down)
-	var pole := SurveyMap.landmark_spots[0]
-	for ahead: int in [up, down]:
-		# Straight back from the pole through this stake, where the two line up.
-		var from := SurveyMap.positions[ahead]
-		var back := (from - pole).normalized() * 7.0
-		var stand := _demo_stake_from(Vector2i(up, down), from + back)
-		SurveyMap.record_sighting(stand, ahead, SurveyMap.station_for_landmark(0), 0)
+	for spot: int in spots:
+		var far := SurveyMap.landmark_spots[spot]
+		for ahead: int in [up, down]:
+			# Straight back from it through this stake, where the two line up.
+			var from := SurveyMap.positions[ahead]
+			var back := (from - far).normalized() * 7.0
+			var stand := _demo_stake_from(Vector2i(up, down), from + back)
+			SurveyMap.record_sighting(stand, ahead, SurveyMap.station_for_landmark(spot), 0)
 
 
 ## A stake measured from two others.

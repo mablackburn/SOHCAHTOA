@@ -6,15 +6,15 @@ extends CanvasLayer
 var _prompt: Label
 var _help: Label
 var _chain_prompt: String = ""
-var _groma_prompt: String = ""
+var _staff_prompt: String = ""
 var _bag_prompt: String = ""
 var _interaction: String = ""
 
 
 ## Call once with the tools and the stake bag.
-func setup(chain: MeasuringChain, bag: StakeBag, groma: Groma) -> void:
-	groma.prompt_changed.connect(func(text: String) -> void:
-		_groma_prompt = text
+func setup(chain: MeasuringChain, bag: StakeBag, staff: SightingStaff) -> void:
+	staff.prompt_changed.connect(func(text: String) -> void:
+		_staff_prompt = text
 		_show_prompts())
 	chain.prompt_changed.connect(func(text: String) -> void:
 		_chain_prompt = text
@@ -62,7 +62,7 @@ func _style(label: Label, size: int) -> void:
 
 func _show_prompts() -> void:
 	var lines: PackedStringArray = []
-	var tool_prompt := _chain_prompt if _groma_prompt.is_empty() else _groma_prompt
+	var tool_prompt := _chain_prompt if _staff_prompt.is_empty() else _staff_prompt
 	var use_prompt := tool_prompt if _interaction.is_empty() else "[E / A]  %s" % _interaction
 	for text: String in [use_prompt, _bag_prompt]:
 		if not text.is_empty():

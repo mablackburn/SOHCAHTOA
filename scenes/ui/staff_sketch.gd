@@ -1,6 +1,6 @@
-class_name GromaSketch
+class_name StaffSketch
 extends HandDrawnPage
-## Grandfather's drawing of how to measure across a river with the groma: four small pictures,
+## Grandfather's drawing of how to measure across a river with the staff: four small pictures,
 ## each with a line in his words. The player keeps it as a page in the journal.
 ## Laid out on a sheet of SHEET size, scaled to fit whatever space the page gets.
 
@@ -9,8 +9,8 @@ const PANEL := Vector2(256, 290)
 const PANEL_TOP: float = 78.0
 const TITLE: String = "Measuring a river without getting your feet wet"
 const CAPTIONS: Array[String] = [
-	"1.  Stand the groma behind a stake you're sure of, with a pole across the river beyond it.",
-	"2.  Turn it onto the stake. If the pole's off to one side, shuffle until it slides in behind. Set the cross, then sight: a stake goes in right where you stand.",
+	"1.  Stand the staff behind a stake you're sure of, with a pole across the river beyond it.",
+	"2.  Look through the slit. If the pole's off to one side, shuffle until it slides in behind the stake. Write it down: a stake goes in right where you stand.",
 	"3.  Step back, and there's your new stake. Chain from it to both of your stakes by the water.",
 	"4.  Now the same again behind the other stake, to the same pole. Where the lines cross, there it stands!"]
 
@@ -18,6 +18,7 @@ const WATER := Color(0.45, 0.6, 0.72, 0.55)
 const RED := Color(0.72, 0.16, 0.12)
 const WOOD := Color(0.45, 0.3, 0.17)
 const SIGHT := Color(0.42, 0.24, 0.12)
+const BRASS := Color(0.72, 0.56, 0.26)
 const FAINT := Color(0.2, 0.16, 0.12, 0.45)
 
 ## The plan views, in panel coordinates: the far bank at the top, ours at the bottom.
@@ -53,7 +54,7 @@ func _draw() -> void:
 		draw_set_transform(corner + at * scale, 0.0, Vector2(scale, scale))
 		match i:
 			0: _draw_where_to_stand()
-			1: _draw_through_the_strings()
+			1: _draw_through_the_slit()
 			2: _draw_chaining()
 			3: _draw_crossing()
 		draw_multiline_string(font, Vector2(0, PANEL.y + 26), CAPTIONS[i], HORIZONTAL_ALIGNMENT_LEFT, PANEL.x, 18, -1, INK)
@@ -65,7 +66,7 @@ func _draw_where_to_stand() -> void:
 	_dashed(_behind(LEFT_STAKE), POLE)
 	_draw_stake(LEFT_STAKE)
 	_draw_stake(RIGHT_STAKE)
-	_draw_groma_from_above(_behind(LEFT_STAKE))
+	_draw_staff_from_above(_behind(LEFT_STAKE))
 
 
 func _draw_chaining() -> void:
@@ -88,7 +89,7 @@ func _draw_crossing() -> void:
 	_draw_stake(LEFT_STAKE)
 	_draw_stake(RIGHT_STAKE)
 	_draw_stake(_behind(LEFT_STAKE))
-	_draw_groma_from_above(_behind(RIGHT_STAKE))
+	_draw_staff_from_above(_behind(RIGHT_STAKE))
 	_hand_arc(POLE, 17.0, 0.0, TAU, Vector2(9, 9), RED, 2.4)
 
 
@@ -113,13 +114,13 @@ func _draw_stake(at: Vector2) -> void:
 	_hand_arc(at, 6.5, 0.0, TAU, at, INK, 1.8)
 
 
-func _draw_groma_from_above(at: Vector2) -> void:
+func _draw_staff_from_above(at: Vector2) -> void:
 	var ahead := (POLE - at).normalized() * 15.0
 	draw_circle(at, 17.0, PAPER)
-	for arm: Vector2 in [ahead, ahead.orthogonal()]:
-		draw_line(at - arm, at + arm, WOOD, 4.0, true)
-		for end: Vector2 in [at - arm, at + arm]:
-			draw_circle(end, 3.0, INK)
+	draw_line(at - ahead, at + ahead, WOOD, 5.0, true)
+	var across := ahead.orthogonal().normalized() * 6.0
+	for end: Vector2 in [at - ahead, at + ahead]:
+		draw_line(end - across, end + across, INK, 3.0, true)
 
 
 ## Small loops along a line, for the chain.
@@ -141,8 +142,8 @@ func _draw_flag_pole(foot: Vector2, height: float) -> void:
 	draw_rect(Rect2(top - Vector2(flag.x, 0), flag), RED)
 
 
-## What the player sees past the strings: the pole off to one side, and then behind.
-func _draw_through_the_strings() -> void:
+## What the player sees through the slit: the pole off to one side, and then behind.
+func _draw_through_the_slit() -> void:
 	_draw_view(Vector2(0, 0), 26.0)
 	_draw_view(Vector2(134, 0), 0.0)
 	# Which way to move: away from the pole's side, and the stake slides over to it.
@@ -155,7 +156,7 @@ func _draw_through_the_strings() -> void:
 	_draw_mark(Vector2(195, 266), true)
 
 
-## One view, 122 wide. `off`: how far to the right of the strings the pole is.
+## One view, 122 wide. `off`: how far to the right of the thread the pole is.
 func _draw_view(corner: Vector2, off: float) -> void:
 	var width := 122.0
 	var bottom := 240.0
@@ -168,10 +169,11 @@ func _draw_view(corner: Vector2, off: float) -> void:
 	draw_rect(Rect2(middle - 5, 132, 10, 86), WOOD)
 	draw_rect(Rect2(middle - 5, 138, 10, 12), Color.WHITE)
 	draw_rect(Rect2(middle - 7, 156, 14, 22), RED)
-	# The cross, and the near and far strings, one behind the other.
-	draw_rect(Rect2(corner.x + 6, 12, width - 12, 7), WOOD)
-	draw_line(Vector2(middle, 19), Vector2(middle, 222), INK, 2.4, true)
-	draw_colored_polygon(PackedVector2Array([Vector2(middle - 5, 220), Vector2(middle + 5, 220), Vector2(middle, 236)]), INK)
+	# The slit's two brass strips, the thread between them, and the bar.
+	for side: float in [-1.0, 1.0]:
+		draw_rect(Rect2(middle + side * 38 - 5, 14, 10, 208), BRASS)
+	draw_line(Vector2(middle, 14), Vector2(middle, 222), INK, 2.0, true)
+	draw_rect(Rect2(middle - 43, 222, 86, 8), WOOD)
 	var frame := PackedVector2Array([Vector2(corner.x, 0), Vector2(corner.x + width, 0), Vector2(corner.x + width, bottom), Vector2(corner.x, bottom)])
 	for k: int in 4:
 		_hand_line(frame[k], frame[(k + 1) % 4], frame[k] + Vector2(k, 1), INK, 1.6, 4.0)

@@ -13,7 +13,7 @@
 [ext_resource type="Script" path="res://scenes/tools/stake_bag.gd" id="11_bag"]
 [ext_resource type="Script" path="res://scenes/ui/speech_bubble.gd" id="12_bubble"]
 [ext_resource type="PackedScene" path="res://scenes/tools/clinometer_sight.tscn" id="13_sight"]
-[ext_resource type="PackedScene" path="res://scenes/tools/groma.tscn" id="14_groma"]
+[ext_resource type="PackedScene" path="res://scenes/tools/sighting_staff.tscn" id="14_staff"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_sky"]
 shader = ExtResource("10_sky")
@@ -73,7 +73,7 @@ far = 1500.0
 
 [node name="ClinometerSight" parent="." instance=ExtResource("13_sight")]
 
-[node name="Groma" parent="." instance=ExtResource("14_groma")]
+[node name="SightingStaff" parent="." instance=ExtResource("14_staff")]
 
 [node name="ToolBar" type="CanvasLayer" parent="."]
 script = ExtResource("8_toolbar")

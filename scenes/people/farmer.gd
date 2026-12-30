@@ -4,8 +4,8 @@ extends Interactable
 ## where they can see the way (DESIGN.md, "The islanders won't"), so the farmer waits in the
 ## square until the whole road home is visible, then walks it. If part of it disappears
 ## again on the way, they stop until it's back.
-## Home again, they hand over the groma they square their fields with, which is what the player
-## needs to measure across the river.
+## Home again, they hand over the sighting staff they plough straight with, which reaches much
+## further than the chain: across the river, for one.
 ## They can be talked to at any time, and always say which way the farm is.
 ## The origin is at the farmer's feet. People are always visible, so this uses normal
 ## materials.
@@ -17,17 +17,15 @@ signal said(text: String)
 enum State { WAITING, WALKING, HOME }
 
 const WAITING_LINES: Array[String] = [
-	"My farm's [b]southeast[/b] of town, over the hills, and I can't see the road any more. I'm not walking off into all that white! Could you find me the way home?",
-	"Ask Grandfather about the hills. He's the one who knows maps. I only know wheat."]
-const WAITING_WITH_TOOL: Array[String] = [
-	"That's Grandfather's clinometer! Then you can manage the hills. My road runs [b]southeast[/b] from the square. Get me home, and I've a tool there that will help you at the river.",
-	"[b]Southeast[/b], over the hills. As soon as I can see the whole road, I'm off!"]
+	"My farm's [b]southeast[/b] of town, and I can't see the road any more. I'm not walking off into all that white! Could you find me the way home?",
+	"It's an easy road, [b]southeast[/b] and flat as a table. As soon as I can see the whole of it, I'm off!",
+	"Ask Grandfather if you get stuck. He's the one who knows maps. I only know wheat."]
 const WALKING_LINE: String = "I can see the road! Follow me, [b]southeast[/b] to the farm. I've something there for you."
-const HOME_AGAIN: String = "Home! I thought I'd never see it again. Come and see me at the farm: I've a groma for you, for measuring across the river."
-const GIFT: String = "Take my groma! I square my fields with it. Show it to Grandfather, [b]northwest[/b] in the square: he'll draw you how it works. Then take it [b]west[/b] to the river. The bridge is down, and the hamlet can't buy my wheat until it's back."
+const HOME_AGAIN: String = "Home! I thought I'd never see it again. Come and see me at the farm: I've something for you that sees further than any chain."
+const GIFT: String = "Take my sighting staff! I plough straight by it. Look through the slit, and whatever sits on the thread is in one straight line with you, however far off. Show it to Grandfather, [b]northwest[/b] in the square: he'll draw you how it works. Then try it at the river, out [b]west[/b]."
 const AFTER_GIFT: Array[String] = [
-	"Straight lines and square corners, that's all it knows. It won't tell you how far.",
-	"The hamlet folk are stuck across the river, out [b]west[/b]. Last I saw, they were stood on the bank waving poles about."]
+	"Straight lines, that's all it knows. It won't tell you how far.",
+	"The hamlet folk are stuck across the river, out [b]west[/b]. The bridge is sound, but nobody will cross a bridge they can't see. Last I saw, they were stood on the bank waving poles about."]
 
 @export var walk_speed: float = 2.5
 ## How quickly the farmer turns to face where they're going (higher = snappier).
@@ -72,10 +70,10 @@ func interact() -> void:
 		said.emit(WALKING_LINE)
 		return
 	if state == State.WAITING:
-		_say_next(WAITING_WITH_TOOL if SurveyMap.height_tool else WAITING_LINES)
+		_say_next(WAITING_LINES)
 		return
-	if not SurveyMap.groma:
-		SurveyMap.set_groma(true)
+	if not SurveyMap.staff:
+		SurveyMap.set_staff(true)
 		said.emit(GIFT)
 		return
 	_say_next(AFTER_GIFT)
@@ -147,7 +145,7 @@ func _walk(delta: float) -> void:
 			state = State.HOME
 			_hop_left = hop_time
 			arrived.emit()
-			if not SurveyMap.groma:
+			if not SurveyMap.staff:
 				said.emit(HOME_AGAIN)
 			break
 	_stand_at(here)

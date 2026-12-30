@@ -21,7 +21,7 @@ const TABS: Dictionary = {
 		{"property": "chain_length", "label": "Chain length", "min": 1.0, "max": 100.0, "step": 1.0, "unit": " m"},
 		{"property": "measure_tolerance_percent", "label": "Reading tolerance (% of distance)", "min": 0.0, "max": 3.0, "step": 0.05, "unit": "%"},
 		{"property": "min_fix_angle", "label": "Min angle to fix a stake", "min": 0.0, "max": 60.0, "step": 1.0, "unit": "°"},
-		{"property": "sight_tolerance_degrees", "label": "Groma tolerance", "min": 0.05, "max": 3.0, "step": 0.05, "unit": "°"},
+		{"property": "sight_tolerance_degrees", "label": "Staff tolerance", "min": 0.05, "max": 3.0, "step": 0.05, "unit": "°"},
 		{"property": "stake_capacity", "label": "Stakes the player carries", "min": 2.0, "max": 60.0, "step": 1.0, "unit": ""},
 	],
 	"Sky": [
@@ -126,7 +126,7 @@ func _build() -> void:
 	_note(pages["Reveal"], "Full color only inside triangles of fixed points.\n\"Past edge\" = how far each band spreads beyond a triangle (or a measurement).", true)
 	_add_check(pages["Reveal"], "Height tool unlocked (clinometer + contours)", SurveyMap.height_tool,
 			SurveyMap.set_height_tool, SurveyMap.height_tool_changed)
-	_add_check(pages["Reveal"], "Groma unlocked", SurveyMap.groma, SurveyMap.set_groma, SurveyMap.groma_changed)
+	_add_check(pages["Reveal"], "Staff unlocked", SurveyMap.staff, SurveyMap.set_staff, SurveyMap.staff_changed)
 	_add_check(pages["Reveal"], "Coverage heat map", SurveyMap.heat_map, SurveyMap.set_heat_map, SurveyMap.heat_map_changed)
 
 	_add_check(pages["Survey"], "Founding triangle drawn (Grandfather will do this)", SurveyMap.founding_drawn,

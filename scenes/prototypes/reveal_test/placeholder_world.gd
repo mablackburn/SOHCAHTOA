@@ -20,12 +20,13 @@ const TOWER_SPOT := Vector2(-60.0, -95.0)
 ## Plains: (center x, center z, radius, ramp). Gently rolling inside the radius, rising
 ## into hills over the ramp distance. The town's plain is wide so the measuring chain
 ## (which can't cross steep ground) has room to work.
-const PLAINS: Array[Vector4] = [Vector4(0, 0, 60, 40), Vector4(110, 115, 24, 30), Vector4(-140, 70, 18, 30)]
+const PLAINS: Array[Vector4] = [Vector4(0, 0, 60, 40), Vector4(110, 115, 24, 30), Vector4(-140, 70, 18, 30), Vector4(-98.64, 41, 36, 30)]
 ## How much the plains rise and fall. Low enough that the chain works all over them, so the
 ## hills are a clear limit rather than odd patches of the plain failing.
 const PLAIN_RELIEF: float = 1.5
-## Settlement cores: (center x, center z, radius). Perfectly flat inside, for buildings.
-const CORES: Array[Vector3] = [Vector3(0, 0, 26), Vector3(110, 115, 24), Vector3(-140, 70, 18)]
+## Cores: (center x, center z, radius). Perfectly flat inside, for buildings, and for the land each
+## side of the bridge.
+const CORES: Array[Vector3] = [Vector3(0, 0, 26), Vector3(110, 115, 24), Vector3(-140, 70, 18), Vector3(-98.64, 41, 36)]
 const RIVER: Array[Vector2] = [Vector2(-200, -170), Vector2(-150, -80), Vector2(-95, -10), Vector2(-100, 60), Vector2(-80, 130), Vector2(-40, 200)]
 ## From the middle of the river to the water's edge: wider across than the chain is long.
 const RIVER_HALF_WIDTH: float = 12.5
@@ -36,33 +37,27 @@ const WATER_LEVEL: float = -1.0
 ## Water stops people walking (there's no boat yet), but not a chain or a line of sight, so it
 ## has its own physics layer: the third, value 4.
 const WATER_LAYER: int = 4
-## The bridge to the hamlet: straight across the river, meeting the west road on each bank. It's down until the crossing has been mapped (Bridge).
+## The bridge to the hamlet: straight across the river, meeting the west road on each bank, level
+## with the banks.
 const BRIDGE_MIDDLE := Vector2(-98.64, 41.0)
 const BRIDGE_ALONG := Vector2(-0.99746, -0.07125)
 ## From the middle of the bridge to where it meets the road.
 const BRIDGE_HALF_LENGTH: float = 14.5
 const FARM_PATH: Array[Vector2] = [Vector2(7, 8), Vector2(20, 25), Vector2(36, 42), Vector2(55, 55), Vector2(75, 76), Vector2(92, 96), Vector2(104, 108)]
-## The farm road climbs over the hills through a pass: this far either side of it, the hills
-## are only FARM_PASS_HILLS of their full height. Easy to walk, but well past what the chain
-## can measure without the clinometer, so the farm is the first place the chain can't reach.
-const FARM_PASS_HILLS: float = 0.4
-const FARM_PASS_HALF_WIDTH: float = 14.0
-const FARM_PASS_RAMP: float = 30.0
-## How gradually the climb levels off at the top of the pass (0 = a sharp crease, which no
-## leg of the survey could cross, even with the clinometer).
-const FARM_PASS_ROUNDING: float = 0.35
-## The west road goes down to the river through its own, gentler pass.
-const WEST_PASS_HILLS: float = 0.12
+## The roads run through flat valleys, so the chain alone can map them: no hills this far either
+## side, rising to their full height over the ramp.
+const VALLEY_HALF_WIDTH: float = 14.0
+const VALLEY_RAMP: float = 30.0
 ## Where the farmer waits in the square, and how far short of the path's end (which runs up
 ## to the farmhouse wall) they stop.
 const FARMER_WAITS_AT := Vector2(4, 3)
 const FARMER_STOPS_SHORT: float = 8.0
 ## Grandfather sits out in front of the town hall. His old hut, with the clinometer on a
-## table outside, is by the west road at the edge of the plain: flat all the way, so the
-## chain alone can map a way there.
+## table outside, is over the river, by the road to the hamlet. It's flat all the way: the river is
+## what makes it hard to map a way there.
 const GRANDFATHER_AT := Vector2(8, -6)
-const HUT_SPOT := Vector2(-47, 31)
-const CLINOMETER_AT := Vector2(-46, 26.5)
+const HUT_SPOT := Vector2(-134, 49)
+const CLINOMETER_AT := Vector2(-129, 49.5)
 const GRANDFATHER_SCENE: PackedScene = preload("res://scenes/people/grandfather.tscn")
 const CLINOMETER_SCENE: PackedScene = preload("res://scenes/tools/clinometer.tscn")
 const FARMER_SCENE: PackedScene = preload("res://scenes/people/farmer.tscn")
@@ -70,19 +65,19 @@ const BRIDGE_SCENE: PackedScene = preload("res://scenes/world/bridge.tscn")
 ## The west road, as far as the river, and on from the far bank to the hamlet.
 const HAMLET_PATH: Array[Vector2] = [Vector2(-9, 6), Vector2(-30, 15), Vector2(-55, 26), Vector2(-72, 38), BRIDGE_MIDDLE - BRIDGE_ALONG * BRIDGE_HALF_LENGTH]
 const HAMLET_PATH_FAR: Array[Vector2] = [BRIDGE_MIDDLE + BRIDGE_ALONG * BRIDGE_HALF_LENGTH, Vector2(-121, 45), Vector2(-132, 64)]
-## Hamlet folk holding up marker poles on the far bank, for the groma to sight: how far along
+## Hamlet folk holding up marker poles on the far bank, to sight across the water: how far along
 ## the bridge's line from its middle, and how far to its side (upstream is negative).
 const POLES: Array[Vector2] = [Vector2(16.0, 1.0), Vector2(17.0, -19.0)]
 ## Grandfather's survey stones, from when he made the great map: a pair at each place worth
 ## starting from again, far enough apart to measure on from and within one chain of each other.
-## Once measured in they're known for good. The river pair is wide enough for two groma lines to
+## Once measured in they're known for good. The river pair is wide enough for two sight lines to
 ## the same pole to cross properly. Saved games go by their order: add new ones at the end.
 const STONES: Array[Vector2] = [
-	Vector2(-40.7, 25.4), Vector2(-44.9, 15.2),  # west road, by the hut
+	Vector2(-40.7, 25.4), Vector2(-44.9, 15.2),  # west road
 	Vector2(-81.7, 49.7), Vector2(-80.6, 34.8),  # this side of the river
 	Vector2(-117.0, 45.7), Vector2(-116.2, 33.7),  # across the river
 	Vector2(31.1, 45.0), Vector2(38.4, 36.8),  # farm road, at the foot of the hills
-	Vector2(67.0, 75.2), Vector2(75.2, 68.0),  # farm road, over the pass
+	Vector2(67.0, 75.2), Vector2(75.2, 68.0),  # farm road, further on
 	Vector2(90.1, 102.0), Vector2(98.1, 94.5),  # the farm
 ]
 ## Forest clusters: (center x, center z, radius).
@@ -115,6 +110,7 @@ var bridge: Bridge
 
 var _farm_path := PackedVector2Array()
 var _hamlet_path := PackedVector2Array()
+var _far_path := PackedVector2Array()
 var _convex_shapes: Dictionary = {}  # Mesh -> Shape3D, shared between copies
 
 
@@ -153,30 +149,29 @@ func height_at(x: float, z: float) -> float:
 	for plain: Vector4 in PLAINS:
 		var d := Vector2(x - plain.x, z - plain.y).length()
 		hills = minf(hills, smoothstep(plain.z, plain.z + plain.w, d))
-	var from_farm_path := _distance_to_polyline(Vector2(x, z), FARM_PATH)
-	var out_of_pass := smoothstep(FARM_PASS_HALF_WIDTH, FARM_PASS_HALF_WIDTH + FARM_PASS_RAMP, from_farm_path)
-	hills = lerpf(_smooth_min(hills, FARM_PASS_HILLS, FARM_PASS_ROUNDING), hills, out_of_pass)
-	var from_west_road := _distance_to_polyline(Vector2(x, z), HAMLET_PATH)
-	out_of_pass = smoothstep(FARM_PASS_HALF_WIDTH, FARM_PASS_HALF_WIDTH + FARM_PASS_RAMP, from_west_road)
-	hills = lerpf(_smooth_min(hills, WEST_PASS_HILLS, WEST_PASS_HILLS), hills, out_of_pass)
+	for road: Array[Vector2] in [FARM_PATH, HAMLET_PATH, HAMLET_PATH_FAR]:
+		var from_road := _distance_to_polyline(Vector2(x, z), road)
+		hills *= smoothstep(VALLEY_HALF_WIDTH, VALLEY_HALF_WIDTH + VALLEY_RAMP, from_road)
 	var rolling := 1.0
 	for core: Vector3 in CORES:
 		var d := Vector2(x - core.x, z - core.y).length()
 		rolling = minf(rolling, smoothstep(core.z, core.z + 26.0, d))
 	var h := lerpf(plain_height * rolling, hill_height, hills)
-	# The bed rises to the water's edge at RIVER_HALF_WIDTH, then a low lip, then the bank.
+	# The bed rises to the water's edge at RIVER_HALF_WIDTH, then a lip as high as the bridge,
+	# then the bank.
 	var from_edge := _distance_to_polyline(Vector2(x, z), RIVER) - RIVER_HALF_WIDTH
 	if from_edge < 0.0:
 		var out := 1.0 + from_edge / RIVER_HALF_WIDTH
 		return lerpf(RIVER_BED, WATER_LEVEL, out * out)
-	var lip := WATER_LEVEL + 0.3 * minf(from_edge / 1.5, 1.0)
+	var lip := WATER_LEVEL + Bridge.DECK_HEIGHT * minf(from_edge / 2.0, 1.0)
 	return lerpf(lip, h, smoothstep(0.0, RIVER_BANK, from_edge))
 
 
-## The smaller of two values, but rounded off where they cross (within `rounding`).
-func _smooth_min(a: float, b: float, rounding: float) -> float:
-	var near := maxf(rounding - absf(a - b), 0.0) / rounding
-	return minf(a, b) - near * near * rounding * 0.25
+## The height of what people stand on here: the bridge's deck, or the ground.
+func footing_at(x: float, z: float) -> float:
+	var from_middle := Vector2(x, z) - BRIDGE_MIDDLE
+	var on_deck := absf(from_middle.dot(BRIDGE_ALONG)) <= BRIDGE_HALF_LENGTH and absf(from_middle.cross(BRIDGE_ALONG)) <= Bridge.WIDTH * 0.5
+	return maxf(height_at(x, z), WATER_LEVEL + Bridge.DECK_HEIGHT) if on_deck else height_at(x, z)
 
 
 ## The ground's colour here, matching the terrain mesh (normals from the 2 m grid) and
@@ -332,7 +327,7 @@ func _build_river() -> void:
 	SurveyMap.add_feature("river", points, RIVER_HALF_WIDTH)
 
 	# Nobody can walk into the water: a wall just inside its edge, with a way through where the
-	# bridge goes (Bridge fills it until it's built).
+	# bridge goes.
 	var walls := StaticBody3D.new()
 	walls.name = "WaterEdge"
 	walls.collision_layer = WATER_LAYER
@@ -369,18 +364,9 @@ func bridge_point(along: float, aside: float = 0.0) -> Vector3:
 	return ground_point(spot.x, spot.y)
 
 
-## The way across, bank to bank: once all of it can be seen, the bridge can be rebuilt.
-func crossing_route() -> PackedVector2Array:
-	var route := PackedVector2Array()
-	for along: int in range(-14, 15, 2):
-		var p := bridge_point(along)
-		route.append(Vector2(p.x, p.z))
-	return route
-
-
 ## The height of a path's surface. Paths never dip below the bridge's deck.
 func path_height(p: Vector2) -> float:
-	return maxf(height_at(p.x, p.y) + 0.15, WATER_LEVEL + 0.6)
+	return maxf(height_at(p.x, p.y) + 0.15, WATER_LEVEL + Bridge.DECK_HEIGHT)
 
 
 func _build_paths() -> void:
@@ -393,6 +379,7 @@ func _build_paths() -> void:
 	_path_points.append_array(hamlet_points)
 	SurveyMap.add_feature("path", hamlet_points, 1.5)
 	var far_points := _build_ribbon("PathToHamletFar", HAMLET_PATH_FAR, 1.5, RevealMaterials.path(PATH), path_height)
+	_far_path = far_points
 	_path_points.append_array(far_points)
 	SurveyMap.add_feature("path", far_points, 1.5)
 	bridge = BRIDGE_SCENE.instantiate()
@@ -401,8 +388,8 @@ func _build_paths() -> void:
 	_add_pole_holders()
 
 
-## People from the hamlet, cut off on the far bank, holding up tall poles for the player to
-## sight. The far bank is blank paper until it's mapped, but people and what they hold show.
+## People from the hamlet, who won't cross a bridge they can't see, holding up tall poles for the
+## player to sight. The far bank is blank paper until it's mapped, but people and what they hold show.
 func _add_pole_holders() -> void:
 	SurveyMap.clear_landmarks()
 	var colours: Array[Color] = [Color(0.15, 0.5, 0.75), Color(0.7, 0.3, 0.55)]
@@ -584,11 +571,11 @@ func _build_hamlet() -> void:
 # --- Grandfather's old hut -----------------------------------------------------
 
 func _build_hut() -> void:
-	_add_building(HUT_SPOT, 0.2, Vector3(4.5, 3.0, 4.0), PLASTER, WOOD)
+	_add_building(HUT_SPOT, PI * 0.5 + 0.2, Vector3(4.5, 3.0, 4.0), PLASTER, WOOD)
 	clinometer = CLINOMETER_SCENE.instantiate()
 	add_child(clinometer)
 	clinometer.position = ground_point(CLINOMETER_AT.x, CLINOMETER_AT.y)
-	clinometer.rotation.y = PI  # facing the road
+	clinometer.rotation.y = PI * 0.5  # facing the road
 
 
 # --- Watchtower on a hill (a future tangent puzzle) ---------------------------
@@ -768,11 +755,11 @@ func river_route() -> PackedVector2Array:
 	return _hamlet_path
 
 
-## The west road as far as the clinometer, for testing that the chain can map it.
+## The road on the far bank, as far as the clinometer, for testing that the chain can map it.
 func hut_route() -> PackedVector2Array:
 	var route := PackedVector2Array()
-	for p: Vector2 in _hamlet_path:
-		if p.x < CLINOMETER_AT.x:
+	for p: Vector2 in _far_path:
+		if p.y > CLINOMETER_AT.y:
 			break
 		route.append(p)
 	return route

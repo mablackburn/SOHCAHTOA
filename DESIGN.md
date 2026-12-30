@@ -14,6 +14,7 @@ The distinguishing idea: **it's an adventure first.** Fun comes first; learning 
 - **Learning by accident.** Players pick up real surveying and trigonometry because it makes them better at the game. Nothing is graded.
 - **No tutorials: the whole game is one.** Playing it is learning how map making really goes. Each tool does an honest job until the land defeats it, and that opens just enough of the map to reach the tool that copes. Nothing stops the game to teach; Grandfather calls out advice near town, and explains more to anyone who visits.
 - **Every tool, never one tool.** The game should hold as many real map-making tools as possible, and the player uses whichever they like. Nothing forces a particular one: **the whole island can be mapped with just the chain and the clinometer.** Other tools make the work quicker, easier or more interesting. The aim is to get the player excited about exploring and mapping the whole island.
+- **Walk anywhere.** The whole world can be walked whether or not it's been surveyed; nothing is closed off because it isn't on the map yet. (Water waits for the boat.) An accurate measurement counts however the player made it.
 - **Controller or keyboard and mouse.** Touch and mobile are no longer the focus.
 - **Authentic, diegetic tools.** No floating UI rings or always-on overlays. Information comes from the instruments themselves (a chain you can see go slack and tight, a stake in the ground, the map in the journal), not from heads-up graphics. Stakes in the world don't show what they're connected to or how far apart they are.
 - **Real cartography, unexplained.** Doing it wrong means the map doesn't come back; the game itself never says why. Only Grandfather does: he calls out while the player works near town, and explains more if visited.
@@ -143,7 +144,7 @@ The player picks how much of the paperwork they want to do. **The fieldwork is t
 
 - When he made the great map, Grandfather set **carved stones with brass caps**, like the founding markers, **in pairs** at places worth coming back to. They're always visible, even in blank land, so they also show the player where to head next.
 - A stone starts out unknown. Once it's been measured in properly it's **known for good**: it can't be pulled up, and a bad reading later doesn't undo it. From a pair of known stones the player can start a new survey, so no one has to measure all the way from the founding triangle again.
-- So each pair works as a foothold, and reaching the next one is a natural goal. Now: by the hut, each side of the river, at the foot of the hills, over the pass, and at the farm. Every new region gets a pair.
+- So each pair works as a foothold, and reaching the next one is a natural goal. Now: along the west road, each side of the river, two pairs along the farm road, and at the farm. Every new region gets a pair.
 - On the map page they're △, like the founding corners. Grandfather tells the player about them.
 
 ### Trapped by your tools
@@ -209,18 +210,17 @@ The islanders are trapped where they are: without the map they can't see the roa
 
 ## The player's tools
 
-**The rule for the chain and the clinometer (decided):** the chain must open enough of the map to reach the clinometer, then meet land it can't measure. From there the two of them can finish the island (see "Every tool, never one tool"); every other tool is a better way to do something, not a key.
+**The rule (decided):** the chain and the clinometer are enough to finish the island (see "Every tool, never one tool"); every other tool is a better way to do something, not a key.
 
-**Not true yet:** the river. It's wider than the chain, and the bridge is only rebuilt once the crossing is mapped, which today takes the groma. It needs a way over with only the chain and clinometer.
-
-The first step: the well chain maps the flat plain around town but fails on the hills, so the farm road can't be finished. It does reach Grandfather's old hut on the west road, where his clinometer is. With that, the hills and the farm open up.
+**The natural path:** the well chain maps the flat town plain and the flat road southeast to the farm. The farmer, home again, gives the player a sighting staff. That makes the river, out west, easy to measure across, and on the far bank is Grandfather's old hut with his clinometer. With that, the hills open up.
 
 Grandfather's instruments, found as new areas are surveyed and opened. Each opens new ground and quietly brings in a new idea.
 
 | Tool | What it does in play | The idea behind it |
 |---|---|---|
 | The old well chain (20 m) | Measure distances between points on gentle ground | Distance, scale, triangulation by distances |
-| The farmer's groma | Straight lines and right angles, by eye; measures across the river | Perpendiculars, congruent triangles |
+| The farmer's sighting staff | Straight lines, by eye, far further than the chain | Straight lines crossing at a point |
+| Groma or cross-staff (later) | Right angles; plant it and walk away from it | Perpendiculars, congruent triangles |
 | Scope (found later) | See and sight much further | Magnification, small angles |
 | Compass | Take bearings | Direction and bearings |
 | Angle finder | Measure angles between landmarks | Angles and degrees |
@@ -240,24 +240,25 @@ Every part of real map making should have its own step in play, so the clinomete
 - Flat ground doesn't need it: the chain alone is good enough up to about a 10% slope. Skipping it on a hill spoils the reading.
 - What can go wrong, and Grandfather explains: not on the mark (it matters more the steeper the ground), or a hump between the stakes, which needs a stake on top and a measurement down each side.
 
-### Straight lines and right angles (the groma)
+### Long straight lines (the sighting staff)
 
-- **Decided:** a naked-eye groma first. A **scope** is a separate tool, found later somewhere on the island.
-- The farmer gives it to the player once they're home (they square their fields with it), so the clinometer leads to it. Grandfather sends the player that way.
-- It's a flat cross with a weighted string on each arm. It measures nothing: it gives a straight line and an exact right angle, as far as the eye can see. The strings hang straight down, so slopes don't matter.
-- In play (first person): stand it at a stake or on open ground, turn it until the near and far strings line up on a stake, and set the cross. Then look round it along any arm, shuffling along the line until something sits behind both strings, and write it down. That drives a stake where the groma stands, and the prompt says so.
-- **The map only cares whether it's accurate, not how it was done.** Every reading or sighting is a line the point must be on: a chain reading is a circle, a sighting is a straight line (or, for a stand seeing two points at a right angle, the circle through both). Where any two cross at 20° or more, the point is fixed. So two stakes in line with the pole from two places, a right angle and a line, or a line and one chain reading all work.
+- **Decided:** a very simple tool with one direction only, found before the clinometer. It replaced a groma, which was too complicated this early and only ever used for one line. The groma (or cross-staff) can come later, for right angles, as something you plant and walk away from. A **scope** is a separate tool, found later somewhere on the island.
+- The farmer gives it to the player once they're home (they plough straight by it).
+- It's a real kind of instrument: a bar with a slit at one end and a thread at the other, which surveyors call an alidade when it lies on a drawing table. Here it's on a pole. It measures nothing: it shows whether things are in one straight line, as far as the eye can see.
+- In play (first person): stand it at a stake or on open ground, and shuffle until two things sit on the thread, one behind the other. Write it down. That drives a stake where the staff stands, and the prompt says so.
+- **The map only cares whether it's accurate, not how it was done.** Every reading or sighting is a line the point must be on: a chain reading is a circle, a sighting is a straight line. Where any two cross at 20° or more, the point is fixed. So a stake in line with the pole from two places, or a line and one chain reading, both work.
 - A good sighting between two fixed points counts as a known side, so land can fill in across water nobody has crossed. A sighting that's off (more than 0.5°, tunable) keeps the land white, like a wrong reading.
-- **Grandfather draws it.** The first time the player visits him with the groma, he sketches the whole method in four small pictures. It opens at once and stays as a page in the journal, to look at by the river. He can do the same for later tools.
+- **Grandfather draws it.** The first time the player visits him with the staff, he sketches the whole method in four small pictures. It opens at once and stays as a page in the journal, to look at by the river. He can do the same for later tools.
 - In Explore mode an accurate sighting draws its line on the map page as soon as it's taken; an inaccurate one leaves nothing.
-- Grandfather explains: the cross not set on a stake, nothing on the strings, off the strings, and lines that cross too thinly.
-- Its limit, which sets up the next tool: only straight lines and right angles, and only as far as the eye can make out.
+- Grandfather explains: not two things on the thread, two things not in line, and lines that cross too thinly.
+- Its limits: no distances, no angles, and only as far as the eye can make out.
 
 ### The river
 
 - About 25 m wide, more than the 20 m chain. Nobody can walk into water; crossing it freely waits for the boat.
-- The bridge to the hamlet is down. Hamlet folk stand on the far bank holding marker poles, because blank land shows nothing to sight but people always show.
-- Once the whole crossing is mapped, the bridge is laid again, plank by plank from both banks, and it stays. The boat comes later, for the coast and longer trips.
+- **The bridge is always there to walk over,** mapped or not, level with the banks. The hamlet folk won't cross a bridge they can't see, so they stand on the far bank holding marker poles: blank land shows nothing to sight, but people always show.
+- Two ways to measure across: sight lines from this bank with the staff, or, more slowly, the chain with stakes driven into the bridge in short zigzag pairs. Both are honest measuring, so both count.
+- The boat comes later, for the coast and longer trips. **Open question:** the rest of the river's design.
 
 ### Stakes: a limited bag
 
@@ -316,9 +317,10 @@ The math is never the point, but it is always real:
 | Region | Key tool | Transport | Notes |
 |---|---|---|---|
 | Town square | — | Foot | Only area still visible after the accident |
-| Town plain | Well chain | Foot | Gentle ground; first surveying. The clinometer is at Grandfather's old hut, at its western edge |
-| Hills and the farm | Clinometer | Foot | The farm road climbs over a pass the chain can't measure. The farmer gives the groma |
-| River and the hamlet | Groma | Foot, over the rebuilt bridge | The bridge is down until the crossing is mapped |
+| Town plain | Well chain | Foot | Gentle ground; first surveying |
+| The farm (southeast) | Well chain | Foot | A flat road through the hills. The farmer gives the sighting staff |
+| River and the hamlet (west) | Sighting staff, or the chain over the bridge | Foot, over the bridge | Flat. The clinometer is at Grandfather's old hut on the far bank |
+| The hills | Clinometer | Foot | Everywhere away from the roads |
 | | | | |
 
 ## Controls and camera
@@ -364,7 +366,7 @@ Tools for tuning the game while it is being made. They appear only in debug/test
 ## Saving
 
 - **Decided:** the game saves by itself, all the time, and carries on from there next time. No save points, and nothing on screen about it.
-- It keeps what the player did: stakes, field book, tools, who has said what, how far the farmer has got, the bridge, and where the player stands. The chain comes back unhooked.
+- It keeps what the player did: stakes, field book, tools, who has said what, how far the farmer has got, and where the player stands. The chain comes back unhooked.
 - What's mapped is worked out again on loading, so a saved game keeps up with changes to the island and the rules.
 - The game opens on a **title page**: Continue, New game, Quit. New game asks first, and sets the old game aside.
 - **Esc or the controller's Menu button** pauses, with Resume, Tuning (testing only), Save and go to title, Save and quit.

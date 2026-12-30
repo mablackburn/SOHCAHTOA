@@ -10,7 +10,7 @@ extends HandDrawnPage
 ##   the readings. Bad readings put it in the wrong place, or the arcs don't meet at all.
 ##   The short arcs stay on the page where they cross: a crisp X is a strong fix, arcs
 ##   that barely part are a weak one (nothing says so in words).
-## - A groma sighting: a straight brown line from where it stood, with a small square there if
+## - A staff sighting: a straight brown line from where it stood, with a small square there if
 ##   it was a right angle. In Explore mode only accurate ones are drawn, as soon as they're taken. A point with no two readings is plotted where its lines cross.
 ## - Every reading between two plotted points: a pencil line labelled with the reading.
 ## - Explore mode only: buildings, walls, hedges, trees, paths and the river inside mapped
@@ -59,7 +59,7 @@ var player: Node3D
 var _plotted: Dictionary = {}
 ## Arcs to draw: [centre: Vector2, radius: float, bearing: float].
 var _arcs: Array[Array] = []
-## Groma lines to draw: [from: Vector2, to: Vector2, right angle's other side: Vector2 or null, strength: float].
+## Staff lines to draw: [from: Vector2, to: Vector2, right angle's other side: Vector2 or null, strength: float].
 var _sight_lines: Array[Array] = []
 ## Explore mode: real features inside mapped land. Shapes: {"kind", "points", "radius"};
 ## path and river pieces are two-point lines.
@@ -333,7 +333,7 @@ func _readings_to_plotted(station: int) -> Array[Array]:
 	return result
 
 
-## Where a sighted station's lines cross, going only by what was written down: the groma says
+## Where a sighted station's lines cross, going only by what was written down: the staff says
 ## exactly straight on or exactly square, so each sighting is a straight line (or, for a stand
 ## with a right angle between two points, the circle through both), and each reading a circle.
 ## Uses the pair that crosses most squarely. Null if it wasn't sighted or nothing crosses.
@@ -616,7 +616,7 @@ func _draw() -> void:
 			_hand_line(a, b, _plotted[m["a"]] * 0.83 + _plotted[m["b"]], _faded(PENCIL, strength), s.map_pencil_width, 3.0)
 			_draw_label_along(font, a, b, "%.1f m" % m["reading"], label_size, _faded(INK, strength))
 
-	# Groma sightings, with a little square where one was a right angle.
+	# Staff sightings, with a little square where one was a right angle.
 	for line: Array in _sight_lines:
 		var from: Vector2 = to_page.call(line[0])
 		var to: Vector2 = to_page.call(line[1])

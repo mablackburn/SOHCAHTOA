@@ -21,11 +21,11 @@ enum Band { FULL, FADED, SKETCHED, BLANK }
 ## What spoiled a reading (see reading_fault). AIM: the clinometer wasn't on the far mark.
 ## HUMP: the ground between the stakes bulges, so no single angle describes it.
 enum ReadingFault { NONE, SLACK, BENT, SLOPE, AIM, HUMP }
-## What went wrong with the groma. NOT_SET: the cross wasn't lined up on a stake first. MISSED:
-## nothing to sight was near the strings. OFF_LINE: something was, but not on them. NARROW: the
-## sightings are good, but the lines to that point cross too thinly to pin it down (this can
-## come out only later, when a chain reading fixes one of the stands).
-enum GromaFault { NONE, NOT_SET, MISSED, OFF_LINE, NARROW }
+## What went wrong with the staff. MISSED: there weren't two things near the thread. OFF_LINE: there
+## were, but not in one line. NARROW: the sightings are good, but the lines to that point cross too
+## thinly to pin it down (this can come out only later, when a chain reading fixes one of the
+## stands). Saved games count them by number.
+enum SightFault { NONE = 0, MISSED = 2, OFF_LINE = 3, NARROW = 4 }
 
 ## In place of a sighted angle, when the clinometer wasn't used.
 const NOT_SIGHTED: float = NAN
@@ -162,7 +162,7 @@ static func ground_bearing(from: Vector3, to: Vector3) -> float:
 	return Vector2(to.x - from.x, to.z - from.z).angle()
 
 
-## How far off a groma sighting is, in radians. Standing at `stand` with the cross lined up on
+## How far off a staff sighting is, in radians. Standing at `stand` with the cross lined up on
 ## `reference`, it says `target` is `quarter_turns` right angles round from there (0 = straight
 ## on, 2 = straight behind). 0 means exactly true.
 static func sighting_error(stand: Vector3, reference: Vector3, target: Vector3, quarter_turns: int) -> float:
@@ -172,7 +172,7 @@ static func sighting_error(stand: Vector3, reference: Vector3, target: Vector3, 
 ## Which stations are fixed: known ones, plus any that two facts about fixed stations pin down.
 ## Every fact is a line on the map that the station must be somewhere along:
 ## - a good chain reading: a circle round the other station;
-## - a good groma sighting (stand, reference, target, quarter turns): a straight line, or, for
+## - a good staff sighting (stand, reference, target, quarter turns): a straight line, or, for
 ##   a stand with its two sighted points at a right angle, the circle through both of them.
 ## Where two of those cross at min_angle or more, there the station is. It doesn't matter which
 ## tools they came from. Repeats, so newly fixed stations can fix others.

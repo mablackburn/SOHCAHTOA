@@ -1,6 +1,6 @@
 extends CanvasLayer
 ## The journal (Tab / View button): the player's map, their backpack, and Grandfather's sketch
-## of the groma once he has drawn it.
+## of the staff once he has drawn it.
 ## Opening it pauses the game and frees the mouse cursor; closing it puts things back.
 ## Switch pages with the tabs, Q / E, or LB / RB.
 
@@ -8,24 +8,24 @@ signal opened
 signal closed
 
 var _chain: MeasuringChain
-var _groma: Groma
+var _staff: SightingStaff
 var _root: Control
 var _tabs: TabContainer
 var _map: FieldMap
 var _chain_button: Button
 var _stakes_label: Label
 var _clinometer_label: Label
-var _groma_button: Button
+var _staff_button: Button
 var _empty_slot: Label
 var _sketch_page: VBoxContainer
-var _sketch: GromaSketch
+var _sketch: StaffSketch
 var _mouse_mode_before: Input.MouseMode = Input.MOUSE_MODE_VISIBLE
 
 
 ## Call once with the tools, so the backpack can hand them to the player.
-func setup(chain: MeasuringChain, groma: Groma) -> void:
+func setup(chain: MeasuringChain, staff: SightingStaff) -> void:
 	_chain = chain
-	_groma = groma
+	_staff = staff
 	_map.player = chain.player
 
 
@@ -34,7 +34,7 @@ func zoom_map(factor: float) -> void:
 	_map._zoom_at(_map.size * 0.5, factor)
 
 
-## Grandfather has drawn the groma sketch: keep it as a page, and look at it now.
+## Grandfather has drawn the staff sketch: keep it as a page, and look at it now.
 func show_sketch() -> void:
 	keep_sketch()
 	_tabs.current_tab = _sketch_page.get_index()
@@ -90,7 +90,7 @@ func _ready() -> void:
 	_chain_button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_chain_button.toggled.connect(func(on: bool) -> void:
 		if _chain != null:
-			_groma.active = false
+			_staff.active = false
 			_chain.active = on
 		_refresh_backpack())
 	list.add_child(_chain_button)
@@ -99,16 +99,16 @@ func _ready() -> void:
 	list.add_child(_item_label("Field book — every reading and sighting goes in it, and onto the Map page."))
 	_clinometer_label = _item_label("")
 	list.add_child(_clinometer_label)
-	_groma_button = Button.new()
-	_groma_button.toggle_mode = true
-	_groma_button.custom_minimum_size = Vector2(360, 48)
-	_groma_button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	_groma_button.toggled.connect(func(on: bool) -> void:
-		if _groma != null:
+	_staff_button = Button.new()
+	_staff_button.toggle_mode = true
+	_staff_button.custom_minimum_size = Vector2(360, 48)
+	_staff_button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_staff_button.toggled.connect(func(on: bool) -> void:
+		if _staff != null:
 			_chain.active = false
-			_groma.active = on
+			_staff.active = on
 		_refresh_backpack())
-	list.add_child(_groma_button)
+	list.add_child(_staff_button)
 	_empty_slot = _item_label("— empty —", 0.45)
 	list.add_child(_empty_slot)
 	list.add_child(_item_label("— empty —", 0.45))
@@ -116,10 +116,10 @@ func _ready() -> void:
 	_sketch_page = VBoxContainer.new()
 	_sketch_page.name = "Sketch"
 	_tabs.add_child(_sketch_page)
-	_sketch = GromaSketch.new()
+	_sketch = StaffSketch.new()
 	_sketch.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_sketch_page.add_child(_sketch)
-	var buttons := _item_label("Groma:   Q / Y  take it out      E / A  stand it, set the cross, sight (a stake goes in there)      A, D / left stick  shuffle      R / LB  step back")
+	var buttons := _item_label("Staff:   Q / Y  take it out      E / A  stand it, then write down the line (a stake goes in there)      WASD / left stick  shuffle      R / LB  step back")
 	buttons.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_sketch_page.add_child(buttons)
 	_tabs.set_tab_title(_sketch_page.get_index(), "Grandfather's sketch")
@@ -193,11 +193,11 @@ func _refresh_backpack() -> void:
 	_chain_button.set_pressed_no_signal(out)
 	_chain_button.text = "The old well chain (%d m)  —  %s" % [
 			roundi(SurveyMap.settings.chain_length), "in hand" if out else "packed away"]
-	var squaring := _groma != null and _groma.active
-	_groma_button.visible = SurveyMap.groma
-	_empty_slot.visible = not SurveyMap.groma
-	_groma_button.set_pressed_no_signal(squaring)
-	_groma_button.text = "The farmer's groma, for straight lines and right angles  —  %s" % ("in hand" if squaring else "packed away")
+	var squaring := _staff != null and _staff.active
+	_staff_button.visible = SurveyMap.staff
+	_empty_slot.visible = not SurveyMap.staff
+	_staff_button.set_pressed_no_signal(squaring)
+	_staff_button.text = "The farmer's sighting staff, for long straight lines  —  %s" % ("in hand" if squaring else "packed away")
 	_clinometer_label.text = "Grandfather's clinometer, for measuring on slopes" if SurveyMap.height_tool else "— empty —"
 	_clinometer_label.modulate.a = 1.0 if SurveyMap.height_tool else 0.45
 	_stakes_label.text = "Survey stakes, with red cloth  —  %d in the bag, %d in the ground (the bag holds %d)" % [

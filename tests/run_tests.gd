@@ -13,7 +13,7 @@ func _init() -> void:
 	_test_distances()
 	_test_chain_readings()
 	_test_fixing()
-	_test_groma()
+	_test_staff()
 	_test_circles()
 	_test_triangles()
 	_test_connectivity()
@@ -146,8 +146,8 @@ func _test_fixing() -> void:
 	_test_enclosed()
 
 
-## The groma: straight lines and right angles pin points down along with chain readings.
-func _test_groma() -> void:
+## The staff: straight lines and right angles pin points down along with chain readings.
+func _test_staff() -> void:
 	# Bank stakes 0 and 1 are known; 2 is a pole across the river, 30 m off, square to 0-1 at 0.
 	var p := PackedVector3Array([Vector3(0, 0, 0), Vector3(12, 0, 0), Vector3(0, 4, -30), Vector3(5, 0, 0), Vector3(14, 0, 5)])
 	var known: Array[bool] = [true, true, false, false, true]

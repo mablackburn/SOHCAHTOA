@@ -1,0 +1,13 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/tools/sighting_staff.gd" id="1_staff"]
+
+[node name="SightingStaff" type="Node3D"]
+script = ExtResource("1_staff")
+
+[node name="Staff" type="Node3D" parent="."]
+
+[node name="Camera" type="Camera3D" parent="."]
+fov = 40.0
+near = 0.05
+far = 1500.0
