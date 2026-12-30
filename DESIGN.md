@@ -13,6 +13,7 @@ The distinguishing idea: **it's an adventure first.** Fun comes first; learning 
 - **Fun first.** It's an adventure game. The math is how the world works, not a lesson the player is put through.
 - **Learning by accident.** Players pick up real surveying and trigonometry because it makes them better at the game. Nothing is graded.
 - **No tutorials: the whole game is one.** Playing it is learning how map making really goes. Each tool does an honest job until the land defeats it, and that opens just enough of the map to reach the tool that copes. Nothing stops the game to teach; Grandfather calls out advice near town, and explains more to anyone who visits.
+- **Every tool, never one tool.** The game should hold as many real map-making tools as possible, and the player uses whichever they like. Nothing forces a particular one: **the whole island can be mapped with just the chain and the clinometer.** Other tools make the work quicker, easier or more interesting. The aim is to get the player excited about exploring and mapping the whole island.
 - **Controller or keyboard and mouse.** Touch and mobile are no longer the focus.
 - **Authentic, diegetic tools.** No floating UI rings or always-on overlays. Information comes from the instruments themselves (a chain you can see go slack and tight, a stake in the ground, the map in the journal), not from heads-up graphics. Stakes in the world don't show what they're connected to or how far apart they are.
 - **Real cartography, unexplained.** Doing it wrong means the map doesn't come back; the game itself never says why. Only Grandfather does: he calls out while the player works near town, and explains more if visited.
@@ -208,7 +209,11 @@ The islanders are trapped where they are: without the map they can't see the roa
 
 ## The player's tools
 
-**The rule for every tool (decided):** it must open enough of the map to reach the next one, then meet land it can't measure. The first step: the well chain maps the flat plain around town but fails on the hills, so the farm road can't be finished. It does reach Grandfather's old hut on the west road, where his clinometer is. With that, the hills and the farm open up.
+**The rule for the chain and the clinometer (decided):** the chain must open enough of the map to reach the clinometer, then meet land it can't measure. From there the two of them can finish the island (see "Every tool, never one tool"); every other tool is a better way to do something, not a key.
+
+**Not true yet:** the river. It's wider than the chain, and the bridge is only rebuilt once the crossing is mapped, which today takes the groma. It needs a way over with only the chain and clinometer.
+
+The first step: the well chain maps the flat plain around town but fails on the hills, so the farm road can't be finished. It does reach Grandfather's old hut on the west road, where his clinometer is. With that, the hills and the farm open up.
 
 Grandfather's instruments, found as new areas are surveyed and opened. Each opens new ground and quietly brings in a new idea.
 
@@ -330,6 +335,7 @@ Controller or keyboard and mouse.
 | Pull the chain tight (hold) | RT | Right mouse or F |
 | Take out / put away the tool | Y | Q |
 | Pull up one of your stakes | X | G |
+| Game menu | Menu (Start) | Esc |
 | Journal (map and backpack) | View | Tab |
 | Change journal page | LB / RB | Q / E |
 
@@ -360,7 +366,9 @@ Tools for tuning the game while it is being made. They appear only in debug/test
 - **Decided:** the game saves by itself, all the time, and carries on from there next time. No save points, and nothing on screen about it.
 - It keeps what the player did: stakes, field book, tools, who has said what, how far the farmer has got, the bridge, and where the player stands. The chain comes back unhooked.
 - What's mapped is worked out again on loading, so a saved game keeps up with changes to the island and the rules.
-- **Later:** a title screen with Continue and New Game, and more than one saved game.
+- The game opens on a **title page**: Continue, New game, Quit. New game asks first, and sets the old game aside.
+- **Esc or the controller's Menu button** pauses, with Resume, Tuning (testing only), Save and go to title, Save and quit.
+- **Later:** more than one saved game.
 
 ## Ideas set aside
 

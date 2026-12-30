@@ -144,6 +144,8 @@ func _item_label(text: String, alpha: float = 1.0) -> Label:
 
 # _input, not _unhandled_input: otherwise a focused button would swallow Tab (focus next).
 func _input(event: InputEvent) -> void:
+	if get_tree().paused and not is_open():
+		return  # the game menu is open
 	if event.is_action_pressed(&"open_journal"):
 		set_open(not is_open())
 		get_viewport().set_input_as_handled()

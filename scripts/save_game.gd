@@ -20,6 +20,9 @@ const GROUP: StringName = &"save_game"
 @export var change_delay: float = 0.5
 @export var save_every: float = 5.0
 
+## Whether the scene is being reloaded to go straight into a game, so the title page isn't needed.
+static var skip_title: bool = false
+
 ## Where it saves; empty = never load or save (test runs, so they can't touch a real game).
 var path: String = ""
 var parts: Dictionary = {}  # name -> Object
@@ -46,18 +49,27 @@ static func path_for_this_run() -> String:
 	return DEFAULT_PATH
 
 
-## Load the saved game, if there is one, and keep saving from here on.
-func start() -> void:
+## Load the saved game. False if there's none. Nothing is saved until begin().
+func load_game() -> bool:
 	if path.is_empty():
-		return
+		return false
 	var saved := read_file(path)
 	if not saved.is_empty():
 		for part: String in parts:
 			parts[part].load_state(saved.get(part, {}))
-	elif FileAccess.file_exists(path):
+		return true
+	if FileAccess.file_exists(path):
 		# Can't be read (damaged, or from a newer version). Keep it rather than save over it.
 		push_warning("The saved game can't be read. Moved it to %s.unreadable" % path)
 		DirAccess.rename_absolute(path, path + ".unreadable")
+	return false
+
+
+## The player is playing: keep saving from here on. (Not before, so looking at the title page and
+## quitting doesn't leave an empty game behind.)
+func begin() -> void:
+	if _running or path.is_empty():
+		return
 	SurveyMap.changed.connect(func() -> void: _wait = minf(_wait, change_delay))
 	_wait = save_every
 	_running = true
@@ -75,12 +87,15 @@ func save_now() -> void:
 
 ## Begin again from the start. The game so far is set aside (bring_back()).
 func start_over() -> void:
-	if not _running:
-		return
 	save_now()
 	_running = false
-	DirAccess.rename_absolute(path, _set_aside_path())
+	if FileAccess.file_exists(path):
+		DirAccess.rename_absolute(path, _set_aside_path())
 	_restart()
+
+
+func has_set_aside() -> bool:
+	return not path.is_empty() and FileAccess.file_exists(_set_aside_path())
 
 
 ## Swap this game with the one start_over() set aside.
@@ -102,6 +117,7 @@ func _set_aside_path() -> String:
 ## The survey outlives the scene, so clear it first: nobody in the new world should react to
 ## the old one.
 func _restart() -> void:
+	skip_title = true
 	SurveyMap.new_game()
 	get_tree().paused = false
 	get_tree().reload_current_scene()

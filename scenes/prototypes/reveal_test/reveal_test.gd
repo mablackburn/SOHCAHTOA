@@ -23,6 +23,8 @@ extends Node3D
 ##   --cartographer        start in Cartographer mode
 ##   --pull=<station>      pull that stake back up (its readings stay)
 ##   --tune                open the tuning panel
+##   --title               start on the title page (runs with any of these options skip it)
+##   --menu                open the game menu
 ##   --map-all            the map page treats the whole island as mapped (testing the map)
 ##   --zoom-map[=<factor>] zoom the map page (default 3×; below 1 zooms out) (with --open-map)
 ##   --heatmap             start with the coverage heat map on
@@ -39,6 +41,7 @@ extends Node3D
 @export var pick_radius: float = 2.5
 
 var _screenshot_wait: float = 0.0
+var _menu := GameMenu.new()
 
 @onready var _world: PlaceholderWorld = $World
 @onready var _rig: CameraRig = $CameraRig
@@ -101,20 +104,42 @@ func _ready() -> void:
 	await get_tree().physics_frame
 	await get_tree().physics_frame
 	_add_town_map()
-	_start_saving()
+	_start_game()
 	if OS.is_debug_build():
 		_handle_test_args()
 
 
-## Pick up the saved game, and save from here on. The order matters: the people before the
-## survey, so they don't take what they've already seen for news, and the bridge before the player.
-func _start_saving() -> void:
+## Pick up the saved game, then show the title page (or go straight into the game). The order
+## matters: the people before the survey, so they don't take what they've already seen for news,
+## and the bridge before the player.
+func _start_game() -> void:
 	var save := SaveGame.new()
 	save.path = SaveGame.path_for_this_run()
 	save.parts = {"bridge": _world.bridge, "clinometer": _world.clinometer, "farmer": _world.farmer,
 			"grandfather": _world.grandfather, "survey": SurveyMap, "player": _player, "camera": _rig, "scene": self}
 	add_child(save)
-	save.start()
+	var tuning := get_node_or_null(^"RevealTuningPanel") as RevealTuningPanel
+	if tuning != null and tuning.is_queued_for_deletion():
+		tuning = null  # a released build
+	add_child(_menu)
+	_menu.setup(save, tuning)
+	_menu.opened.connect(func() -> void: _tool_bar.visible = _menu.page == GameMenu.Page.TUNING)
+	_menu.closed.connect(func() -> void:
+		_tool_bar.visible = true
+		_capture_mouse(true))
+	var loaded := save.load_game()
+	if _starts_on_title():
+		_menu.open_title(loaded)
+	else:
+		save.begin()
+	SaveGame.skip_title = false
+
+
+func _starts_on_title() -> bool:
+	var args := OS.get_cmdline_user_args()
+	if SaveGame.skip_title:
+		return false
+	return args.has("--title") or (args.is_empty() and DisplayServer.get_name() != "headless")
 
 
 ## For SaveGame: which tool is in hand. The chain comes back unhooked.
@@ -185,14 +210,9 @@ func _interactable_in_reach() -> Interactable:
 
 
 ## Game-level input: the tool buttons, and the mouse cursor.
-## The cursor is captured for mouse look while playing; Esc frees it (to use the tuning
-## panel or tool bar), and clicking the game view captures it again.
+## The cursor is captured for mouse look while playing; the game menu (Esc) frees it, and with the
+## tuning panel open, clicking the game view captures it again.
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed(&"free_cursor"):
-		_capture_mouse(false)
-		get_viewport().set_input_as_handled()
-		return
-
 	var click := event as InputEventMouseButton
 	if click != null and click.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		if click.button_index == MOUSE_BUTTON_LEFT and SurveyMap.tap_places_stations:
@@ -335,9 +355,9 @@ func _handle_test_args() -> void:
 		elif arg.begins_with("--pull="):
 			SurveyMap.pull_up_stake(int(arg.trim_prefix("--pull=")))
 		elif arg == "--tune":
-			var panel := get_node_or_null(^"RevealTuningPanel")
-			if panel != null:
-				panel.call_deferred(&"_on_toggle")
+			_menu.open_tuning.call_deferred()
+		elif arg == "--menu":
+			_menu.open_pause.call_deferred()
 		elif arg == "--map-all":
 			SurveyMap.set_debug_map_all(true)
 		elif arg == "--cartographer":

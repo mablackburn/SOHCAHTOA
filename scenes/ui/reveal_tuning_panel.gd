@@ -1,8 +1,11 @@
+class_name RevealTuningPanel
 extends CanvasLayer
 ## Testing-only panel for tuning the game while playing, in tabs by category:
 ## Reveal (how mapped land looks), Survey (the chain and the rules), Sky, Map page, Testing.
 ## "Save as defaults" saves every slider to res://config/reveal_defaults.tres.
-## It removes itself from release builds (OS.is_debug_build() is false there).
+## The game menu opens it (GameMenu). It removes itself from release builds (OS.is_debug_build() is false there).
+
+signal closed
 
 ## Sliders by tab. Each edits a RevealSettings property.
 const TABS: Dictionary = {
@@ -53,7 +56,6 @@ const TABS: Dictionary = {
 
 var _panel: PanelContainer
 var _body: VBoxContainer
-var _toggle: Button
 var _info: Label
 var _status: Label
 var _value_labels: Dictionary = {}  # property -> Label
@@ -67,6 +69,7 @@ func _ready() -> void:
 	# pauses the game, so the map page can be tuned while it's open.
 	layer = 100
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	visible = false
 	_build()
 	SurveyMap.changed.connect(_update_info)
 	_update_info()
@@ -94,11 +97,11 @@ func _build() -> void:
 	title.text = "Tuning (testing only)"
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(title)
-	_toggle = Button.new()
-	_toggle.text = "Hide"
-	_toggle.custom_minimum_size = Vector2(64, 36)
-	_toggle.pressed.connect(_on_toggle)
-	header.add_child(_toggle)
+	var close := Button.new()
+	close.text = "Close (Esc)"
+	close.custom_minimum_size = Vector2(64, 36)
+	close.pressed.connect(func() -> void: closed.emit())
+	header.add_child(close)
 
 	_body = VBoxContainer.new()
 	column.add_child(_body)
@@ -168,9 +171,6 @@ func _build() -> void:
 	_status = Label.new()
 	_status.add_theme_font_size_override("font_size", 12)
 	_body.add_child(_status)
-
-	# Start folded away so it doesn't cover the game; "Tune" opens it.
-	_on_toggle()
 
 
 func _note(page: Control, text: String, at_top: bool = false) -> void:
@@ -259,9 +259,8 @@ func _show_value(property: String, value: float, unit: String) -> void:
 	(_value_labels[property] as Label).text = "%.2f%s" % [value, unit]
 
 
-func _on_toggle() -> void:
-	_body.visible = not _body.visible
-	_toggle.text = "Hide" if _body.visible else "Tune"
+func open() -> void:
+	visible = true
 	_panel.reset_size()
 
 
