@@ -41,6 +41,8 @@ extends Node3D
 
 var _screenshot_wait: float = 0.0
 var _menu := GameMenu.new()
+var _fog := WhiteFog.new()
+var _conversation := Conversation.new()
 
 @onready var _world: PlaceholderWorld = $World
 @onready var _rig: CameraRig = $CameraRig
@@ -57,7 +59,12 @@ var _menu := GameMenu.new()
 
 func _ready() -> void:
 	_update_light()
-	_player.global_position = Vector3(2, 0.5, 4)
+	# The player moves in steps with the physics; showing them in between keeps the view smooth
+	# on fast screens. Nothing else needs it.
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	_player.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
+	get_tree().physics_interpolation = true
+	_player.place(Vector3(2, 0.5, 4))
 	_player.view = _rig
 	_player.face(PI)  # facing north across the square, away from the camera
 	_rig.follow = _player
@@ -85,16 +92,26 @@ func _ready() -> void:
 	_journal.opened.connect(func() -> void: _tool_bar.visible = false)
 	_journal.closed.connect(func() -> void: _tool_bar.visible = true)
 
+	_fog.player = _player
+	_fog.environment = ($WorldEnvironment as WorldEnvironment).environment
+	_fog.can_offer = func() -> bool: return not (_chain.is_sighting() or _staff.is_open() or _conversation.is_active())
+	_fog.went_back.connect(func() -> void:
+		_chain.unhook()
+		_rig.snap_to_follow.call_deferred())
+	add_child(_fog)
+	_conversation.bubble = _bubble
+	_conversation.player = _player
+	add_child(_conversation)
+	for person: Talker in _world.folk:
+		_conversation.listen_to(person)
+
 	var grandfather := _world.grandfather
 	grandfather.player = _player
-	grandfather.said.connect(func(text: String) -> void: _bubble.say(grandfather, "Grandfather", text))
 	grandfather.drew_sketch.connect(_journal.show_sketch)
 	_chain.reading_taken.connect(grandfather.on_reading_taken)
 	_chain.hanging_triangle_closed.connect(grandfather.on_hanging_triangle_closed)
 	_world.clinometer.picked_up.connect(grandfather.on_tool_found)
 	_staff.sight_taken.connect(grandfather.on_staff_sighted)
-	var farmer := _world.farmer
-	farmer.said.connect(func(text: String) -> void: _bubble.say(farmer, "The farmer", text))
 
 	SurveyMap.changed.connect(_update_sky)
 	SurveyMap.changed.connect(_update_light)
@@ -114,7 +131,7 @@ func _start_game() -> void:
 	var save := SaveGame.new()
 	save.path = SaveGame.path_for_this_run()
 	save.parts = {"clinometer": _world.clinometer, "farmer": _world.farmer,
-			"grandfather": _world.grandfather, "survey": SurveyMap, "player": _player, "camera": _rig, "scene": self}
+			"grandfather": _world.grandfather, "survey": SurveyMap, "player": _player, "fog": _fog, "camera": _rig, "scene": self}
 	add_child(save)
 	var tuning := get_node_or_null(^"RevealTuningPanel") as RevealTuningPanel
 	if tuning != null and tuning.is_queued_for_deletion():
@@ -183,7 +200,10 @@ func _update_light() -> void:
 func _physics_process(_delta: float) -> void:
 	SurveyMap.meet_landmarks(_player.global_position, MeasuringChain.STAKE_PICK_RADIUS)
 	var target := _interactable_in_reach()
-	_tool_bar.show_interaction(target.prompt() if target != null else "")
+	var offer := target.prompt() if target != null else ""
+	if _conversation.is_active():
+		offer = "Ask      [W S / left stick]  Choose      [X / B]  Leave"
+	_tool_bar.show_interaction(offer)
 
 
 func _set_rig_active(on: bool) -> void:
@@ -194,7 +214,7 @@ func _set_rig_active(on: bool) -> void:
 ## The nearest person or thing the "use" button would act on, or null. With the
 ## chain hooked up and a stake or marker underfoot, the button belongs to the chain.
 func _interactable_in_reach() -> Interactable:
-	if _chain.is_sighting() or _staff.is_open():
+	if _chain.is_sighting() or _staff.is_open() or _conversation.is_active():
 		return null
 	var here := _player.global_position
 	if _chain.anchor >= 0 and SurveyMap.nearest_station(here, MeasuringChain.STAKE_PICK_RADIUS) >= 0:
@@ -225,7 +245,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed(&"tool_use"):
 		var target := _interactable_in_reach()
-		if target != null:
+		if target is Talker:
+			_conversation.start(target as Talker)
+		elif target != null:
 			target.interact()
 		elif _staff.active:
 			_staff.use()
@@ -313,17 +335,17 @@ func _handle_test_args() -> void:
 			_chain.active = true
 			_chain.hook(int(parts[0]))
 			var stand := SurveyMap.positions[int(parts[1])]
-			_player.global_position = stand + Vector3(0, 0.05, 0)
+			_player.place(stand + Vector3(0, 0.05, 0))
 			_chain.start_sighting()
 			var off := parts[2] if parts.size() > 2 else 0.0
 			_sight.aim(0.0, rad_to_deg(SurveyMath.elevation_angle(stand, SurveyMap.positions[int(parts[0])])) + off)
 		elif arg == "--talk":
-			_world.grandfather.interact()
+			_conversation.start(_world.grandfather)
 		elif arg == "--sketch":
 			SurveyMap.set_staff(true)
 			_world.grandfather.interact.call_deferred()
 		elif arg == "--talk=farmer":
-			_world.farmer.interact()
+			_conversation.start(_world.farmer)
 		elif arg.begins_with("--wait="):
 			_screenshot_wait = float(arg.trim_prefix("--wait="))
 		elif arg.begins_with("--hook="):
@@ -339,15 +361,17 @@ func _handle_test_args() -> void:
 			_chain.active = true
 		elif arg.begins_with("--player-at="):
 			var xz := arg.trim_prefix("--player-at=").split(",")
-			_player.global_position = _world.ground_point(float(xz[0]), float(xz[1])) + Vector3(0, 0.5, 0)
+			_player.place(_world.ground_point(float(xz[0]), float(xz[1])) + Vector3(0, 0.5, 0))
 			_rig.snap_to_follow()
 		elif arg.begins_with("--distance="):
-			_rig.distance = float(arg.trim_prefix("--distance="))
+			SurveyMap.settings.camera_distance = float(arg.trim_prefix("--distance="))
 			_rig.snap_to_follow()
 		elif arg.begins_with("--yaw="):
 			_rig.yaw_degrees = float(arg.trim_prefix("--yaw="))
+			_rig.snap_to_follow()
 		elif arg.begins_with("--pitch="):
 			_rig.pitch_degrees = float(arg.trim_prefix("--pitch="))
+			_rig.snap_to_follow()
 		elif arg.begins_with("--complete="):
 			SurveyMap.set_completion_override(float(arg.trim_prefix("--complete=")) / 100.0)
 		elif arg.begins_with("--pull="):

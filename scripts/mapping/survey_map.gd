@@ -15,13 +15,13 @@ signal cartographer_mode_changed(on: bool)
 
 const DEFAULTS_PATH: String = "res://config/reveal_defaults.tres"
 ## Heights of the markers, from the ground to the top.
-const FOUNDING_MARKER_HEIGHT: float = 1.7
-const STAKE_HEIGHT: float = 1.6
+const FOUNDING_MARKER_HEIGHT: float = 1.2
+const STAKE_HEIGHT: float = 1.05
 ## The painted band on every marker, and the clinometer on its tripod, are both this high.
 ## Because they match, the line of sight runs parallel to the slope between two stakes.
-const MARK_HEIGHT: float = 1.5
+const MARK_HEIGHT: float = 0.95
 ## Where the chain's ring hooks on: below the band, so the chain never hides it.
-const HOOK_HEIGHT: float = 1.1
+const HOOK_HEIGHT: float = 0.7
 
 var settings: RevealSettings
 ## Station positions in world space (at ground level).
@@ -43,6 +43,8 @@ var landmark_is_stone: Array[bool] = []
 ## Landmarks that have been fixed once: spot -> true. They stay known for good, whatever is
 ## measured or pulled up later, so the player always has them to start from again.
 var established: Dictionary = {}
+## Survey stones the player has come across: spot -> true. The rest can't be seen (is_landmark_shown).
+var found_stones: Dictionary = {}
 ## Whether the founding triangle has been drawn on the player's map (Grandfather helps
 ## with this at the start). Until then nothing is known and nothing is revealed.
 var founding_drawn: bool = true
@@ -157,6 +159,53 @@ func meet_landmarks(near: Vector3, distance: float) -> void:
 			station_for_landmark(spot)
 
 
+## The station a landmark already is, or -1.
+func existing_landmark_station(spot: int) -> int:
+	for i: int in positions.size():
+		if landmark[i] and positions[i] == landmark_spots[spot]:
+			return i
+	return -1
+
+
+## Whether a landmark can be seen at all: anything people hold, and stones the player has found,
+## or whose land has been brought back.
+func is_landmark_shown(spot: int) -> bool:
+	return not landmark_is_stone[spot] or found_stones.has(spot)
+
+
+## Coming close to a survey stone finds it, for good. So does mapping the land it stands on.
+func find_stones(near: Vector3, distance: float) -> void:
+	for spot: int in landmark_spots.size():
+		if landmark_is_stone[spot] and not found_stones.has(spot) and SurveyMath.ground_distance(landmark_spots[spot], near) <= distance:
+			found_stones[spot] = true
+			changed.emit()
+
+
+## How far (metres) a point is from land that shows: a mapped triangle, or a good measurement tied
+## to the town. 0 on it.
+func distance_from_shown_land(at: Vector3) -> float:
+	var point := Vector2(at.x, at.z)
+	if is_mapped(point):
+		return 0.0
+	var links: Array[PackedVector2Array] = []
+	for pair: Vector2i in shown_pairs():
+		if connected[pair.x]:
+			links.append(PackedVector2Array([_flat(pair.x), _flat(pair.y)]))
+	return SurveyMath.distance_from_survey(point, triangle_outlines, links, 1.0)
+
+
+## How well something standing in the open shows from `eye`, 0..1. On land that shows, always. In the
+## white, things sink into it with distance.
+func seen_through_white(at: Vector3, eye: Vector3) -> float:
+	return 1.0 if distance_from_shown_land(at) <= 0.0 else fades_to(at, eye)
+
+
+## The same for something known to stand in the white.
+func fades_to(at: Vector3, eye: Vector3) -> float:
+	var far := settings.white_see_distance
+	return 1.0 - smoothstep(far * 0.6, far, SurveyMath.ground_distance(at, eye))
+
+
 ## The station for a landmark spot, added the first time it's asked for. -1 if there's no room.
 func station_for_landmark(spot: int) -> int:
 	for i: int in positions.size():
@@ -164,6 +213,8 @@ func station_for_landmark(spot: int) -> int:
 			return i
 	if positions.size() >= RevealMaterials.MAX_STATIONS:
 		return -1
+	if landmark_is_stone[spot]:
+		found_stones[spot] = true
 	positions.append(landmark_spots[spot])
 	permanent.append(false)
 	pulled.append(false)
@@ -350,6 +401,7 @@ func reset() -> void:
 ## Back to how a new game begins: no tools found, and nothing surveyed.
 func new_game() -> void:
 	reset()
+	found_stones.clear()
 	set_height_tool(false)
 	set_staff(false)
 
@@ -368,7 +420,7 @@ func save_state() -> Dictionary:
 	for s: Dictionary in sightings:
 		sights.append({"stand": s["stand"], "reference": s["reference"], "target": s["target"], "turns": s["turns"]})
 	return {"stations": stations, "measurements": readings, "sightings": sights, "height_tool": height_tool,
-			"staff": staff, "established": established.keys(), "founding_drawn": founding_drawn, "cartographer_mode": cartographer_mode}
+			"staff": staff, "established": established.keys(), "found_stones": found_stones.keys(), "founding_drawn": founding_drawn, "cartographer_mode": cartographer_mode}
 
 
 ## Call once the world is there and the town's own corners are in. Those, and landmarks, stay
@@ -403,6 +455,13 @@ func load_state(state: Dictionary) -> void:
 	established.clear()
 	for spot: int in state.get("established", []):
 		established[spot] = true
+	found_stones.clear()
+	for spot: int in state.get("found_stones", []):
+		found_stones[spot] = true
+	for i: int in positions.size():  # games saved while every stone could be seen
+		var spot := landmark_spots.find(positions[i]) if landmark[i] else -1
+		if spot >= 0 and landmark_is_stone[spot]:
+			found_stones[spot] = true
 	measurements.assign(state.get("measurements", []))
 	sightings.assign(state.get("sightings", []))
 	for s: Dictionary in sightings:
@@ -611,6 +670,9 @@ func _rebuild() -> void:
 		for station: int in [tri.x, tri.y, tri.z]:
 			outline.append(Vector2(positions[station].x, positions[station].z))
 		triangle_outlines.append(outline)
+	for spot: int in landmark_spots.size():
+		if landmark_is_stone[spot] and not found_stones.has(spot) and is_mapped(Vector2(landmark_spots[spot].x, landmark_spots[spot].z)):
+			found_stones[spot] = true
 	var island_area := island_bounds.get_area()
 	completion = SurveyMath.covered_area(triangle_outlines, island_bounds) / island_area if island_area > 0.0 else 0.0
 	if debug_map_all:

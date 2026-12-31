@@ -22,12 +22,13 @@ enum State { AWAY, IN_HAND, LOOKING }
 
 const VIEW_FOV: float = 40.0
 const EASE_TIME: float = 0.4
-const EYE_HEIGHT: float = SurveyMap.MARK_HEIGHT
+## Looking a little down on a stake's top, so the bar never hides it.
+const EYE_HEIGHT: float = 1.3
 ## The eye is this far behind the pole, and the slit and the thread this far each side of it.
 const EYE_DISTANCE: float = 0.9
 const BAR_HALF: float = 0.45
-const BAR_HEIGHT: float = 1.27
-const VANE_TOP: float = 1.8
+const BAR_HEIGHT: float = 1.02
+const VANE_TOP: float = 1.6
 const SLIT_WIDTH: float = 0.026
 const FRAME_WIDTH: float = 0.044
 const MAX_PITCH_DEGREES: float = 35.0
@@ -41,7 +42,6 @@ const BRASS := Color(0.72, 0.56, 0.26)
 @export var aim_sensitivity: float = 0.05
 ## Degrees per second at full stick (gentler near the middle).
 @export var aim_stick_speed: float = 40.0
-@export var shuffle_speed: float = 0.7
 ## How far it can be shuffled from where it was first stood.
 @export var shuffle_range: float = 6.0
 ## How far off the player can make out a stake or a marker pole.
@@ -62,6 +62,8 @@ var active: bool = false:
 		if not value and is_open():
 			close()
 		_state = State.IN_HAND if value else State.AWAY
+		if player != null:
+			player.careful = value
 		visible = value
 		_update_prompt()
 
@@ -119,7 +121,7 @@ func close() -> void:
 	_state = State.IN_HAND
 	_noted_left = 0.0
 	if _station < 0:
-		player.global_position = _stand + Vector3(0, 0.05, 0)
+		player.place(_stand + Vector3(0, 0.05, 0))
 	player.visible = true
 	player.can_move = true
 	rig.camera.make_current()
@@ -152,7 +154,10 @@ func shuffle(direction: Vector2, distance: float) -> void:
 
 func _physics_process(delta: float) -> void:
 	if is_open():
-		shuffle(Input.get_vector(&"move_left", &"move_right", &"move_forward", &"move_back"), shuffle_speed * delta)
+		var step := SurveyMap.settings.staff_shuffle_speed * delta
+		if Input.is_action_pressed(&"walk_slowly"):
+			step /= 3.0
+		shuffle(Input.get_vector(&"move_left", &"move_right", &"move_forward", &"move_back"), step)
 	elif _state == State.IN_HAND:
 		_update_prompt()
 
@@ -215,7 +220,8 @@ func _sightable() -> Array[Dictionary]:
 		if not SurveyMap.pulled[i] and not SurveyMap.landmark[i] and i != _station:
 			found.append({"station": i, "spot": -1, "at": SurveyMap.positions[i]})
 	for k: int in SurveyMap.landmark_spots.size():
-		found.append({"station": -1, "spot": k, "at": SurveyMap.landmark_spots[k]})
+		if SurveyMap.is_landmark_shown(k):
+			found.append({"station": SurveyMap.existing_landmark_station(k), "spot": k, "at": SurveyMap.landmark_spots[k]})
 	return found.filter(_can_see)
 
 
@@ -224,8 +230,9 @@ func _can_see(thing: Dictionary) -> bool:
 	var distance := SurveyMath.ground_distance(at, _stand)
 	if distance > eye_range or distance < 0.5:
 		return false
-	var up := Vector3(0, EYE_HEIGHT, 0)
-	var query := PhysicsRayQueryParameters3D.create(_stand + up, at + up, 1)
+	if SurveyMap.seen_through_white(at, _stand) < 0.1:
+		return false
+	var query := PhysicsRayQueryParameters3D.create(_stand + Vector3(0, EYE_HEIGHT, 0), at + Vector3(0, SurveyMap.MARK_HEIGHT, 0), 1)
 	return get_world_3d().direct_space_state.intersect_ray(query).is_empty()
 
 
@@ -249,10 +256,15 @@ func take_sight() -> void:
 	for i: int in near.size() - 1:
 		var beyond: Array[Dictionary] = near.slice(i + 1).filter(func(thing: Dictionary) -> bool:
 			return _off_line(near[i]["at"], thing) <= tolerance)
-		if not beyond.is_empty():
+		if beyond.is_empty():
+			continue
+		# With several things in line, a known one is what the player is sighting past.
+		var known: bool = near[i]["station"] >= 0 and SurveyMap.fixed[near[i]["station"]]
+		if fault != SurveyMath.SightFault.NONE or known:
 			reference = near[i]
 			in_line = beyond
 			fault = SurveyMath.SightFault.NONE
+		if known:
 			break
 
 	_drove_stake = _station < 0
@@ -282,7 +294,7 @@ func _station_of(thing: Dictionary) -> int:
 ## Put the staff where it stands (or in the player's hand) and the eye behind it.
 func _place() -> void:
 	if not is_open():
-		var hand := player.global_position + player.facing() * 0.6 + player.facing().cross(Vector3.UP) * 0.5
+		var hand := player.get_global_transform_interpolated().origin + player.facing() * 0.6 + player.facing().cross(Vector3.UP) * 0.5
 		_staff.global_transform = Transform3D(Basis(Vector3.UP, atan2(player.facing().x, player.facing().z)), hand + Vector3(0, 0.15, 0))
 		return
 	_staff.global_transform = Transform3D(Basis(Vector3.UP, _yaw), _stand)
@@ -348,7 +360,7 @@ func _update_prompt() -> void:
 	elif _state == State.LOOKING:
 		text = "[E / A]  Write down the line"
 		if _station < 0:
-			text += " and drive a stake here      [WASD / left stick]  Shuffle"
+			text += " and drive a stake here      [WASD / left stick]  Shuffle (hold Ctrl for tiny steps)"
 		text += "      [R / LB]  Step back"
 		if _noted_left > 0.0:
 			var noted := "Written in the field book"

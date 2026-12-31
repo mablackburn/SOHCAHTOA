@@ -103,6 +103,55 @@ extends Resource
 @export_range(1.0, 10.0, 0.5) var map_hachure_spacing: float = 3.0
 
 
+@export_group("White")
+## How far people, animals and the player's stakes can be seen in unmapped land (metres). The
+## white swallows everything else there.
+@export_range(10.0, 200.0, 1.0) var white_see_distance: float = 60.0
+## Out in the white, a fog closes in and hides even mapped land. It starts this far from land that
+## shows, and is at its thickest this much further on.
+@export_range(0.0, 60.0, 1.0) var white_fog_starts: float = 10.0
+@export_range(1.0, 100.0, 1.0) var white_fog_thickens: float = 25.0
+## How far the player can see in it at its thickest.
+@export_range(5.0, 200.0, 1.0) var white_fog_distance: float = 35.0
+## How close the player has to come to find a survey stone.
+@export_range(1.0, 30.0, 0.5) var find_distance: float = 8.0
+## Seconds out in thick fog before the game offers the way back.
+@export_range(5.0, 300.0, 5.0) var lost_seconds: float = 45.0
+
+@export_group("Talking")
+## Size of the words in speech bubbles; the bubble follows.
+@export_range(12.0, 28.0, 1.0) var speech_text_size: float = 16.0
+## How long a bubble stays up by itself: a moment to notice it, plus this long per letter.
+@export_range(0.5, 6.0, 0.25) var speech_notice_seconds: float = 1.5
+@export_range(0.01, 0.12, 0.005) var speech_seconds_per_letter: float = 0.04
+
+@export_group("Movement")
+## Metres per second: walking normally, holding "sprint", and holding "walk slowly" (a stick
+## pushed part way gives anything up to the normal speed).
+@export_range(1.0, 10.0, 0.1) var walk_speed: float = 6.0
+@export_range(2.0, 15.0, 0.1) var sprint_speed: float = 8.5
+@export_range(0.2, 4.0, 0.1) var slow_speed: float = 1.5
+## With the sighting staff in hand, for getting into line. Sprinting then is the normal walk.
+@export_range(0.2, 6.0, 0.1) var staff_carry_speed: float = 1.8
+## Shuffling while looking along the staff. "Walk slowly" makes it a third of this.
+@export_range(0.05, 1.5, 0.05) var staff_shuffle_speed: float = 0.35
+## Seconds the view takes to come round to where the mouse or stick points it (0 = at once).
+@export_range(0.0, 0.6, 0.01) var camera_smoothing: float = 0.14
+## Seconds the camera takes to catch up as the player walks (0 = fixed to them).
+@export_range(0.0, 1.0, 0.01) var camera_follow_smoothing: float = 0.16
+## Degrees turned per pixel of mouse movement.
+@export_range(0.02, 0.4, 0.01) var camera_mouse_sensitivity: float = 0.12
+## Degrees per second at full stick.
+@export_range(40.0, 300.0, 5.0) var camera_stick_speed: float = 150.0
+## How far behind the player the camera stays (metres).
+@export_range(2.0, 20.0, 0.25) var camera_distance: float = 6.0
+## Whether the player can zoom instead (the wheel or D-pad), starting from wherever they left it.
+@export var camera_zoom: bool = false
+## Whether the player always faces where the camera looks, so they're only seen from behind,
+## stepping sideways and backwards rather than turning.
+@export var face_with_camera: bool = false
+
+
 ## Send the values the shaders use to the renderer. They are declared as
 ## shader globals in Project Settings, so every reveal material sees them at once.
 func apply_shader_globals() -> void:

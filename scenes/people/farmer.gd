@@ -1,5 +1,5 @@
 class_name Farmer
-extends Interactable
+extends Talker
 ## The farmer stranded in town. Islanders are frightened of the blank world and only travel
 ## where they can see the way (DESIGN.md, "The islanders won't"), so the farmer waits in the
 ## square until the whole road home is visible, then walks it. If part of it disappears
@@ -12,7 +12,6 @@ extends Interactable
 
 signal set_off
 signal arrived
-signal said(text: String)
 
 enum State { WAITING, WALKING, HOME }
 
@@ -58,10 +57,6 @@ func setup(route: PackedVector2Array, height_at: Callable) -> void:
 	_on_survey_changed()
 
 
-func prompt() -> String:
-	return "Talk to the farmer"
-
-
 func interact() -> void:
 	if state == State.WALKING:
 		said.emit(WALKING_LINE)
@@ -74,6 +69,25 @@ func interact() -> void:
 		said.emit(GIFT)
 		return
 	_say_next(AFTER_GIFT)
+
+
+func options() -> Array[Array]:
+	match state:
+		State.WAITING:
+			return [[&"way", "Which way is your farm?"], [&"help", "Who knows about maps here?"], [&"white", "What's it like, the white?"]]
+		State.HOME:
+			return [[&"staff", "How do you use the staff?"], [&"news", "Is anyone else stuck?"], [&"farm", "Is it good to be home?"]]
+	return []  # on the road, with no time to stop
+
+
+func choose(id: StringName) -> void:
+	match id:
+		&"way": said.emit(WAITING_LINES[1])
+		&"help": said.emit(WAITING_LINES[2])
+		&"white": said.emit("Like snow with no cold in it. You walk, and there's nothing to walk to. People say it closes in behind you.")
+		&"staff": said.emit(AFTER_GIFT[0])
+		&"news": said.emit(AFTER_GIFT[1])
+		&"farm": said.emit("The wheat's still here! Every ear of it. Thank you, surveyor.")
 
 
 ## The next of lines, starting from the first whenever there's something new to say.

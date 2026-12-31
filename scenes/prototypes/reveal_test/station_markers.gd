@@ -1,8 +1,9 @@
 extends Node3D
 ## Draws the survey stations as they'd look in the real world: the corners of the town's
 ## founding triangle, and Grandfather's survey stones, are carved stone pillars with a brass cap and hook ring, the player's
-## stakes are plain wooden stakes with a strip of red cloth. All of them carry a painted
-## band at SurveyMap.MARK_HEIGHT for the clinometer to sight. Nothing shows how they're connected or how far apart they are —
+## stakes are red rods. All of them carry one white
+## band at SurveyMap.MARK_HEIGHT, set off by red, for the clinometer to sight. Stones the player
+## hasn't found yet aren't drawn, and WhiteFog fades the rest with distance in unmapped land. Nothing shows how they're connected or how far apart they are —
 ## that only goes on the player's map.
 ## Testing only: with SurveyMap.debug_truth on, every measurement is drawn as a line
 ## (green = good, red = bad) with its reading.
@@ -18,19 +19,15 @@ var hidden_station: int = -1:
 			_rebuild()
 
 var _stake_mesh := CylinderMesh.new()
-var _cloth_mesh := BoxMesh.new()
 var _marker_mesh := CylinderMesh.new()
 var _cap_mesh := CylinderMesh.new()
 var _stake_band := CylinderMesh.new()
-var _stake_band_edge := CylinderMesh.new()
 var _marker_band := CylinderMesh.new()
 var _marker_band_edge := CylinderMesh.new()
-var _wood := StandardMaterial3D.new()
-var _cloth := StandardMaterial3D.new()
 var _stone := StandardMaterial3D.new()
 var _brass := StandardMaterial3D.new()
 var _band_white := StandardMaterial3D.new()
-var _band_dark := StandardMaterial3D.new()
+var _red := StandardMaterial3D.new()
 var _good_line := StandardMaterial3D.new()
 var _bad_line := StandardMaterial3D.new()
 var _line_mesh := ImmediateMesh.new()
@@ -39,29 +36,25 @@ var _markers := Node3D.new()
 
 
 func _ready() -> void:
-	_stake_mesh.top_radius = 0.03
-	_stake_mesh.bottom_radius = 0.045
+	_stake_mesh.top_radius = 0.032
+	_stake_mesh.bottom_radius = 0.026
 	_stake_mesh.height = STAKE_HEIGHT
 	_stake_mesh.radial_segments = 8
-	_cloth_mesh.size = Vector3(0.04, 0.22, 0.12)
 	_marker_mesh.top_radius = 0.14
-	_marker_mesh.bottom_radius = 0.26
+	_marker_mesh.bottom_radius = 0.23
 	_marker_mesh.height = MARKER_HEIGHT
 	_marker_mesh.radial_segments = 4
 	_cap_mesh.top_radius = 0.1
 	_cap_mesh.bottom_radius = 0.12
 	_cap_mesh.height = 0.06
-	# White between two dark rings: it shows against wood, stone, grass and blank paper alike.
-	_size_band(_stake_band, 0.05, 0.08, 12)
-	_size_band(_stake_band_edge, 0.048, 0.13, 12)
-	_size_band(_marker_band, 0.175, 0.08, 4)
-	_size_band(_marker_band_edge, 0.172, 0.13, 4)
+	# White between red: it's the only white on a red rod, and shows as well on stone. The
+	# difference in brightness makes it plain without seeing the colours.
+	_size_band(_stake_band, 0.037, 0.08, 12)
+	_size_band(_marker_band, 0.178, 0.08, 4)
+	_size_band(_marker_band_edge, 0.175, 0.2, 4)
 	_band_white.albedo_color = Color(0.98, 0.97, 0.93)
-	_band_dark.albedo_color = Color(0.1, 0.09, 0.1)
-	_wood.albedo_color = Color(0.55, 0.38, 0.2)
-	_wood.roughness = 0.9
-	_cloth.albedo_color = Color(0.8, 0.12, 0.1)
-	_cloth.roughness = 0.95
+	_red.albedo_color = Color(0.8, 0.1, 0.08)
+	_red.roughness = 0.7
 	_stone.albedo_color = Color(0.62, 0.6, 0.56)
 	_stone.roughness = 0.95
 	_brass.albedo_color = Color(0.78, 0.6, 0.25)
@@ -90,15 +83,13 @@ func _rebuild() -> void:
 		if SurveyMap.permanent[i]:
 			_add_pillar(base)
 		else:
-			_add_mesh(_stake_mesh, _wood, base + Vector3(0, STAKE_HEIGHT * 0.5, 0))
-			_add_mesh(_cloth_mesh, _cloth, base + Vector3(0.04, SurveyMap.MARK_HEIGHT - 0.25, 0))
+			_add_mesh(_stake_mesh, _red, base + Vector3(0, STAKE_HEIGHT * 0.5, 0))
 			_add_mesh(_stake_band, _band_white, SurveyMap.mark_position(i))
-			_add_mesh(_stake_band_edge, _band_dark, SurveyMap.mark_position(i))
-	# The survey stones stand there whether or not they've been measured to yet.
+	# The survey stones the player has found, whether or not they've been measured to yet.
 	for spot: int in SurveyMap.landmark_spots.size():
 		var base := SurveyMap.landmark_spots[spot]
 		var hidden := hidden_station >= 0 and hidden_station < SurveyMap.station_count() and SurveyMap.positions[hidden_station] == base
-		if SurveyMap.landmark_is_stone[spot] and not hidden:
+		if SurveyMap.landmark_is_stone[spot] and SurveyMap.is_landmark_shown(spot) and not hidden:
 			_add_pillar(base)
 
 	_line_mesh.clear_surfaces()
@@ -114,7 +105,7 @@ func _add_pillar(base: Vector3) -> void:
 	for part: MeshInstance3D in [
 			_add_mesh(_marker_mesh, _stone, base + Vector3(0, MARKER_HEIGHT * 0.5 - 0.03, 0)),
 			_add_mesh(_marker_band, _band_white, mark),
-			_add_mesh(_marker_band_edge, _band_dark, mark)]:
+			_add_mesh(_marker_band_edge, _red, mark)]:
 		part.rotation.y = PI * 0.25
 
 
@@ -130,6 +121,7 @@ func _add_mesh(mesh: Mesh, material: Material, at: Vector3) -> MeshInstance3D:
 	instance.mesh = mesh
 	instance.material_override = material
 	instance.position = at
+	instance.add_to_group(WhiteFog.FADES)
 	_markers.add_child(instance)
 	return instance
 

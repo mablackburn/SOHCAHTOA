@@ -3,17 +3,19 @@ extends Node3D
 ## Third-person orbit camera. It follows `follow` and circles around it,
 ## rotated freely (left/right and up/down) by the right stick or the mouse,
 ## independent of which way the player is walking.
+## Turning and following are both eased, so small movements of the hand don't jerk the view.
+## How much, the camera's distance and its speed are in the tuning panel's Movement tab
+## (RevealSettings).
 ## Mouse look only works while the cursor is captured (the game handles that).
 ## The camera pulls in when a wall, tree or hill would come between it and the player.
 
 ## The node to follow (the player). The camera looks at a point `target_height` above it.
 @export var follow: Node3D
 @export var target_height: float = 1.5
-## How quickly the camera catches up with `follow` (higher = snappier).
-@export var follow_sharpness: float = 14.0
 
 @export_group("Orbit")
 ## Horizontal angle around the player, in degrees. 0 = camera to the south, looking north.
+## This is where the player has asked to look; the view eases round to it.
 @export var yaw_degrees: float = 0.0
 ## Vertical angle, in degrees. Positive = above the player looking down.
 @export var pitch_degrees: float = 20.0
@@ -23,6 +25,7 @@ extends Node3D
 @export var max_pitch_degrees: float = 80.0
 ## Tilting up past this, the camera stops moving round and just looks up.
 @export var look_up_from_degrees: float = -10.0
+## Only used while zooming is allowed (settings.camera_zoom); otherwise settings.camera_distance.
 @export var distance: float = 7.0
 @export var min_distance: float = 2.5
 ## Far enough to look over your survey from above.
@@ -31,10 +34,6 @@ extends Node3D
 @export var zoom_step: float = 0.15
 
 @export_group("Sensitivity")
-## Degrees turned per pixel of mouse movement.
-@export var mouse_sensitivity: float = 0.15
-## Degrees per second at full stick.
-@export var stick_speed: float = 160.0
 @export var invert_y: bool = false
 
 @export_group("Collision")
@@ -45,42 +44,55 @@ extends Node3D
 
 @onready var camera: Camera3D = $Camera3D
 
+## Where the view has got to, easing after yaw_degrees and pitch_degrees.
+var _shown_yaw: float = 0.0
+var _shown_pitch: float = 0.0
 var _shown_distance: float = 0.0
 
 
 func _ready() -> void:
-	_shown_distance = distance
-	_update_camera(0.0)
+	snap_to_follow()
 
 
 func _process(delta: float) -> void:
-	# Right stick (or anything else bound to the camera actions).
+	# Right stick (or anything else bound to the camera actions). Gentler near the middle.
 	var stick := Input.get_vector(&"camera_left", &"camera_right", &"camera_up", &"camera_down")
-	_turn(stick.x * stick_speed * delta, stick.y * stick_speed * delta)
+	stick *= stick.length() * SurveyMap.settings.camera_stick_speed * delta
+	_turn(stick.x, stick.y)
 
+	var turned := _eased(SurveyMap.settings.camera_smoothing, delta)
+	_shown_yaw = rad_to_deg(lerp_angle(deg_to_rad(_shown_yaw), deg_to_rad(yaw_degrees), turned))
+	_shown_pitch = lerpf(_shown_pitch, pitch_degrees, turned)
 	if follow != null:
-		var t := 1.0 - exp(-follow_sharpness * delta)
-		position = position.lerp(follow.global_position, t)
+		position = position.lerp(follow.get_global_transform_interpolated().origin, _eased(SurveyMap.settings.camera_follow_smoothing, delta))
 	_update_camera(delta)
+
+
+## How much of the way to go this frame, to have gone most of it after `seconds`.
+static func _eased(seconds: float, delta: float) -> float:
+	return 1.0 - exp(-2.0 * delta / seconds) if seconds > 0.001 else 1.0
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	var motion := event as InputEventMouseMotion
 	if motion != null and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		_turn(motion.screen_relative.x * mouse_sensitivity, motion.screen_relative.y * mouse_sensitivity)
-	elif event.is_action_pressed(&"camera_zoom_in"):
+		var sensitivity := SurveyMap.settings.camera_mouse_sensitivity
+		_turn(motion.screen_relative.x * sensitivity, motion.screen_relative.y * sensitivity)
+	elif event.is_action_pressed(&"camera_zoom_in") and SurveyMap.settings.camera_zoom:
 		distance = clampf(distance * (1.0 - zoom_step), min_distance, max_distance)
-	elif event.is_action_pressed(&"camera_zoom_out"):
+	elif event.is_action_pressed(&"camera_zoom_out") and SurveyMap.settings.camera_zoom:
 		distance = clampf(distance * (1.0 + zoom_step), min_distance, max_distance)
 	elif event.is_action_pressed(&"camera_recenter"):
 		recenter_behind(follow)
 
 
-## Jump straight to the followed node (no easing), e.g. at the start.
+## Jump straight to the followed node and the asked-for angle (no easing), e.g. at the start.
 func snap_to_follow() -> void:
 	if follow != null:
 		position = follow.global_position
-	_shown_distance = distance
+	_shown_yaw = yaw_degrees
+	_shown_pitch = pitch_degrees
+	_shown_distance = _wanted_distance()
 	_update_camera(0.0)
 
 
@@ -106,13 +118,17 @@ func recenter_behind(node: Node3D) -> void:
 	yaw_degrees = rad_to_deg(atan2(-facing.x, -facing.z))
 
 
-## The camera's flat forward and right directions, for camera-relative movement.
+## The camera's flat forward and right directions as seen now, for camera-relative movement.
 func flat_forward() -> Vector3:
-	return Vector3(-sin(deg_to_rad(yaw_degrees)), 0.0, -cos(deg_to_rad(yaw_degrees)))
+	return Vector3(-sin(deg_to_rad(_shown_yaw)), 0.0, -cos(deg_to_rad(_shown_yaw)))
 
 
 func flat_right() -> Vector3:
-	return Vector3(cos(deg_to_rad(yaw_degrees)), 0.0, -sin(deg_to_rad(yaw_degrees)))
+	return Vector3(cos(deg_to_rad(_shown_yaw)), 0.0, -sin(deg_to_rad(_shown_yaw)))
+
+
+func _wanted_distance() -> float:
+	return distance if SurveyMap.settings.camera_zoom else SurveyMap.settings.camera_distance
 
 
 func _turn(yaw_change: float, pitch_change: float) -> void:
@@ -122,25 +138,26 @@ func _turn(yaw_change: float, pitch_change: float) -> void:
 
 
 func _update_camera(delta: float) -> void:
-	var yaw := deg_to_rad(yaw_degrees)
-	var pitch := deg_to_rad(pitch_degrees)
+	var yaw := deg_to_rad(_shown_yaw)
+	var pitch := deg_to_rad(_shown_pitch)
 	# Looking up past `look_up_from_degrees`: the camera stays put behind the player and only
 	# tilts its view up (otherwise it would dig into the ground and end up inside the player).
 	var place_pitch := maxf(pitch, deg_to_rad(look_up_from_degrees))
 	var direction := Vector3(sin(yaw) * cos(place_pitch), sin(place_pitch), cos(yaw) * cos(place_pitch))
 	var pivot := global_position + Vector3(0, target_height, 0)
 
-	# Pull in at once if something is in the way; ease back out when it clears.
-	var allowed := distance
+	# Pull in quickly if something is in the way (never through it); ease back out when it clears.
+	var wanted := _wanted_distance()
+	var allowed := wanted
 	if is_inside_tree():
-		var query := PhysicsRayQueryParameters3D.create(pivot, pivot + direction * distance, collision_mask)
+		var query := PhysicsRayQueryParameters3D.create(pivot, pivot + direction * wanted, collision_mask)
 		var hit := get_world_3d().direct_space_state.intersect_ray(query)
 		if not hit.is_empty():
 			allowed = maxf(pivot.distance_to(hit["position"]) - collision_margin, 0.5)
-	if allowed < _shown_distance or delta == 0.0:
+	if delta == 0.0 or _shown_distance > allowed + collision_margin:
 		_shown_distance = allowed
 	else:
-		_shown_distance = lerpf(_shown_distance, allowed, 1.0 - exp(-4.0 * delta))
+		_shown_distance = lerpf(_shown_distance, allowed, 1.0 - exp(-(18.0 if allowed < _shown_distance else 4.0) * delta))
 
 	camera.global_position = pivot + direction * _shown_distance
 	var view := -Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch))

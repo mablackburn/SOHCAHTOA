@@ -165,10 +165,9 @@ func _draw_view(corner: Vector2, off: float) -> void:
 	for y: float in [104.0, 150.0]:
 		_hand_line(Vector2(corner.x, y), Vector2(corner.x + width, y), Vector2(corner.x, y), INK, 1.4)
 	_draw_flag_pole(Vector2(middle + off, 102), 42.0)
-	# The stake, nearer: its white band and red cloth.
-	draw_rect(Rect2(middle - 5, 132, 10, 86), WOOD)
-	draw_rect(Rect2(middle - 5, 138, 10, 12), Color.WHITE)
-	draw_rect(Rect2(middle - 7, 156, 14, 22), RED)
+	# The stake, nearer: a red rod with one white band.
+	draw_rect(Rect2(middle - 5, 132, 10, 86), RED)
+	draw_rect(Rect2(middle - 5, 139, 10, 12), Color.WHITE)
 	# The slit's two brass strips, the thread between them, and the bar.
 	for side: float in [-1.0, 1.0]:
 		draw_rect(Rect2(middle + side * 38 - 5, 14, 10, 208), BRASS)

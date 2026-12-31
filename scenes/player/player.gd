@@ -2,12 +2,14 @@ class_name Player
 extends CharacterBody3D
 ## The player, with a stand-in body (PersonFigure) that walks and jogs by itself.
 ## Walks with the left stick or WASD, relative to the camera: pushing forward walks away
-## from the camera. Turns smoothly to face where it's going.
+## from the camera. Turns smoothly to face where it's going, or always faces where the camera looks
+## (settings.face_with_camera). Hold "sprint" or "walk slowly" to change pace; on a controller,
+## clicking the stick starts a sprint that lasts until the stick is let go. Speeds are in the tuning
+## panel's Movement tab.
 ## Its origin is at its feet. People are always visible, so it uses a normal material.
 
-@export var speed: float = 6.0
 ## How quickly it reaches full speed and stops (metres per second, per second).
-@export var acceleration: float = 40.0
+@export var acceleration: float = 28.0
 ## How quickly it turns to face its direction of travel (higher = snappier).
 @export var turn_sharpness: float = 12.0
 @export var gravity: float = 20.0
@@ -16,12 +18,15 @@ extends CharacterBody3D
 var view: CameraRig
 ## False while something else (a menu, a cutscene) has control.
 var can_move: bool = true
+## Whether the player is carrying something that needs careful steps (the sighting staff).
+var careful: bool = false
 
 @onready var _body: Node3D = $Body
 
 var _leash_on: bool = false
 var _leash_point := Vector3.ZERO
 var _leash_radius: float = 0.0
+var _sprint_latched: bool = false  # started by clicking the stick
 
 
 ## Turn to face a direction at once. Yaw in radians; 0 faces +Z (south), PI faces north.
@@ -51,8 +56,7 @@ func load_state(state: Dictionary) -> void:
 	query.transform = Transform3D(Basis(), at + Vector3(0, 0.3, 0)) * collision.transform
 	query.collision_mask = collision_mask
 	if get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty():
-		global_position = at
-		velocity = Vector3.ZERO
+		place(at)
 
 
 ## Where the player holds things (the end of the chain).
@@ -90,6 +94,28 @@ func _apply_leash() -> void:
 		velocity.z -= dir.y * outward
 
 
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventJoypadButton and event.is_action_pressed(&"sprint"):
+		_sprint_latched = not _sprint_latched
+
+
+## Put the player somewhere at once, without the picture sliding there.
+func place(at: Vector3) -> void:
+	global_position = at
+	velocity = Vector3.ZERO
+	reset_physics_interpolation()
+
+
+## The speed for how the player is moving now, at full stick.
+func pace() -> float:
+	var s := SurveyMap.settings
+	if Input.is_action_pressed(&"walk_slowly"):
+		return s.slow_speed
+	if _sprint_latched or Input.is_action_pressed(&"sprint"):
+		return s.walk_speed if careful else s.sprint_speed
+	return s.staff_carry_speed if careful else s.walk_speed
+
+
 func _physics_process(delta: float) -> void:
 	var stick := Vector2.ZERO
 	if can_move:
@@ -98,7 +124,9 @@ func _physics_process(delta: float) -> void:
 	if view != null:
 		wish = view.flat_right() * stick.x - view.flat_forward() * stick.y
 
-	var target := wish * speed  # analog sticks give partial speed
+	if stick.length() < 0.3:
+		_sprint_latched = false
+	var target := wish * pace()  # analog sticks give partial speed
 	var horizontal := Vector3(velocity.x, 0.0, velocity.z).move_toward(target, acceleration * delta)
 	velocity.x = horizontal.x
 	velocity.z = horizontal.z
@@ -109,6 +137,9 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	_apply_leash()
 
-	if wish.length() > 0.1:
-		var target_yaw := atan2(wish.x, wish.z)
+	var ahead := wish
+	if SurveyMap.settings.face_with_camera and view != null and can_move:
+		ahead = view.flat_forward()
+	if ahead.length() > 0.1:
+		var target_yaw := atan2(ahead.x, ahead.z)
 		_body.rotation.y = lerp_angle(_body.rotation.y, target_yaw, 1.0 - exp(-turn_sharpness * delta))

@@ -3,11 +3,16 @@ extends CanvasLayer
 ## What someone is saying. If they're in view the bubble hangs over their head; if not, it
 ## sits at the side of the screen they're on, its tail pointing toward them, and moves as
 ## the camera turns. Pausing (the journal) pauses it too.
+## In a conversation the player's choices are listed under the words, and it stays until they've
+## picked; otherwise it goes after a while, or when closed (Conversation). Text size and time are in
+## the tuning panel's Talking tab.
 ## Lines can use [b]bold[/b]: for directions, so where to go next stands out.
 
 const PAPER := Color(1.0, 0.98, 0.92)
 const INK := Color(0.12, 0.1, 0.08)
-const TEXT_WIDTH: float = 380.0
+const PICKED := Color(0.93, 0.85, 0.66)
+## Width of the words, in letters' heights.
+const TEXT_WIDTH: float = 18.0
 ## Space kept free at the screen's edges: the controls reminder is along the top, the
 ## button prompt along the bottom.
 const MARGIN_SIDE: float = 36.0
@@ -17,10 +22,6 @@ const TAIL_LENGTH: float = 26.0
 const TAIL_HALF_WIDTH: float = 12.0
 ## Space between a speaker and a bubble beside them, on top of the tail.
 const BESIDE_GAP: float = 40.0
-
-## Reading time: a moment to notice it, plus this long per letter.
-@export var notice_seconds: float = 2.5
-@export var seconds_per_letter: float = 0.065
 
 var _speaker: Node3D
 ## How far above the speaker's feet the bubble's tail points.
@@ -32,6 +33,9 @@ var _tail := Control.new()
 var _panel := PanelContainer.new()
 var _name_label := Label.new()
 var _text_label := RichTextLabel.new()
+var _choice_list := VBoxContainer.new()
+var _close_hint := Label.new()
+var _offering: bool = false
 
 
 func _ready() -> void:
@@ -45,8 +49,8 @@ func _ready() -> void:
 	box.bg_color = PAPER
 	box.border_color = INK
 	box.set_border_width_all(2)
-	box.set_corner_radius_all(14)
-	box.set_content_margin_all(14.0)
+	box.set_corner_radius_all(12)
+	box.set_content_margin_all(10.0)
 	_panel.add_theme_stylebox_override("panel", box)
 	_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_panel)
@@ -57,11 +61,17 @@ func _ready() -> void:
 	_panel.add_child(lines)
 	_name_label.add_theme_color_override("font_color", INK)
 	_text_label.add_theme_color_override("default_color", INK)
-	for label: Control in [_name_label, _text_label]:
+	for label: Control in [_name_label, _text_label, _choice_list, _close_hint]:
 		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		lines.add_child(label)
-	_name_label.add_theme_font_size_override("font_size", 15)
+	_name_label.add_theme_font_size_override("font_size", 13)
 	_name_label.modulate.a = 0.7
+	_close_hint.text = "[X / B]  Close"
+	_close_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_close_hint.add_theme_font_size_override("font_size", 12)
+	_close_hint.add_theme_color_override("font_color", INK)
+	_close_hint.modulate.a = 0.6
+	_choice_list.add_theme_constant_override("separation", 1)
 	_text_label.bbcode_enabled = true
 	_text_label.fit_content = true
 	_text_label.scroll_active = false
@@ -71,10 +81,7 @@ func _ready() -> void:
 	bold.variation_embolden = 0.7
 	bold.spacing_glyph = 1
 	_text_label.add_theme_font_override("bold_font", bold)
-	_text_label.add_theme_font_size_override("normal_font_size", 20)
-	_text_label.add_theme_font_size_override("bold_font_size", 20)
 	_text_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_text_label.custom_minimum_size.x = TEXT_WIDTH
 
 
 ## Show `text` as said by `speaker`, replacing anything still showing.
@@ -82,9 +89,46 @@ func say(speaker: Node3D, speaker_name: String, text: String) -> void:
 	_speaker = speaker
 	_name_label.text = speaker_name
 	_text_label.text = text
-	_time_left = notice_seconds + seconds_per_letter * _text_label.get_parsed_text().length()
+	var s := SurveyMap.settings
+	var size := int(s.speech_text_size)
+	_text_label.add_theme_font_size_override("normal_font_size", size)
+	_text_label.add_theme_font_size_override("bold_font_size", size)
+	_text_label.custom_minimum_size.x = TEXT_WIDTH * size
+	_time_left = s.speech_notice_seconds + s.speech_seconds_per_letter * _text_label.get_parsed_text().length()
+	_offering = false
+	_choice_list.visible = false
+	_close_hint.visible = true
 	visible = true
 	_place()
+
+
+## List what the player can say to it, with one picked. It stays up until the next say() or dismiss().
+func offer(choices: PackedStringArray, picked: int) -> void:
+	_offering = true
+	for old: Node in _choice_list.get_children():
+		_choice_list.remove_child(old)
+		old.queue_free()
+	for i: int in choices.size():
+		var line := Label.new()
+		line.text = ("\u203a  " if i == picked else "    ") + choices[i]
+		line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		line.add_theme_font_size_override("font_size", int(SurveyMap.settings.speech_text_size) - 1)
+		line.add_theme_color_override("font_color", INK)
+		var back := StyleBoxFlat.new()
+		back.bg_color = PICKED if i == picked else Color(PICKED, 0.0)
+		back.set_corner_radius_all(5)
+		back.content_margin_left = 6.0
+		back.content_margin_right = 6.0
+		line.add_theme_stylebox_override("normal", back)
+		_choice_list.add_child(line)
+	_choice_list.visible = true
+	_close_hint.visible = false
+	_place()
+
+
+func dismiss() -> void:
+	visible = false
+	_offering = false
 
 
 ## Which way across the screen (right, down) someone out of view is. `local`: their place
@@ -98,7 +142,8 @@ static func screen_direction(local: Vector3) -> Vector2:
 func _process(delta: float) -> void:
 	if not visible:
 		return
-	_time_left -= delta
+	if not _offering:
+		_time_left -= delta
 	if _time_left <= 0.0 or not is_instance_valid(_speaker):
 		visible = false
 		return

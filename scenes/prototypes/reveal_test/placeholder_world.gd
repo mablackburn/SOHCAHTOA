@@ -60,6 +60,36 @@ const HUT_SPOT := Vector2(-134, 49)
 const CLINOMETER_AT := Vector2(-129, 49.5)
 const GRANDFATHER_SCENE: PackedScene = preload("res://scenes/people/grandfather.tscn")
 const CLINOMETER_SCENE: PackedScene = preload("res://scenes/tools/clinometer.tscn")
+## Everyone else: where they stand, their colour and what they say (Townsperson.setup). Where a
+## line sends the player somewhere, the direction is bold.
+const FOLK: Array[Dictionary] = [
+	{"at": Vector2(-5, 2), "colour": Color(0.85, 0.45, 0.1), "name": "The baker",
+		"white": ["Good luck out there!"], "mapped": ["You're the one with the chain! Good luck with that map.", "Bread's in the oven. I can still find the oven, thank goodness."],
+		"answers": [["What happened to the island?", "It faded, like a letter left in the sun. Only the square stayed, and that's because it's written in stone."], ["Any advice?", "Don't go far into the white without something to come home to. And eat first."]]},
+	{"at": Vector2(2, -6), "colour": Color(0.55, 0.25, 0.7), "name": "The clockmaker",
+		"white": ["Good luck, surveyor."], "mapped": ["Measure twice, that's what I say. Good luck, surveyor!", "The town hall kept the great map. Now it keeps a great blank sheet."],
+		"answers": [["Who made the great map?", "Why, Grandfather did! Stones, chains and forty summers. Ask about it, but bring a chair."], ["Any advice?", "Three sides make a shape that can't wobble. Four can. I learned that from a stool."]]},
+	{"at": FARM_CENTER + Vector2(-3, 4), "colour": Color(0.1, 0.6, 0.55), "name": "The farmhand",
+		"white": ["Is somebody there? You walked here, through that? The farmer's stuck in town, [b]northwest[/b] of here. Good luck to you!"], "mapped": ["I can see the barn! I'd forgotten it was red. Good luck with the rest!"],
+		"answers": [["Are you all right out here?", "There's plenty to eat. It's the not seeing that gets to you."]]},
+	{"at": FARM_CENTER + Vector2(2, 8), "colour": Color(0.8, 0.2, 0.45), "name": "The shepherd",
+		"white": ["White sheep, white hills. You can imagine my week. Good luck, friend."], "mapped": ["There's grass again, and something standing on it. Good luck up in the hills!"],
+		"answers": [["What are the hills like?", "Steeper than they look. A rope laid over one never matches the map, my mother used to say."]]},
+	{"at": HAMLET_CENTER + Vector2(2, 0), "colour": Color(0.3, 0.3, 0.8), "name": "The ferryman",
+		"white": ["No boat, no river that I can see, and here you are. Good luck to you!"], "mapped": ["There's my river! Now all I want is a boat. Good luck, surveyor."],
+		"answers": [["Where's your boat?", "Gone with everything else. It'll be somewhere, when there's a somewhere again."]]},
+	{"at": HAMLET_CENTER + Vector2(-3, 2), "colour": Color(0.75, 0.6, 0.1), "name": "The weaver",
+		"white": ["Did you come over the bridge? You're braver than any of us. Good luck!"], "mapped": ["Look at the colours! I'd nearly forgotten green. Good luck with the rest."],
+		"answers": [["Is there an old hut near here?", "Grandfather's? Follow the road from the bridge and you'll come to it before you come to us."]]},
+]
+const POLE_HOLDERS: Array[Dictionary] = [
+	{"name": "The fisher",
+		"white": ["You crossed it! I've stood here waving this pole for days, so somebody could find us. Good luck!"], "mapped": ["I can see the bridge! And the other side! Good luck, surveyor."],
+		"answers": [["Why the pole?", "Grandfather always said to stand where you can be seen, and stand still. So I'm standing still."]]},
+	{"name": "The miller",
+		"white": ["Hello! Mind the water, it's there even when it isn't. Good luck!"], "mapped": ["Now that's a river. Good luck with your map!"],
+		"answers": [["Can I use your pole?", "It stays with me, but look at it all you like. That's what it's for."]]},
+]
 const FARMER_SCENE: PackedScene = preload("res://scenes/people/farmer.tscn")
 const BRIDGE_SCENE: PackedScene = preload("res://scenes/world/bridge.tscn")
 ## The west road, as far as the river, and on from the far bank to the hamlet.
@@ -103,6 +133,8 @@ const WATER := Color(0.32, 0.58, 0.78)
 var _noise := FastNoiseLite.new()
 var _rng := RandomNumberGenerator.new()
 var _path_points := PackedVector2Array()  # every path, for keeping trees off them
+## Everyone who can be talked to.
+var folk: Array[Talker] = []
 var grandfather: Grandfather
 var clinometer: Clinometer
 var farmer: Farmer
@@ -406,11 +438,7 @@ func _add_pole_holders() -> void:
 		var flag := BoxMesh.new()
 		flag.size = Vector3(0.03, 0.4, 0.6)
 		_add_plain(flag, Color(0.85, 0.12, 0.1), foot + Vector3(0, 2.8, 0.3))
-		var body := CapsuleMesh.new()
-		body.radius = 0.35
-		body.height = 1.7
-		var beside := bridge_point(POLES[i].x + 0.55, POLES[i].y + 0.15)
-		_add_plain(body, colours[i % colours.size()], beside + Vector3(0, 0.85, 0))
+		_add_townsperson(POLE_HOLDERS[i], colours[i], bridge_point(POLES[i].x + 0.55, POLES[i].y + 0.15))
 	for spot: Vector2 in STONES:
 		SurveyMap.add_landmark(ground_point(spot.x, spot.y), true)  # drawn by the station markers
 
@@ -423,6 +451,8 @@ func _add_plain(mesh: Mesh, colour: Color, at: Vector3) -> void:
 	instance.mesh = mesh
 	instance.material_override = material
 	instance.position = at
+	instance.add_to_group(WhiteFog.FADES)
+	instance.add_to_group(WhiteFog.THROUGH_FOG)
 	add_child(instance)
 
 
@@ -723,21 +753,19 @@ func _add_multimesh(node_name: String, mesh: Mesh, color: Color, transforms: Arr
 # --- Villagers: people are always visible, even in the blank world ------------
 
 func _build_villagers() -> void:
-	var spots: Array[Vector2] = [Vector2(-5, 2), Vector2(2, -6), FARM_CENTER + Vector2(-3, 4), FARM_CENTER + Vector2(2, 8), HAMLET_CENTER + Vector2(2, 0), HAMLET_CENTER + Vector2(-3, 2)]
-	var colors: Array[Color] = [Color(0.85, 0.45, 0.1), Color(0.55, 0.25, 0.7), Color(0.1, 0.6, 0.55), Color(0.8, 0.2, 0.45), Color(0.3, 0.3, 0.8), Color(0.75, 0.6, 0.1)]
-	var body := CapsuleMesh.new()
-	body.radius = 0.35
-	body.height = 1.7
-	for i: int in spots.size():
-		var mat := StandardMaterial3D.new()
-		mat.albedo_color = colors[i]
-		var person := MeshInstance3D.new()
-		person.mesh = body
-		person.material_override = mat
-		var on_plaza := spots[i].length() < 12.0
-		person.position = ground_point(spots[i].x, spots[i].y) + Vector3(0, 0.85 + (0.1 if on_plaza else 0.0), 0)
-		add_child(person)
+	for words: Dictionary in FOLK:
+		var at: Vector2 = words["at"]
+		_add_townsperson(words, words["colour"], ground_point(at.x, at.y) + Vector3(0, 0.1 if at.length() < 12.0 else 0.0, 0))
 
+
+func _add_townsperson(words: Dictionary, colour: Color, at: Vector3) -> void:
+	var person := Townsperson.new()
+	person.setup(words, colour)
+	person.position = at
+	person.add_to_group(WhiteFog.FADES)
+	person.add_to_group(WhiteFog.THROUGH_FOG)
+	add_child(person)
+	folk.append(person)
 
 ## The way home for the farmer: from where they wait, along the farm path to the farmhouse.
 func farmer_route() -> PackedVector2Array:
@@ -768,6 +796,9 @@ func hut_route() -> PackedVector2Array:
 func _add_grandfather() -> void:
 	grandfather = GRANDFATHER_SCENE.instantiate()
 	add_child(grandfather)
+	folk.append(grandfather)
+	grandfather.add_to_group(WhiteFog.THROUGH_FOG)
+	grandfather.add_to_group(WhiteFog.FADES)
 	grandfather.position = ground_point(GRANDFATHER_AT.x, GRANDFATHER_AT.y) + Vector3(0, 0.1, 0)
 
 
@@ -775,6 +806,9 @@ func _add_grandfather() -> void:
 func _add_farmer() -> void:
 	farmer = FARMER_SCENE.instantiate()
 	add_child(farmer)
+	folk.append(farmer)
+	farmer.add_to_group(WhiteFog.THROUGH_FOG)
+	farmer.add_to_group(WhiteFog.FADES)
 	farmer.setup(farmer_route(), path_height)
 
 

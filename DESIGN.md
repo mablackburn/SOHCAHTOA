@@ -31,6 +31,8 @@ In this world, places are only visible when they are recorded on the island's sp
 
 ### Unmapped land: pure white, but all there
 
+- **Only people and animals show in the white,** out to a certain distance; beyond it they sink into it too. The player's own stakes show as well, since surveying needs them. Nothing else does, not even Grandfather's survey stones until they're found.
+- **Lost in the white (decided):** away from mapped land a white fog closes in, until even the mapped land can't be seen. After a while out in the thick of it, the player is offered a way back to the last mapped place they stood. It's only an offer. Every distance and time is tunable.
 - Unmapped land is **pure white and flat** — like an RTS fog of war, but white. Trees, walls, hedges and buildings there can't be seen at all.
 - **The player can go anywhere.** Nothing stops them walking into the blank world; if they know where to go, or explore boldly, they can reach almost any place. Vegetation, walls and fences they can't see make that hard on purpose.
 - **The islanders won't.** They are frightened of the blank world and only travel where they can see the way. A person is **rescued** when a visible, mapped route connects them to where they need to go.
@@ -142,7 +144,7 @@ The player picks how much of the paperwork they want to do. **The fieldwork is t
 
 ### Grandfather's survey stones
 
-- When he made the great map, Grandfather set **carved stones with brass caps**, like the founding markers, **in pairs** at places worth coming back to. They're always visible, even in blank land, so they also show the player where to head next.
+- When he made the great map, Grandfather set **carved stones with brass caps**, like the founding markers, **in pairs** at places worth coming back to. The white hides them until the player comes close (or maps the land they stand on); a stone found stays found. Grandfather says roughly where they are.
 - A stone starts out unknown. Once it's been measured in properly it's **known for good**: it can't be pulled up, and a bad reading later doesn't undo it. From a pair of known stones the player can start a new survey, so no one has to measure all the way from the founding triangle again.
 - So each pair works as a foothold, and reaching the next one is a natural goal. Now: along the west road, each side of the river, two pairs along the farm road, and at the farm. Every new region gets a pair.
 - On the map page they're △, like the founding corners. Grandfather tells the player about them.
@@ -181,8 +183,10 @@ The player's **grandfather** is the cartographer who made the island's great map
 - **At the start he helps the player draw the Founding Triangle on their map**, which brings the town square back. Everything after that builds on its corners.
 - **He calls out while the player works near town.** When a reading is spoiled, a speech bubble appears on the side of the screen he's on, saying what went wrong: the chain is loose, it's caught round something, the ground slopes, the clinometer wasn't on the mark, or there's a hump between the stakes. When he's in view the bubble hangs by him. He says it in full the first time, then only now and then. It shows the player he's always there to teach. Far from town they're out of earshot and on their own.
 - **He knows where the next tool is,** and says so when visited. When the land beats the tool in hand, he calls the player over: "Come and see me. I know what you need."
+- **He can come along (next to build).** Early on, the player can invite him to follow slowly and help with the mapping nearby, and send him home whenever they like. On foot he can't leave the valley the town is in. Later the horse's buggy can take him further. Always the player's choice.
 - **People say which way.** Whenever someone sends the player somewhere, they name the compass direction, in bold in the speech bubble. The farmer can be talked to from the start, and says the farm is southeast; the river is west.
 - **The player can visit him at any time.** He'll explain how to survey, how to use a newly found tool, or give a hint about a problem. He's where the hidden rules come out: "pull the chain tight or it reads long", "a chain bent round a tree measures the tree, not the distance", "you need two known points to fix a stake", "don't make your triangles too thin".
+- **Talking is a choice of questions (decided).** People say their piece, then the player picks what to ask, or leaves. Everyone on the island has something to say, if only good luck; more comes later. Speech bubbles are small, go by themselves, and can be closed.
 - This replaces forced tutorials: experienced players can ignore him; anyone stuck knows where to go.
 - His health and spirits could improve as the island comes back to life.
 
@@ -234,7 +238,7 @@ Grandfather's instruments, found as new areas are surveyed and opened. Each open
 
 Every part of real map making should have its own step in play, so the clinometer is used, not just carried (decided):
 
-- Every stake and founding pillar has a painted white band 1.5 m up, and the clinometer stands on a tripod exactly as tall. Because the two heights match, the line of sight runs parallel to the slope and the angle read is the slope's angle.
+- Every stake and founding pillar has one white band 0.95 m up, and the clinometer stands on a tripod exactly as tall. Stakes are plain red rods 1.05 m tall, so the white is clearly what to aim at; stones and pillars are a little taller (1.2 m). Because the two heights match, the line of sight runs parallel to the slope and the angle read is the slope's angle.
 - In play: hook the chain, walk to the next stake, pull tight, then look back with the clinometer. First person: tilt until the cross-wires sit on the band; a weighted string shows the angle on a brass scale. Read it, and the field book gets the flat distance, chain length x cos(angle).
 - Explore mode does that sum for the player. **Proposed:** Cartographer mode gives them the chain length and the angle and leaves the sum to them.
 - Flat ground doesn't need it: the chain alone is good enough up to about a 10% slope. Skipping it on a hill spoils the reading.
@@ -248,7 +252,7 @@ Every part of real map making should have its own step in play, so the clinomete
 - In play (first person): stand it at a stake or on open ground, and shuffle until two things sit on the thread, one behind the other. Write it down. That drives a stake where the staff stands, and the prompt says so.
 - **The map only cares whether it's accurate, not how it was done.** Every reading or sighting is a line the point must be on: a chain reading is a circle, a sighting is a straight line. Where any two cross at 20° or more, the point is fixed. So a stake in line with the pole from two places, or a line and one chain reading, both work.
 - A good sighting between two fixed points counts as a known side, so land can fill in across water nobody has crossed. A sighting that's off (more than 0.5°, tunable) keeps the land white, like a wrong reading.
-- **Grandfather draws it.** The first time the player visits him with the staff, he sketches the whole method in four small pictures. It opens at once and stays as a page in the journal, to look at by the river. He can do the same for later tools.
+- **Grandfather draws it.** The first time the player visits him with the staff, he sketches the whole method in four small pictures. It opens at once and stays as a page in the journal, to look at by the river. **Next to build:** the journal gets a page for each tool, the chain included, holding his drawings and what's been learned about it.
 - In Explore mode an accurate sighting draws its line on the map page as soon as it's taken; an inaccurate one leaves nothing.
 - Grandfather explains: not two things on the thread, two things not in line, and lines that cross too thinly.
 - Its limits: no distances, no angles, and only as far as the eye can make out.
@@ -278,6 +282,8 @@ The island is large. Transport improves as the game progresses, but the island s
 | Horse | Long roads and inland regions |
 | Boat | Coastline, rivers, other shores |
 | Pedal-powered airship (one-person) | Mountains, cliffs, hidden valleys |
+
+**The horse pulls a buggy (later).** It can take Grandfather out of the valley to help, if the player wants him, and carries more equipment: the backpack won't hold every tool.
 
 The airship is the final and most advanced vehicle: a small balloon and propeller the player pedals like a bicycle and steers with mechanical surfaces. The player can upgrade and personalize it.
 
@@ -331,7 +337,12 @@ Controller or keyboard and mouse.
 |---|---|---|
 | Move (relative to the camera) | Left stick | W A S D |
 | Rotate the camera (horizontally and vertically) | Right stick | Mouse |
-| Zoom the camera | D-pad up / down | Scroll wheel |
+| Sprint | Click left stick (until it's let go) | Hold Shift |
+| Walk slowly | Hold RB, or push the stick less | Hold Ctrl |
+| Pick what to say | Left stick or D-pad | W / S or wheel |
+| Close a speech bubble, leave a conversation | B | X |
+| Go back, when lost in the white (hold) | D-pad left | B |
+| Zoom the camera (off for now, a tuning option) | D-pad up / down | Scroll wheel |
 | Swing the camera behind the player | Click right stick | Middle mouse |
 | Use tool (hook, read the chain, drive a stake) | A | E or left click |
 | Pull the chain tight (hold) | RT | Right mouse or F |
@@ -342,6 +353,9 @@ Controller or keyboard and mouse.
 | Change journal page | LB / RB | Q / E |
 
 - **Camera:** third-person, orbiting the player like classic 3D adventure games. The player rotates it freely, independent of which way the character is moving.
+- It turns and follows smoothly rather than sticking rigidly to the hand, and stays at a fixed distance. How much and how far are tunable.
+- **Being tried:** the character always facing where the camera looks, so they're only seen from behind (a switch in the tuning panel).
+- Carrying the sighting staff slows the player down, for getting into line.
 - Movement is relative to the camera: pushing forward walks away from the camera.
 
 ## Art and audio direction
@@ -350,6 +364,7 @@ Controller or keyboard and mouse.
 - Wood, brass and canvas; warm Renaissance colors in mapped areas against the stark white of unmapped ones.
 - The inking-in moment is the signature visual and deserves the most polish.
 - Original characters and art throughout.
+- **The player's own pictures (later):** a "screenshot" is the character painting what they're looking at, as a watercolour in the same style as the map, not a photo. How to do it is still to be worked out.
 - Audio: _to be written_ (clockwork ticks, chain rattle, quill scratches, period-inspired music).
 
 ## Developer tools (testing builds only)

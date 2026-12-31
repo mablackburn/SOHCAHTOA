@@ -1,7 +1,7 @@
 class_name RevealTuningPanel
 extends CanvasLayer
 ## Testing-only panel for tuning the game while playing, in tabs by category:
-## Reveal (how mapped land looks), Survey (the chain and the rules), Sky, Map page, Testing.
+## Movement (walking and the camera), Reveal (how mapped land looks), White (unmapped land and its fog), Talking, Survey (the chain and the rules), Sky, Map page, Testing.
 ## "Save as defaults" saves every slider to res://config/reveal_defaults.tres.
 ## The game menu opens it (GameMenu). It removes itself from release builds (OS.is_debug_build() is false there).
 
@@ -9,6 +9,18 @@ signal closed
 
 ## Sliders by tab. Each edits a RevealSettings property.
 const TABS: Dictionary = {
+	"Movement": [
+		{"property": "camera_smoothing", "label": "Camera smoothing: turning", "min": 0.0, "max": 0.6, "step": 0.01, "unit": " s"},
+		{"property": "camera_follow_smoothing", "label": "Camera smoothing: following", "min": 0.0, "max": 1.0, "step": 0.01, "unit": " s"},
+		{"property": "camera_mouse_sensitivity", "label": "Mouse sensitivity", "min": 0.02, "max": 0.4, "step": 0.01, "unit": "°/px"},
+		{"property": "camera_stick_speed", "label": "Right stick speed", "min": 40.0, "max": 300.0, "step": 5.0, "unit": "°/s"},
+		{"property": "camera_distance", "label": "Camera distance", "min": 2.0, "max": 20.0, "step": 0.25, "unit": " m"},
+		{"property": "walk_speed", "label": "Walking speed", "min": 1.0, "max": 10.0, "step": 0.1, "unit": " m/s"},
+		{"property": "sprint_speed", "label": "Sprint (Shift / click left stick)", "min": 2.0, "max": 15.0, "step": 0.1, "unit": " m/s"},
+		{"property": "slow_speed", "label": "Walk slowly (Ctrl)", "min": 0.2, "max": 4.0, "step": 0.1, "unit": " m/s"},
+		{"property": "staff_carry_speed", "label": "Walking with the staff out", "min": 0.2, "max": 6.0, "step": 0.1, "unit": " m/s"},
+		{"property": "staff_shuffle_speed", "label": "Shuffling while sighting", "min": 0.05, "max": 1.5, "step": 0.05, "unit": " m/s"},
+	],
 	"Reveal": [
 		{"property": "full_reach", "label": "Full color past edge", "min": 0.0, "max": 20.0, "step": 0.5, "unit": " m"},
 		{"property": "faded_reach", "label": "Faded past edge", "min": 0.0, "max": 30.0, "step": 0.5, "unit": " m"},
@@ -16,6 +28,19 @@ const TABS: Dictionary = {
 		{"property": "softness", "label": "Fade-out width", "min": 0.0, "max": 15.0, "step": 0.5, "unit": " m"},
 		{"property": "link_reach_scale", "label": "Single measurement reach ×", "min": 0.0, "max": 3.0, "step": 0.05, "unit": ""},
 		{"property": "contour_spacing", "label": "Contour spacing", "min": 0.25, "max": 6.0, "step": 0.25, "unit": " m"},
+	],
+	"White": [
+		{"property": "white_see_distance", "label": "See people and stakes from", "min": 10.0, "max": 200.0, "step": 1.0, "unit": " m"},
+		{"property": "white_fog_starts", "label": "Fog starts, from mapped land", "min": 0.0, "max": 60.0, "step": 1.0, "unit": " m"},
+		{"property": "white_fog_thickens", "label": "Fog thickens over", "min": 1.0, "max": 100.0, "step": 1.0, "unit": " m"},
+		{"property": "white_fog_distance", "label": "See this far in thick fog", "min": 5.0, "max": 200.0, "step": 1.0, "unit": " m"},
+		{"property": "find_distance", "label": "Find survey stones within", "min": 1.0, "max": 30.0, "step": 0.5, "unit": " m"},
+		{"property": "lost_seconds", "label": "Offer the way back after", "min": 5.0, "max": 300.0, "step": 5.0, "unit": " s"},
+	],
+	"Talking": [
+		{"property": "speech_text_size", "label": "Speech bubble text size", "min": 12.0, "max": 28.0, "step": 1.0, "unit": ""},
+		{"property": "speech_notice_seconds", "label": "Bubble stays at least", "min": 0.5, "max": 6.0, "step": 0.25, "unit": " s"},
+		{"property": "speech_seconds_per_letter", "label": "And per letter", "min": 0.01, "max": 0.12, "step": 0.005, "unit": " s"},
 	],
 	"Survey": [
 		{"property": "chain_length", "label": "Chain length", "min": 1.0, "max": 100.0, "step": 1.0, "unit": " m"},
@@ -123,6 +148,9 @@ func _build() -> void:
 		for spec: Dictionary in TABS[tab_name]:
 			_add_slider(page, spec)
 
+	_add_setting_check(pages["Movement"], "Player can zoom (instead of a fixed distance)", "camera_zoom")
+	_add_setting_check(pages["Movement"], "Player always faces where the camera looks", "face_with_camera")
+
 	_note(pages["Reveal"], "Full color only inside triangles of fixed points.\n\"Past edge\" = how far each band spreads beyond a triangle (or a measurement).", true)
 	_add_check(pages["Reveal"], "Height tool unlocked (clinometer + contours)", SurveyMap.height_tool,
 			SurveyMap.set_height_tool, SurveyMap.height_tool_changed)
@@ -183,6 +211,11 @@ func _note(page: Control, text: String, at_top: bool = false) -> void:
 		page.move_child(note, 0)
 
 
+## A switch for a yes-or-no setting, saved with the sliders.
+func _add_setting_check(page: Control, text: String, property: String) -> void:
+	_add_check(page, text, SurveyMap.settings.get(property), func(on: bool) -> void: SurveyMap.settings.set(property, on))
+
+
 ## A switch: starts at `on`, calls `set_value` when flipped, follows `changed` if given.
 func _add_check(page: Control, text: String, on: bool, set_value: Callable, changed: Signal = Signal()) -> void:
 	var check := CheckButton.new()
@@ -225,7 +258,7 @@ func _add_slider(page: Control, spec: Dictionary) -> void:
 	page.add_child(row)
 	var name_label := Label.new()
 	name_label.text = spec["label"]
-	name_label.custom_minimum_size = Vector2(190, 0)
+	name_label.custom_minimum_size = Vector2(250, 0)
 	name_label.add_theme_font_size_override("font_size", 14)
 	row.add_child(name_label)
 

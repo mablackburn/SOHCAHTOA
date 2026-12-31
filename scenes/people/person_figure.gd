@@ -3,7 +3,8 @@ extends Node3D
 ## A person's animated body (a stand-in mannequin; assets/models/people/LICENSE.txt).
 ## Stands, walks or jogs to match how fast it's really carried over the ground, so whatever
 ## moves the person needn't know about animation. Between a walk and a jog it blends the two
-## in step with each other, so the feet keep up at any speed.
+## in step with each other, so the feet keep up at any speed. Someone moving sideways or backwards
+## (a player who always faces with the camera) turns their legs that way, or walks backwards.
 ## Things worn go under a child called OnHead, placed as if the person stood upright; they
 ## then follow the head.
 
@@ -14,12 +15,15 @@ const JOG_SECONDS := 0.9333
 const JOG_METRES := 5.45  # measured at the planted foot
 
 @export var colour := Color(0.95, 0.55, 0.15)
+## How far the body turns toward the way it's going when that isn't the way it faces.
+@export var max_turn_degrees: float = 55.0
 ## Up to this speed (metres per second) standing blends into walking.
 @export var walking_from: float = 0.5
 
 var _tree: AnimationTree
 var _last_at := Vector3.ZERO
 var _speed: float = 0.0
+var _turned: float = 0.0  # radians, eased
 
 
 func _ready() -> void:
@@ -36,14 +40,32 @@ func _physics_process(delta: float) -> void:
 	if speed_now > 20.0:
 		return  # put somewhere else, not walking
 	_speed = lerpf(_speed, speed_now, 1.0 - exp(-15.0 * delta))
+	var backwards := _turn_toward(moved, delta)
 	var jog := jog_share(_speed)
 	var seconds := lerpf(WALK_SECONDS, JOG_SECONDS, jog)
 	# How much faster than its own pace the blended cycle has to run.
 	var pace := maxf(_speed, 0.3) * seconds / lerpf(WALK_METRES, JOG_METRES, jog)
+	if backwards:
+		pace = -pace
 	_tree.set(&"parameters/walk_pace/scale", pace * WALK_SECONDS / seconds)
 	_tree.set(&"parameters/jog_pace/scale", pace * JOG_SECONDS / seconds)
 	_tree.set(&"parameters/gait/blend_amount", jog)
 	_tree.set(&"parameters/moving/blend_amount", clampf(_speed / walking_from, 0.0, 1.0))
+
+
+## Turn part way toward where the person is really going. True if that's behind them.
+func _turn_toward(moved: Vector3, delta: float) -> bool:
+	var facing := (get_parent() as Node3D).global_basis.z
+	var angle := 0.0
+	if _speed > 0.3 and Vector2(moved.x, moved.z).length() > 0.0001:
+		angle = wrapf(atan2(moved.x, moved.z) - atan2(facing.x, facing.z), -PI, PI)
+	var backwards := absf(angle) > deg_to_rad(100.0)
+	if backwards:
+		angle -= signf(angle) * PI
+	var limit := deg_to_rad(max_turn_degrees)
+	_turned = lerpf(_turned, clampf(angle, -limit, limit), 1.0 - exp(-10.0 * delta))
+	rotation.y = _turned
+	return backwards
 
 
 ## How much of the jog to mix into the walk for a speed (0 = walk, 1 = jog), so that the

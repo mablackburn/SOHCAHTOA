@@ -24,6 +24,7 @@ albedo_color = Color(0.42, 0.27, 0.14, 1)
 
 [node name="Grandfather" type="Node3D"]
 script = ExtResource("1_grandfather")
+speaker_name = "Grandfather"
 
 [node name="Body" type="Node3D" parent="."]
 
