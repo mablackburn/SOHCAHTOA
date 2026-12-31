@@ -33,8 +33,6 @@ const AFTER_GIFT: Array[String] = [
 ## Seconds spent hopping for joy before setting off, and on getting home.
 @export var hop_time: float = 1.2
 @export var hop_height: float = 0.35
-## How much the body bobs with each step.
-@export var step_bob: float = 0.06
 
 var state: State = State.WAITING
 
@@ -43,7 +41,6 @@ var _route := PackedVector2Array()
 var _height_at: Callable
 var _next: int = 1
 var _hop_left: float = 0.0
-var _walk_time: float = 0.0
 var _lines: Array[String] = []  # what they're going through
 var _next_line: int = 0
 
@@ -122,8 +119,6 @@ func _process(delta: float) -> void:
 		lift = absf(sin(_hop_left / hop_time * TAU)) * hop_height  # two hops
 	elif state == State.WALKING:
 		_walk(delta)
-		_walk_time += delta
-		lift = absf(sin(_walk_time * walk_speed * 2.0)) * step_bob
 	_body.position.y = lift
 
 

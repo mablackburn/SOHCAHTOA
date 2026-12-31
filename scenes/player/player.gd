@@ -1,6 +1,6 @@
 class_name Player
 extends CharacterBody3D
-## Stand-in player: a floating capsule.
+## The player, with a stand-in body (PersonFigure) that walks and jogs by itself.
 ## Walks with the left stick or WASD, relative to the camera: pushing forward walks away
 ## from the camera. Turns smoothly to face where it's going.
 ## Its origin is at its feet. People are always visible, so it uses a normal material.
@@ -11,9 +11,6 @@ extends CharacterBody3D
 ## How quickly it turns to face its direction of travel (higher = snappier).
 @export var turn_sharpness: float = 12.0
 @export var gravity: float = 20.0
-## How high the capsule floats and bobs.
-@export var float_height: float = 1.25
-@export var bob_amount: float = 0.12
 
 ## The camera whose view movement is relative to. Set by the scene.
 var view: CameraRig
@@ -22,7 +19,6 @@ var can_move: bool = true
 
 @onready var _body: Node3D = $Body
 
-var _bob_time: float = 0.0
 var _leash_on: bool = false
 var _leash_point := Vector3.ZERO
 var _leash_radius: float = 0.0
@@ -116,6 +112,3 @@ func _physics_process(delta: float) -> void:
 	if wish.length() > 0.1:
 		var target_yaw := atan2(wish.x, wish.z)
 		_body.rotation.y = lerp_angle(_body.rotation.y, target_yaw, 1.0 - exp(-turn_sharpness * delta))
-
-	_bob_time += delta
-	_body.position.y = float_height + sin(_bob_time * 2.5) * bob_amount

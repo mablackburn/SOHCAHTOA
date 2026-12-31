@@ -1,29 +1,18 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scenes/people/farmer.gd" id="1_farmer"]
-
-[sub_resource type="CapsuleMesh" id="CapsuleMesh_body"]
-radius = 0.35
-height = 1.7
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_body"]
-albedo_color = Color(0.2, 0.4, 0.85, 1)
-
-[sub_resource type="BoxMesh" id="BoxMesh_nose"]
-size = Vector3(0.18, 0.15, 0.22)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_nose"]
-albedo_color = Color(0.2, 0.15, 0.1, 1)
+[ext_resource type="Script" path="res://scenes/people/person_figure.gd" id="2_figure"]
+[ext_resource type="PackedScene" path="res://assets/models/people/ual1.glb" id="3_model"]
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_brim"]
-top_radius = 0.6
-bottom_radius = 0.62
-height = 0.05
+top_radius = 0.29
+bottom_radius = 0.31
+height = 0.03
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_crown"]
-top_radius = 0.2
-bottom_radius = 0.32
-height = 0.28
+top_radius = 0.11
+bottom_radius = 0.15
+height = 0.17
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_straw"]
 albedo_color = Color(0.88, 0.72, 0.32, 1)
@@ -33,22 +22,20 @@ script = ExtResource("1_farmer")
 
 [node name="Body" type="Node3D" parent="."]
 
-[node name="Capsule" type="MeshInstance3D" parent="Body"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.85, 0)
-mesh = SubResource("CapsuleMesh_body")
-surface_material_override/0 = SubResource("StandardMaterial3D_body")
+[node name="Figure" type="Node3D" parent="Body"]
+script = ExtResource("2_figure")
+colour = Color(0.2, 0.4, 0.85, 1)
 
-[node name="Nose" type="MeshInstance3D" parent="Body"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.25, 0.36)
-mesh = SubResource("BoxMesh_nose")
-surface_material_override/0 = SubResource("StandardMaterial3D_nose")
+[node name="Model" parent="Body/Figure" instance=ExtResource("3_model")]
 
-[node name="HatBrim" type="MeshInstance3D" parent="Body"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.52, 0)
+[node name="OnHead" type="Node3D" parent="Body/Figure"]
+
+[node name="HatBrim" type="MeshInstance3D" parent="Body/Figure/OnHead"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.76, 0)
 mesh = SubResource("CylinderMesh_brim")
 surface_material_override/0 = SubResource("StandardMaterial3D_straw")
 
-[node name="HatCrown" type="MeshInstance3D" parent="Body"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.68, 0)
+[node name="HatCrown" type="MeshInstance3D" parent="Body/Figure/OnHead"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.85, 0)
 mesh = SubResource("CylinderMesh_crown")
 surface_material_override/0 = SubResource("StandardMaterial3D_straw")

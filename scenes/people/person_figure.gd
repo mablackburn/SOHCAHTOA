@@ -1,0 +1,101 @@
+class_name PersonFigure
+extends Node3D
+## A person's animated body (a stand-in mannequin; assets/models/people/LICENSE.txt).
+## Stands, walks or jogs to match how fast it's really carried over the ground, so whatever
+## moves the person needn't know about animation. Between a walk and a jog it blends the two
+## in step with each other, so the feet keep up at any speed.
+## Things worn go under a child called OnHead, placed as if the person stood upright; they
+## then follow the head.
+
+## One full cycle (two steps) of each animation: how long it takes and how far it goes.
+const WALK_SECONDS := 1.3333
+const WALK_METRES := 1.29
+const JOG_SECONDS := 0.9333
+const JOG_METRES := 5.45  # measured at the planted foot
+
+@export var colour := Color(0.95, 0.55, 0.15)
+## Up to this speed (metres per second) standing blends into walking.
+@export var walking_from: float = 0.5
+
+var _tree: AnimationTree
+var _last_at := Vector3.ZERO
+var _speed: float = 0.0
+
+
+func _ready() -> void:
+	_last_at = global_position
+	_paint()
+	_put_on_head()
+	_build_tree()
+
+
+func _physics_process(delta: float) -> void:
+	var moved := global_position - _last_at
+	_last_at = global_position
+	var speed_now := Vector2(moved.x, moved.z).length() / delta
+	if speed_now > 20.0:
+		return  # put somewhere else, not walking
+	_speed = lerpf(_speed, speed_now, 1.0 - exp(-15.0 * delta))
+	var jog := jog_share(_speed)
+	var seconds := lerpf(WALK_SECONDS, JOG_SECONDS, jog)
+	# How much faster than its own pace the blended cycle has to run.
+	var pace := maxf(_speed, 0.3) * seconds / lerpf(WALK_METRES, JOG_METRES, jog)
+	_tree.set(&"parameters/walk_pace/scale", pace * WALK_SECONDS / seconds)
+	_tree.set(&"parameters/jog_pace/scale", pace * JOG_SECONDS / seconds)
+	_tree.set(&"parameters/gait/blend_amount", jog)
+	_tree.set(&"parameters/moving/blend_amount", clampf(_speed / walking_from, 0.0, 1.0))
+
+
+## How much of the jog to mix into the walk for a speed (0 = walk, 1 = jog), so that the
+## blended stride covers the ground at that speed.
+static func jog_share(speed: float) -> float:
+	return clampf((speed * WALK_SECONDS - WALK_METRES)
+			/ ((JOG_METRES - WALK_METRES) + speed * (WALK_SECONDS - JOG_SECONDS)), 0.0, 1.0)
+
+
+func _paint() -> void:
+	var body := $Model.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	for surface: int in body.mesh.get_surface_count():
+		var paint := StandardMaterial3D.new()
+		paint.albedo_color = colour if surface == 0 else colour.darkened(0.35)
+		body.set_surface_override_material(surface, paint)
+
+
+func _put_on_head() -> void:
+	var worn := get_node_or_null(^"OnHead") as Node3D
+	if worn == null:
+		return
+	var skeleton := $Model.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	var head := BoneAttachment3D.new()
+	head.bone_name = "Head"
+	skeleton.add_child(head)
+	var upright := skeleton.get_bone_global_rest(skeleton.find_bone("Head"))
+	var place := (skeleton.global_transform * upright).affine_inverse() * worn.global_transform
+	worn.reparent(head, false)
+	worn.transform = place
+
+
+func _build_tree() -> void:
+	var blend := AnimationNodeBlendTree.new()
+	for clip: StringName in [&"Idle", &"Walk", &"Jog_Fwd"]:
+		var node := AnimationNodeAnimation.new()
+		node.animation = clip
+		blend.add_node(clip, node)
+	blend.add_node(&"walk_pace", AnimationNodeTimeScale.new())
+	blend.add_node(&"jog_pace", AnimationNodeTimeScale.new())
+	for mix: StringName in [&"gait", &"moving"]:
+		var node := AnimationNodeBlend2.new()
+		node.sync = true  # the one not showing keeps time, so they stay in step
+		blend.add_node(mix, node)
+	blend.connect_node(&"walk_pace", 0, &"Walk")
+	blend.connect_node(&"jog_pace", 0, &"Jog_Fwd")
+	blend.connect_node(&"gait", 0, &"walk_pace")
+	blend.connect_node(&"gait", 1, &"jog_pace")
+	blend.connect_node(&"moving", 0, &"Idle")
+	blend.connect_node(&"moving", 1, &"gait")
+	blend.connect_node(&"output", 0, &"moving")
+	_tree = AnimationTree.new()
+	_tree.tree_root = blend
+	$Model.add_child(_tree)
+	_tree.anim_player = _tree.get_path_to($Model/AnimationPlayer)
+	_tree.active = true

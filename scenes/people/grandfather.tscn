@@ -1,34 +1,23 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scenes/people/grandfather.gd" id="1_grandfather"]
-
-[sub_resource type="CapsuleMesh" id="CapsuleMesh_body"]
-radius = 0.36
-height = 1.55
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_coat"]
-albedo_color = Color(0.45, 0.16, 0.2, 1)
-
-[sub_resource type="BoxMesh" id="BoxMesh_nose"]
-size = Vector3(0.16, 0.14, 0.2)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_nose"]
-albedo_color = Color(0.2, 0.15, 0.1, 1)
+[ext_resource type="Script" path="res://scenes/people/person_figure.gd" id="2_figure"]
+[ext_resource type="PackedScene" path="res://assets/models/people/ual1.glb" id="3_model"]
 
 [sub_resource type="PrismMesh" id="PrismMesh_beard"]
-size = Vector3(0.42, 0.5, 0.16)
+size = Vector3(0.17, 0.28, 0.08)
 
 [sub_resource type="SphereMesh" id="SphereMesh_hair"]
-radius = 0.38
-height = 0.5
+radius = 0.125
+height = 0.2
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_white"]
 albedo_color = Color(0.93, 0.92, 0.88, 1)
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_stick"]
-top_radius = 0.035
-bottom_radius = 0.03
-height = 1.1
+top_radius = 0.02
+bottom_radius = 0.018
+height = 0.92
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_wood"]
 albedo_color = Color(0.42, 0.27, 0.14, 1)
@@ -38,27 +27,26 @@ script = ExtResource("1_grandfather")
 
 [node name="Body" type="Node3D" parent="."]
 
-[node name="Capsule" type="MeshInstance3D" parent="Body"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.78, 0)
-mesh = SubResource("CapsuleMesh_body")
-surface_material_override/0 = SubResource("StandardMaterial3D_coat")
+[node name="Figure" type="Node3D" parent="Body"]
+transform = Transform3D(0.94, 0, 0, 0, 0.94, 0, 0, 0, 0.94, 0, 0, 0)
+script = ExtResource("2_figure")
+colour = Color(0.45, 0.16, 0.2, 1)
 
-[node name="Hair" type="MeshInstance3D" parent="Body"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.42, -0.06)
+[node name="Model" parent="Body/Figure" instance=ExtResource("3_model")]
+
+[node name="OnHead" type="Node3D" parent="Body/Figure"]
+
+[node name="Hair" type="MeshInstance3D" parent="Body/Figure/OnHead"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.77, -0.03)
 mesh = SubResource("SphereMesh_hair")
 surface_material_override/0 = SubResource("StandardMaterial3D_white")
 
-[node name="Nose" type="MeshInstance3D" parent="Body"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0.38)
-mesh = SubResource("BoxMesh_nose")
-surface_material_override/0 = SubResource("StandardMaterial3D_nose")
-
-[node name="Beard" type="MeshInstance3D" parent="Body"]
-transform = Transform3D(1, 0, 0, 0, -1, 0, 0, 0, -1, 0, 0.88, 0.36)
+[node name="Beard" type="MeshInstance3D" parent="Body/Figure/OnHead"]
+transform = Transform3D(1, 0, 0, 0, -1, 0, 0, 0, -1, 0, 1.53, 0.11)
 mesh = SubResource("PrismMesh_beard")
 surface_material_override/0 = SubResource("StandardMaterial3D_white")
 
 [node name="Stick" type="MeshInstance3D" parent="Body"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 0.55, 0.2)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.34, 0.46, 0.07)
 mesh = SubResource("CylinderMesh_stick")
 surface_material_override/0 = SubResource("StandardMaterial3D_wood")
