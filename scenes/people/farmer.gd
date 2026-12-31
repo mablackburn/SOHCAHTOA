@@ -24,7 +24,7 @@ const HOME_AGAIN: String = "Home! I thought I'd never see it again. Come and see
 const GIFT: String = "Take my sighting staff! I plough straight by it. Look through the slit, and whatever sits on the thread is in one straight line with you, however far off. Show it to Grandfather, [b]northwest[/b] in the square: he'll draw you how it works. Then try it at the river, out [b]west[/b]."
 const AFTER_GIFT: Array[String] = [
 	"Straight lines, that's all it knows. It won't tell you how far.",
-	"The hamlet folk are stuck across the river, out [b]west[/b]. The bridge is sound, but nobody will cross a bridge they can't see. Last I saw, they were stood on the bank waving poles about."]
+	"The hamlet folk are stuck across the river, out [b]west[/b]. The bridge is sound, but nobody will cross a bridge they can't see. Somebody will have to be brave and go to them."]
 
 @export var walk_speed: float = 2.5
 ## How quickly the farmer turns to face where they're going (higher = snappier).

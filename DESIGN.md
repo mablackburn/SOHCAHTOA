@@ -144,7 +144,7 @@ The player picks how much of the paperwork they want to do. **The fieldwork is t
 
 ### Grandfather's survey stones
 
-- When he made the great map, Grandfather set **carved stones with brass caps**, like the founding markers, **in pairs** at places worth coming back to. The white hides them until the player comes close (or maps the land they stand on); a stone found stays found. Grandfather says roughly where they are.
+- When he made the great map, Grandfather set **carved stones with brass caps**, like the founding markers, **in pairs** at places worth coming back to. The white hides them until the player comes close (or maps the land they stand on); a stone found stays found. The pair on the river's far bank only shows once its land is mapped. Grandfather says roughly where they are.
 - A stone starts out unknown. Once it's been measured in properly it's **known for good**: it can't be pulled up, and a bad reading later doesn't undo it. From a pair of known stones the player can start a new survey, so no one has to measure all the way from the founding triangle again.
 - So each pair works as a foothold, and reaching the next one is a natural goal. Now: along the west road, each side of the river, two pairs along the farm road, and at the farm. Every new region gets a pair.
 - On the map page they're △, like the founding corners. Grandfather tells the player about them.
@@ -250,7 +250,7 @@ Every part of real map making should have its own step in play, so the clinomete
 - The farmer gives it to the player once they're home (they plough straight by it).
 - It's a real kind of instrument: a bar with a slit at one end and a thread at the other, which surveyors call an alidade when it lies on a drawing table. Here it's on a pole. It measures nothing: it shows whether things are in one straight line, as far as the eye can see.
 - In play (first person): stand it at a stake or on open ground, and shuffle until two things sit on the thread, one behind the other. Write it down. That drives a stake where the staff stands, and the prompt says so.
-- **The map only cares whether it's accurate, not how it was done.** Every reading or sighting is a line the point must be on: a chain reading is a circle, a sighting is a straight line. Where any two cross at 20° or more, the point is fixed. So a stake in line with the pole from two places, or a line and one chain reading, both work.
+- **The map only cares whether it's accurate, not how it was done.** Every reading or sighting is a line the point must be on: a chain reading is a circle, a sighting is a straight line. Where any two cross at 20° or more, the point is fixed. So a stake in line with the far one from two places, or a line and one chain reading, both work.
 - A good sighting between two fixed points counts as a known side, so land can fill in across water nobody has crossed. A sighting that's off (more than 0.5°, tunable) keeps the land white, like a wrong reading.
 - **Grandfather draws it.** The first time the player visits him with the staff, he sketches the whole method in four small pictures. It opens at once and stays as a page in the journal, to look at by the river. **Next to build:** the journal gets a page for each tool, the chain included, holding his drawings and what's been learned about it.
 - In Explore mode an accurate sighting draws its line on the map page as soon as it's taken; an inaccurate one leaves nothing.
@@ -260,8 +260,9 @@ Every part of real map making should have its own step in play, so the clinomete
 ### The river
 
 - About 25 m wide, more than the 20 m chain. Nobody can walk into water; crossing it freely waits for the boat.
-- **The bridge is always there to walk over,** mapped or not, level with the banks. The hamlet folk won't cross a bridge they can't see, so they stand on the far bank holding marker poles: blank land shows nothing to sight, but people always show.
-- Two ways to measure across: sight lines from this bank with the staff, or, more slowly, the chain with stakes driven into the bridge in short zigzag pairs. Both are honest measuring, so both count.
+- **The bridge is always there to walk over,** mapped or not, level with the banks. The hamlet folk won't cross a bridge they can't see, so two of them stand on the far bank, the only sign from this side that there's anything there.
+- **The first bold step (decided):** there's nothing on the far bank to measure to, so the player has to walk out over the bridge into the white and drive a stake there. This is where the game teaches, early on, that a map begins by going somewhere you can't see. Grandfather says so when the player first reaches the river, cheers when the far stake goes in, and draws it. The two old stones on that bank stay hidden until its land is mapped, so they can't stand in for the stake.
+- Two ways to measure across, once a stake stands over there: sight lines to it from this bank with the staff, or, more slowly, the chain with stakes driven into the bridge in short zigzag pairs. Both are honest measuring, so both count.
 - The boat comes later, for the coast and longer trips. **Open question:** the rest of the river's design.
 
 ### Stakes: a limited bag

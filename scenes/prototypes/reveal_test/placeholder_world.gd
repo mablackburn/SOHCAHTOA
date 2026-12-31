@@ -82,26 +82,31 @@ const FOLK: Array[Dictionary] = [
 		"white": ["Did you come over the bridge? You're braver than any of us. Good luck!"], "mapped": ["Look at the colours! I'd nearly forgotten green. Good luck with the rest."],
 		"answers": [["Is there an old hut near here?", "Grandfather's? Follow the road from the bridge and you'll come to it before you come to us."]]},
 ]
-const POLE_HOLDERS: Array[Dictionary] = [
-	{"name": "The fisher",
-		"white": ["You crossed it! I've stood here waving this pole for days, so somebody could find us. Good luck!"], "mapped": ["I can see the bridge! And the other side! Good luck, surveyor."],
-		"answers": [["Why the pole?", "Grandfather always said to stand where you can be seen, and stand still. So I'm standing still."]]},
-	{"name": "The miller",
+## Hamlet folk at the far end of the bridge, who won't cross what they can't see. Seen from this bank,
+## they're the only sign that there's anything over there. BANK_FOLK_AT: how far along the bridge's
+## line from its middle, and how far to its side (upstream is negative).
+const BANK_FOLK: Array[Dictionary] = [
+	{"name": "The fisher", "colour": Color(0.15, 0.5, 0.75),
+		"white": ["You walked over! Through all that! Nobody's done that since the white came. Good luck, surveyor!"], "mapped": ["I can see the bridge! And the other side! Good luck, surveyor."],
+		"answers": [["Why don't you cross?", "Over a bridge I can't see? Not me. Put it on your map and I'll dance across."], ["Can I put a stake here?", "Put it anywhere you like! It'll be the only thing standing on this side."]]},
+	{"name": "The miller", "colour": Color(0.7, 0.3, 0.55),
 		"white": ["Hello! Mind the water, it's there even when it isn't. Good luck!"], "mapped": ["Now that's a river. Good luck with your map!"],
-		"answers": [["Can I use your pole?", "It stays with me, but look at it all you like. That's what it's for."]]},
+		"answers": [["What's out this way?", "Grandfather's old hut, and then us, if you keep to the road. I think. It's been a while since I saw a road."]]},
 ]
+const BANK_FOLK_AT: Array[Vector2] = [Vector2(16.5, 1.2), Vector2(17.5, -18.8)]
 const FARMER_SCENE: PackedScene = preload("res://scenes/people/farmer.tscn")
 const BRIDGE_SCENE: PackedScene = preload("res://scenes/world/bridge.tscn")
 ## The west road, as far as the river, and on from the far bank to the hamlet.
 const HAMLET_PATH: Array[Vector2] = [Vector2(-9, 6), Vector2(-30, 15), Vector2(-55, 26), Vector2(-72, 38), BRIDGE_MIDDLE - BRIDGE_ALONG * BRIDGE_HALF_LENGTH]
 const HAMLET_PATH_FAR: Array[Vector2] = [BRIDGE_MIDDLE + BRIDGE_ALONG * BRIDGE_HALF_LENGTH, Vector2(-121, 45), Vector2(-132, 64)]
-## Hamlet folk holding up marker poles on the far bank, to sight across the water: how far along
-## the bridge's line from its middle, and how far to its side (upstream is negative).
+## Where hamlet folk once held up poles to sight from this bank. Taken away, so that the player has to
+## cross and drive a stake; kept because saved games refer to landmarks by their order. A game that
+## had already measured one keeps it, drawn as a stake.
 const POLES: Array[Vector2] = [Vector2(16.0, 1.0), Vector2(17.0, -19.0)]
 ## Grandfather's survey stones, from when he made the great map: a pair at each place worth
 ## starting from again, far enough apart to measure on from and within one chain of each other.
 ## Once measured in they're known for good. The river pair is wide enough for two sight lines to
-## the same pole to cross properly. Saved games go by their order: add new ones at the end.
+## the same stake to cross properly. Saved games go by their order: add new ones at the end.
 const STONES: Array[Vector2] = [
 	Vector2(-40.7, 25.4), Vector2(-44.9, 15.2),  # west road
 	Vector2(-81.7, 49.7), Vector2(-80.6, 34.8),  # this side of the river
@@ -417,44 +422,34 @@ func _build_paths() -> void:
 	bridge = BRIDGE_SCENE.instantiate()
 	add_child(bridge)
 	bridge.setup(self)
-	_add_pole_holders()
+	_add_bank_folk()
 
 
-## People from the hamlet, who won't cross a bridge they can't see, holding up tall poles for the
-## player to sight. The far bank is blank paper until it's mapped, but people and what they hold show.
-func _add_pole_holders() -> void:
+## The people on the far bank, and the landmarks. The two stones over there stay hidden until their
+## land is mapped, so the first thing to measure to on that side is a stake the player drove.
+func _add_bank_folk() -> void:
 	SurveyMap.clear_landmarks()
-	var colours: Array[Color] = [Color(0.15, 0.5, 0.75), Color(0.7, 0.3, 0.55)]
-	for i: int in POLES.size():
-		var foot := bridge_point(POLES[i].x, POLES[i].y)
-		SurveyMap.add_landmark(foot, false)
-		# Red and white bands, like a real surveyor's pole, with a flag on top.
-		for band: int in 6:
-			var piece := CylinderMesh.new()
-			piece.top_radius = 0.045
-			piece.bottom_radius = 0.045
-			piece.height = 0.5
-			_add_plain(piece, Color(0.85, 0.12, 0.1) if band % 2 == 0 else Color(0.97, 0.96, 0.92), foot + Vector3(0, 0.25 + band * 0.5, 0))
-		var flag := BoxMesh.new()
-		flag.size = Vector3(0.03, 0.4, 0.6)
-		_add_plain(flag, Color(0.85, 0.12, 0.1), foot + Vector3(0, 2.8, 0.3))
-		_add_townsperson(POLE_HOLDERS[i], colours[i], bridge_point(POLES[i].x + 0.55, POLES[i].y + 0.15))
+	for i: int in BANK_FOLK.size():
+		_add_townsperson(BANK_FOLK[i], BANK_FOLK[i]["colour"], bridge_point(BANK_FOLK_AT[i].x, BANK_FOLK_AT[i].y))
+	for pole: Vector2 in POLES:
+		SurveyMap.add_landmark(bridge_point(pole.x, pole.y), false)
 	for spot: Vector2 in STONES:
-		SurveyMap.add_landmark(ground_point(spot.x, spot.y), true)  # drawn by the station markers
+		var at := ground_point(spot.x, spot.y)
+		SurveyMap.add_landmark(at, true, is_over_river(at))  # drawn by the station markers
 
 
-## A shape that always shows, for people and what they carry.
-func _add_plain(mesh: Mesh, colour: Color, at: Vector3) -> void:
-	var material := StandardMaterial3D.new()
-	material.albedo_color = colour
-	var instance := MeshInstance3D.new()
-	instance.mesh = mesh
-	instance.material_override = material
-	instance.position = at
-	instance.add_to_group(WhiteFog.FADES)
-	instance.add_to_group(WhiteFog.THROUGH_FOG)
-	add_child(instance)
+## How far a place is along the bridge's line from the middle of the river: negative on the town's side.
+func along_bridge(at: Vector3) -> float:
+	return (Vector2(at.x, at.z) - BRIDGE_MIDDLE).dot(BRIDGE_ALONG)
 
+
+## Whether a place is on the far bank, near the bridge.
+func is_over_river(at: Vector3) -> bool:
+	return along_bridge(at) > RIVER_HALF_WIDTH and is_near_bridge(at)
+
+
+func is_near_bridge(at: Vector3) -> bool:
+	return Vector2(at.x, at.z).distance_to(BRIDGE_MIDDLE) < 45.0
 
 # --- Town --------------------------------------------------------------------
 
@@ -800,6 +795,8 @@ func _add_grandfather() -> void:
 	grandfather.add_to_group(WhiteFog.THROUGH_FOG)
 	grandfather.add_to_group(WhiteFog.FADES)
 	grandfather.position = ground_point(GRANDFATHER_AT.x, GRANDFATHER_AT.y) + Vector3(0, 0.1, 0)
+	grandfather.is_over_river = is_over_river
+	grandfather.is_at_river = func(at: Vector3) -> bool: return along_bridge(at) < 0.0 and along_bridge(at) > -26.0 and is_near_bridge(at)
 
 
 ## The farmer cut off from their farm: walks home once the way there can be seen.

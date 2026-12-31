@@ -419,11 +419,11 @@ func _add_demo_farm_survey() -> void:
 	_add_demo_strip(_world.farmer_route(), 4, first, second)
 
 
-## Map the way to Grandfather's old hut: across the river to the two stones on the far bank with
-## the staff, then on with the chain.
+## Map the way to Grandfather's old hut: across the river to two stakes driven on the far bank,
+## placed with the staff, then on with the chain.
 func _add_demo_hut_survey() -> void:
-	_add_demo_river_survey([6, 7])
-	var ends := _add_demo_strip(_world.hut_route(), 5, SurveyMap.station_for_landmark(7), SurveyMap.station_for_landmark(6))
+	var far := _add_demo_river_survey(2)
+	var ends := _add_demo_strip(_world.hut_route(), 5, far[1], far[0])
 	# Then off the road, round the table.
 	var by_table := PlaceholderWorld.CLINOMETER_AT
 	for offset: Vector2 in [Vector2(0.5, 3), Vector2(-0.5, -3), Vector2(-2.5, 3.5)]:
@@ -433,10 +433,10 @@ func _add_demo_hut_survey() -> void:
 		ends = Vector2i(ends.y, stake)
 
 
-## Map the west road down to the river with the chain, then place some landmarks on the far bank
-## (the first pole, unless told otherwise) with the staff, each from two spots that line up with a
-## stake and the landmark.
-func _add_demo_river_survey(spots: Array = [0]) -> void:
+## Map the west road down to the river with the chain, walk over and drive one or two stakes
+## on the far bank, and place them with the staff, each from two spots that line up with a stake on
+## this bank and the far one. Returns the far stakes.
+func _add_demo_river_survey(count: int = 1) -> Array[int]:
 	SurveyMap.set_staff(true)
 	var first := SurveyMap.add_station(_world.ground_point(-24, 4))
 	_demo_measure(0, first)
@@ -449,14 +449,18 @@ func _add_demo_river_survey(spots: Array = [0]) -> void:
 	var up := _demo_stake_from(ends, _world.bridge_point(-16, -7))
 	var down := _demo_stake_from(ends, _world.bridge_point(-16, 8))
 	_demo_measure(up, down)
-	for spot: int in spots:
-		var far := SurveyMap.landmark_spots[spot]
+	var over: Array[int] = []
+	for k: int in count:
+		var far := _world.bridge_point(16.0, 0.5) if count == 1 else _world.bridge_point(18.0, 7.0 if k == 0 else -7.0)
+		var target := _demo_stake(Vector2(far.x, far.z))
+		over.append(target)
 		for ahead: int in [up, down]:
 			# Straight back from it through this stake, where the two line up.
 			var from := SurveyMap.positions[ahead]
 			var back := (from - far).normalized() * 7.0
 			var stand := _demo_stake_from(Vector2i(up, down), from + back)
-			SurveyMap.record_sighting(stand, ahead, SurveyMap.station_for_landmark(spot), 0)
+			SurveyMap.record_sighting(stand, ahead, target, 0)
+	return over
 
 
 ## A stake measured from two others.

@@ -32,7 +32,12 @@ var _good_line := StandardMaterial3D.new()
 var _bad_line := StandardMaterial3D.new()
 var _line_mesh := ImmediateMesh.new()
 var _lines := MeshInstance3D.new()
+## Far off, a stake is never drawn thinner than this share of the screen's height, so it can still be
+## sighted across a river. It stays centred, so aiming at it is as true as ever.
+const THINNEST_ON_SCREEN: float = 0.006
+
 var _markers := Node3D.new()
+var _stakes: Array[MeshInstance3D] = []  # the rods and their bands
 
 
 func _ready() -> void:
@@ -73,18 +78,30 @@ func _ready() -> void:
 	_rebuild()
 
 
+func _process(_delta: float) -> void:
+	var camera := get_viewport().get_camera_3d()
+	if camera == null:
+		return
+	var per_metre := 2.0 * tan(deg_to_rad(camera.fov) * 0.5) * THINNEST_ON_SCREEN
+	for stake: MeshInstance3D in _stakes:
+		var wide := maxf(per_metre * camera.global_position.distance_to(stake.position) / (_stake_mesh.top_radius * 2.0), 1.0)
+		if absf(stake.scale.x - wide) > 0.01:
+			stake.scale = Vector3(wide, 1.0, wide)
+
+
 func _rebuild() -> void:
 	for child: Node in _markers.get_children():
 		child.queue_free()
+	_stakes.clear()
 	for i: int in SurveyMap.positions.size():
 		var base: Vector3 = SurveyMap.positions[i]
-		if SurveyMap.pulled[i] or SurveyMap.landmark[i] or i == hidden_station:
+		if SurveyMap.pulled[i] or (SurveyMap.landmark[i] and _is_stone(i)) or i == hidden_station:
 			continue  # back in the bag, or something that was already standing there
 		if SurveyMap.permanent[i]:
 			_add_pillar(base)
 		else:
-			_add_mesh(_stake_mesh, _red, base + Vector3(0, STAKE_HEIGHT * 0.5, 0))
-			_add_mesh(_stake_band, _band_white, SurveyMap.mark_position(i))
+			_stakes.append(_add_mesh(_stake_mesh, _red, base + Vector3(0, STAKE_HEIGHT * 0.5, 0)))
+			_stakes.append(_add_mesh(_stake_band, _band_white, SurveyMap.mark_position(i)))
 	# The survey stones the player has found, whether or not they've been measured to yet.
 	for spot: int in SurveyMap.landmark_spots.size():
 		var base := SurveyMap.landmark_spots[spot]
@@ -168,3 +185,9 @@ func _label(at: Vector3, text: String, color: Color) -> Label3D:
 	label.outline_modulate = Color(1, 1, 1)
 	label.no_depth_test = true
 	return label
+
+
+## Stones are drawn from their spots, whether or not they're stations.
+func _is_stone(station: int) -> bool:
+	var spot := SurveyMap.landmark_spots.find(SurveyMap.positions[station])
+	return spot >= 0 and SurveyMap.landmark_is_stone[spot]

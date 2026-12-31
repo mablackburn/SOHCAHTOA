@@ -40,6 +40,8 @@ var landmark: Array[bool] = []
 var landmark_spots := PackedVector3Array()
 ## Which of those are Grandfather's survey stones (drawn like the founding markers).
 var landmark_is_stone: Array[bool] = []
+## Stones that can't be found by walking up to them, only by mapping their land.
+var landmark_needs_map: Array[bool] = []
 ## Landmarks that have been fixed once: spot -> true. They stay known for good, whatever is
 ## measured or pulled up later, so the player always has them to start from again.
 var established: Dictionary = {}
@@ -145,17 +147,19 @@ func add_station(position: Vector3, is_permanent: bool = false) -> int:
 func clear_landmarks() -> void:
 	landmark_spots.clear()
 	landmark_is_stone.clear()
+	landmark_needs_map.clear()
 
 
-func add_landmark(at: Vector3, is_stone: bool) -> void:
+func add_landmark(at: Vector3, is_stone: bool, needs_map: bool = false) -> void:
 	landmark_spots.append(at)
 	landmark_is_stone.append(is_stone)
+	landmark_needs_map.append(needs_map)
 
 
 ## Standing at a landmark makes it a station, so the chain can hook to it like a stake.
 func meet_landmarks(near: Vector3, distance: float) -> void:
 	for spot: int in landmark_spots.size():
-		if SurveyMath.ground_distance(landmark_spots[spot], near) <= distance:
+		if SurveyMath.ground_distance(landmark_spots[spot], near) <= distance and is_landmark_shown(spot):
 			station_for_landmark(spot)
 
 
@@ -167,16 +171,16 @@ func existing_landmark_station(spot: int) -> int:
 	return -1
 
 
-## Whether a landmark can be seen at all: anything people hold, and stones the player has found,
-## or whose land has been brought back.
+## Whether a landmark can be seen at all: a stone the player has found, or whose land has been brought
+## back. The old marker poles are gone, but a game that had measured one keeps it.
 func is_landmark_shown(spot: int) -> bool:
-	return not landmark_is_stone[spot] or found_stones.has(spot)
+	return found_stones.has(spot) if landmark_is_stone[spot] else existing_landmark_station(spot) >= 0
 
 
 ## Coming close to a survey stone finds it, for good. So does mapping the land it stands on.
 func find_stones(near: Vector3, distance: float) -> void:
 	for spot: int in landmark_spots.size():
-		if landmark_is_stone[spot] and not found_stones.has(spot) and SurveyMath.ground_distance(landmark_spots[spot], near) <= distance:
+		if landmark_is_stone[spot] and not landmark_needs_map[spot] and not found_stones.has(spot) and SurveyMath.ground_distance(landmark_spots[spot], near) <= distance:
 			found_stones[spot] = true
 			changed.emit()
 
@@ -203,7 +207,7 @@ func seen_through_white(at: Vector3, eye: Vector3) -> float:
 ## The same for something known to stand in the white.
 func fades_to(at: Vector3, eye: Vector3) -> float:
 	var far := settings.white_see_distance
-	return 1.0 - smoothstep(far * 0.6, far, SurveyMath.ground_distance(at, eye))
+	return 1.0 - smoothstep(far * 0.85, far, SurveyMath.ground_distance(at, eye))
 
 
 ## The station for a landmark spot, added the first time it's asked for. -1 if there's no room.
@@ -624,6 +628,10 @@ func _rebuild() -> void:
 			good_sightings.append(Vector4i(s["stand"], s["reference"], s["target"], s["turns"]))
 			sighted_pairs.append(to_target)
 			sighted_pairs.append(Vector2i(mini(s["stand"], s["reference"]), maxi(s["stand"], s["reference"])))
+			if s["turns"] == 0:
+				# The rest of the same line, from the near thing to the far one. Without it, shapes
+				# that use both ends double back on themselves and may never fill.
+				sighted_pairs.append(Vector2i(mini(s["reference"], s["target"]), maxi(s["reference"], s["target"])))
 		else:
 			bad_pairs.append(to_target)
 	# The founding corners are only known once the founding triangle is on the map.

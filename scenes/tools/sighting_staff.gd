@@ -44,7 +44,7 @@ const BRASS := Color(0.72, 0.56, 0.26)
 @export var aim_stick_speed: float = 40.0
 ## How far it can be shuffled from where it was first stood.
 @export var shuffle_range: float = 6.0
-## How far off the player can make out a stake or a marker pole.
+## How far off the player can make out a stake or a stone.
 @export var eye_range: float = 80.0
 
 ## Set by the scene.

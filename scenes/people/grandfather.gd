@@ -51,14 +51,20 @@ const SLOPE_WITH_TOOL: Array[String] = [
 	"That's a slope, and you only read the chain! Look back with the clinometer, and the extra comes off.",
 	"A slope again. Look back along it with the clinometer."]
 ## About his survey stones, whichever tools the player has.
-const STONES: String = "Carved, with brass caps, like the ones in the square. The white has them now, so you won't see one until you're nearly on top of it. I set them in pairs when I made the great map: along the [b]west[/b] road, at the river, and on the way to the farm. Measure one in from two places you're sure of and it's yours for good. Then pull up all the stakes you like: you can start again from there."
-const HILLS: String = "For hills you want my clinometer. It tells you how steep the ground is, so you can take the extra back off. I left it at my old hut, out [b]west[/b], over the river. The bridge is still there, whether you can see it or not. Mapping your way across is another matter: that river's wider than your chain."
+const STONES: String = "Carved, with brass caps, like the ones in the square. The white has them now, so you won't see one until you're nearly on top of it. I set them in pairs when I made the great map: along the [b]west[/b] road, at the river, and on the way to the farm. The two on the far bank are buried deep: you'll only see those once that land's on your map. Measure one in from two places you're sure of and it's yours for good. Then pull up all the stakes you like: you can start again from there."
+const HILLS: String = "For hills you want my clinometer. It tells you how steep the ground is, so you can take the extra back off. I left it at my old hut, out [b]west[/b], over the river. The bridge is still there, whether you can see it or not. Mapping your way across is another matter. The river's wider than your chain, and there's nothing on the far side to measure to until you walk over and put it there."
 ## With the clinometer but not the farmer's staff.
 const FARMER_HAS_STAFF: String = "If you want to see further than twenty metres, the farmer has a staff for it. Their farm's [b]southeast[/b] of the square, if you'll see them home."
 const CHAIN: String = "That's only the old well chain, you know. It was made to drop straight down and find the water, which is what the brass tags are for. Nobody meant it for maps! But on flat ground it's honest, and it's what we have."
 const FIXING: String = "One distance only tells you how far. Measure to the same stake from two places you're sure of, and there's just one spot it can be. Then you're sure of that one too."
 const NEXT_TOOL: String = "Twenty metres at a time is slow going. The farmer has a staff that sees a straight line as far as you can. See them home first: their road runs [b]southeast[/b] from the square, flat all the way. The chain will get you there."
-const TRY_RIVER: String = "Take that staff [b]west[/b], to the river. You don't have to cross a river to know where the other side is. From two places on this bank, find a straight line to the same pole. Where the lines cross, there it stands."
+const TRY_RIVER: String = "Take that staff [b]west[/b], to the river. There's nothing on the far side to measure to, so you must put it there. Go boldly! Over the bridge, into the white, and drive a stake. Then come back, and find a straight line to it from two places on this bank. Where the lines cross, there it stands."
+## Called out when the player first comes to the river, and when they've driven a stake over there.
+const AT_RIVER: String = "That's the river! There's nothing over there to measure to, not until you put it there. So go boldly: walk [b]west[/b] over the bridge, right out into the white, and drive a stake. The bridge will hold you, seen or not."
+const STAKED_FAR: String = "You did it! You walked where there's nothing to see, and now there's something. That's how every map begins. Come back to this bank and measure to that stake."
+const ABOUT_RIVER: Array[String] = [
+	"You can't measure to nothing. Somebody has to walk out there first and stand a stake in it. I was afraid every time, and I went every time.",
+	"Once your stake's over there, you've two ways. Sight it with the staff from two places on this bank. Or stake your way over the bridge, one short chain at a time."]
 const WHOLE_ISLAND: String = "Now the hills are yours too. With that and the chain you could map this whole island, one leg at a time. Everything else you find just makes it quicker."
 ## What he says when there's nothing new.
 const GREETINGS: Array[String] = ["Back again? Good. What is it you want to know?", "Sit a moment. How does the map look?", "Ah, my surveyor. What's the trouble?"]
@@ -76,7 +82,7 @@ const ABOUT_CLINOMETER: Array[String] = [
 	"Why's the band as high as the tripod? So your eye runs level with the ground, up the hill or down it. Look at the top of the stake instead and you've measured a steeper hill than the one you're on.",
 	"What you measured up there before is still wrong, mind. Measure it again."]
 const DRAW_AGAIN: String = "Here, have another look. Mind you don't lose it!"
-const SKETCH: String = "There, that's the way of it. Keep the drawing, it's in your journal. Now take that staff [b]west[/b], to the river!"
+const SKETCH: String = "There, that's the way of it. Keep the drawing, it's in your journal. Now take that staff [b]west[/b], to the river. And be bold: the first stake goes on the far side, out in the white!"
 const FOUND_TOOL: String = "You found my clinometer! It stands on its three legs at your stake. Look back along the chain to the white band on the other stake, and the string shows you the slope. Try it on any hill you like!"
 
 ## How far away (metres) the player can still hear him: the town, both
@@ -90,6 +96,9 @@ const FOUND_TOOL: String = "You found my clinometer! It stands on its three legs
 
 ## Set by the scene.
 var player: Node3D
+## func(at: Vector3) -> bool: on the far bank; on this one, by the bridge.
+var is_over_river: Callable
+var is_at_river: Callable
 
 var _fault_counts: Dictionary = {}  # SurveyMath.ReadingFault -> int
 var _hanging_count: int = 0
@@ -101,6 +110,9 @@ var _greeted: int = 0
 var _told: Dictionary = {}  # what he has been asked about -> how many times
 var _on_tools: bool = false  # the player is asking about their tools
 var _has_drawn: bool = false
+var _seen_river: bool = false  # the player has been there
+var _staked_far: bool = false  # and driven a stake on the far side
+var _loaded_on: int = -1  # the frame a saved game was loaded: what's in it isn't news
 
 @onready var _body: Node3D = $Body
 
@@ -118,6 +130,14 @@ func _on_survey_changed() -> void:
 			on_staff_sighted(SurveyMath.SightFault.NARROW)
 			break
 	_narrow_seen = narrow
+	if not _staked_far and is_over_river.is_valid():
+		for station: int in SurveyMap.station_count():
+			if SurveyMap.is_players_stake(station) and is_over_river.call(SurveyMap.positions[station]):
+				_staked_far = true
+				_seen_river = true
+				if _in_earshot() and Engine.get_process_frames() != _loaded_on:
+					said.emit(STAKED_FAR)
+				break
 
 
 ## The most useful thing first: the drawing, then whatever last went wrong, then where to go next
@@ -157,12 +177,15 @@ func options() -> Array[Array]:
 			tools.append([&"hills", "What would I need for hills?"])
 		tools.append([&"back", "Something else."])
 		return tools
-	return [
+	var list: Array[Array] = [
 		[&"next", "What should I do next?"],
 		[&"fixing", "How do I place a stake on the map?"],
 		[&"tools", "Tell me about my tools."],
 		[&"stones", "What about your old stones?"],
 	]
+	if _seen_river:
+		list.insert(1, [&"river", "How do I measure over the river?"])
+	return list
 
 
 func choose(id: StringName) -> void:
@@ -171,6 +194,7 @@ func choose(id: StringName) -> void:
 		&"fixing": said.emit(FIXING)
 		&"stones": said.emit(STONES)
 		&"hills": said.emit(HILLS)
+		&"river": _tell(id, ABOUT_RIVER)
 		&"chain": _tell(id, ABOUT_CHAIN)
 		&"staff": _tell(id, ABOUT_STAFF)
 		&"clinometer": _tell(id, ABOUT_CLINOMETER)
@@ -250,7 +274,8 @@ func on_tool_found() -> void:
 ## For SaveGame: what he has said and explained, so he carries on from there.
 func save_state() -> Dictionary:
 	return {"faults": _fault_counts, "hanging": _hanging_count, "staff_faults": _staff_counts, "narrow": _narrow_seen,
-			"news": _news, "advised_for": _advised_for, "told": _told, "has_drawn": _has_drawn}
+			"news": _news, "advised_for": _advised_for, "told": _told, "has_drawn": _has_drawn,
+			"seen_river": _seen_river, "staked_far": _staked_far}
 
 
 ## Before the survey is loaded, so he doesn't remark on narrow crossings he has already seen.
@@ -263,6 +288,9 @@ func load_state(state: Dictionary) -> void:
 	_advised_for = state.get("advised_for", -1)
 	_told = state.get("told", {})
 	_has_drawn = state.get("has_drawn", false)
+	_seen_river = state.get("seen_river", false)
+	_staked_far = state.get("staked_far", false)
+	_loaded_on = Engine.get_process_frames()
 
 
 func has_drawn_sketch() -> bool:
@@ -274,6 +302,9 @@ func _in_earshot() -> bool:
 
 
 func _process(delta: float) -> void:
+	if not _seen_river and player != null and is_at_river.is_valid() and is_at_river.call(player.global_position):
+		_seen_river = true
+		said.emit(AT_RIVER)
 	if player == null or distance_to(player.global_position) > notice_range:
 		return
 	var to_player := player.global_position - global_position
