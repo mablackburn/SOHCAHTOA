@@ -36,6 +36,19 @@ var has_tripod: bool = false:
 		has_tripod = value
 		_tripod.visible = value
 
+## Whether the front is rolled up, to look inside (PackView).
+var open: bool = false
+## The tool on the tripod, which shows at the top of it (ToolModels); &"" for none.
+var mounted: StringName = &"":
+	set(value):
+		mounted = value
+		for old: Node in _mounted_at.get_children():
+			old.queue_free()
+		if value != &"":
+			_mounted_at.add_child(ToolModels.make(value, ToolKit.size_of(value)))
+
+var _front := Node3D.new()
+var _mounted_at := Node3D.new()
 var _stakes := Node3D.new()
 var _tripod := Node3D.new()
 var _loops := Node3D.new()
@@ -52,6 +65,18 @@ func _ready() -> void:
 	_tripod.visible = has_tripod
 	SurveyMap.changed.connect(_update_stakes)
 	_update_stakes()
+
+
+## Rolls up like the door of a tent, out of the way at the top.
+func _process(delta: float) -> void:
+	var rolled := 0.06 if open else 1.0
+	if not is_equal_approx(_front.scale.y, rolled):
+		_front.scale.y = move_toward(_front.scale.y, rolled, delta * 2.6)
+
+
+## Where the chain hangs from, in the world, as drawn.
+func chain_hook() -> Vector3:
+	return _loops.get_global_transform_interpolated().origin
 
 
 ## As many stakes in the pocket as the player has left.
@@ -77,11 +102,15 @@ func _build_bag() -> void:
 	for side: float in [-1.0, 1.0]:
 		_box(self, Vector3(WALL, SIZE.y, SIZE.z), CANVAS, middle + Vector3(side * (SIZE.x - WALL) * 0.5, 0, 0))
 		_box(self, Vector3(SIZE.x, WALL, SIZE.z), CANVAS, middle + Vector3(0, side * (SIZE.y - WALL) * 0.5, 0))
-	_box(self, Vector3(SIZE.x, SIZE.y, WALL), LINING, Vector3(0, 0, -WALL * 0.5))
+	# The lining stands off the player's back, which bends into the bag a little.
+	_box(self, Vector3(SIZE.x - WALL, SIZE.y - WALL, WALL), LINING, Vector3(0, 0, -0.045))
+	_front.name = "Front"
+	_front.position = Vector3(0, SIZE.y * 0.5, -SIZE.z)
+	_front.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(_front)
 	var front := Node3D.new()
-	front.name = "Front"
-	front.position = Vector3(0, 0, -SIZE.z)
-	add_child(front)
+	front.position.y = -SIZE.y * 0.5  # so that it rolls up from the bottom
+	_front.add_child(front)
 	_box(front, Vector3(SIZE.x, SIZE.y, WALL), CANVAS, Vector3.ZERO)
 	# A smaller pocket on the front, its zip, and two straps with buckles.
 	_box(front, Vector3(SIZE.x * 0.78, SIZE.y * 0.38, 0.035), CANVAS_DARK, Vector3(0, -SIZE.y * 0.22, -0.02))
@@ -126,6 +155,9 @@ func _build_tripod() -> void:
 	_rod(_tripod, 0.04, 0.02, BRASS, Vector3(0, 0.36, 0))
 	for y: float in [-0.14, 0.14]:
 		_box(_tripod, Vector3(0.09, 0.024, 0.085), LEATHER, Vector3(0.008, y, 0))
+	_mounted_at.position = Vector3(0, 0.4, 0)
+	_mounted_at.basis = Basis(Vector3.UP, PI).scaled(Vector3.ONE * 0.05)
+	_tripod.add_child(_mounted_at)
 	add_child(_tripod)
 
 

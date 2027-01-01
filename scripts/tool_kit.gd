@@ -29,6 +29,9 @@ var home: ToolGrid
 ## The tool on the tripod, always one that's in the pack; &"" for none.
 var mounted: StringName = &""
 
+## The one the player has in hand while moving things about (PackView): in neither, but not lost.
+var held: StringName = &""
+
 var _sizes: Array = []  # as last laid out, to notice when the tuning panel changes them
 ## Tools that only went home because the panel made things bigger; they come back when it makes them smaller.
 var _squeezed_out: Array[StringName] = []
@@ -60,12 +63,12 @@ static func name_of(tool: StringName) -> String:
 
 
 func owns(tool: StringName) -> bool:
-	return pack.has(tool) or home.has(tool)
+	return pack.has(tool) or home.has(tool) or tool == held
 
 
 ## The tripod came with the first tool.
 func has_tripod() -> bool:
-	return not (pack.places.is_empty() and home.places.is_empty())
+	return not (pack.places.is_empty() and home.places.is_empty() and held == &"")
 
 
 ## Put a tool that's in the pack on the tripod.
@@ -98,6 +101,7 @@ func _set_found(on: bool, tool: StringName) -> void:
 	else:
 		pack.remove(tool)
 		home.remove(tool)
+		held = &"" if held == tool else held
 	_settle()
 
 
@@ -111,7 +115,7 @@ func _tell_sent() -> void:
 ## The tripod always has something on it if there's anything in the pack for it.
 func _settle() -> void:
 	var before := mounted
-	if not pack.has(mounted):
+	if not pack.has(mounted) and mounted != held or mounted == &"":
 		mounted = pack.tools()[0] if not pack.places.is_empty() else &""
 	if mounted != before:
 		mounted_changed.emit()
@@ -159,7 +163,7 @@ func _lay_out_again() -> void:
 
 ## For SaveGame. Loaded after the survey, which says what has been found.
 func save_state() -> Dictionary:
-	return {"pack": pack.save_state(), "home": home.save_state(), "mounted": mounted}
+	return {"pack": pack.save_state(), "home": home.save_state(), "mounted": mounted, "held": held}
 
 
 ## A game saved before there was a pack has nothing here: what was found is in the pack already, put there
@@ -174,6 +178,10 @@ func load_state(state: Dictionary) -> void:
 		for tool: StringName in grid:
 			if TOOLS.has(tool) and TOOLS[tool]["stand_in"] and not tool in found:
 				found.append(tool)
+	var was_held: StringName = state.get("held", &"")
+	if TOOLS.has(was_held) and TOOLS[was_held]["stand_in"] and not was_held in found:
+		found.append(was_held)
+	held = &""
 	pack.places = {}
 	home.places = {}
 	_restore(pack, state.get("pack", {}), found)

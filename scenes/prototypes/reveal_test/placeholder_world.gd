@@ -56,6 +56,9 @@ const FARMER_STOPS_SHORT: float = 8.0
 ## table outside, is over the river, by the road to the hamlet. It's flat all the way: the river is
 ## what makes it hard to map a way there.
 const GRANDFATHER_AT := Vector2(8, -6)
+## The chest with the tools that don't fit in the pack, a few steps from him. It moves into his house once
+## he has one.
+const CHEST_AT := Vector2(12.5, -6.6)
 ## The valley the town is in, as far as the hills: how far he can walk.
 const TOWN_VALLEY_RADIUS: float = 60.0
 const HUT_SPOT := Vector2(-134, 49)
@@ -144,6 +147,7 @@ var _path_points := PackedVector2Array()  # every path, for keeping trees off th
 var folk: Array[Talker] = []
 var grandfather: Grandfather
 var clinometer: Clinometer
+var chest := ToolChest.new()
 var farmer: Farmer
 var bridge: Bridge
 
@@ -175,6 +179,7 @@ func _ready() -> void:
 	_build_trees()
 	_build_villagers()
 	_add_farmer()
+	_add_chest()
 	_add_grandfather()
 
 
@@ -796,6 +801,12 @@ func hut_route() -> PackedVector2Array:
 			break
 		route.append(p)
 	return route
+
+
+func _add_chest() -> void:
+	add_child(chest)
+	chest.position = ground_point(CHEST_AT.x, CHEST_AT.y)
+	SurveyMap.add_feature("building", _footprint(CHEST_AT, 0.0, Vector2(ToolChest.SIZE.x, ToolChest.SIZE.z)), 0.0, 0.5)
 
 
 func _add_grandfather() -> void:

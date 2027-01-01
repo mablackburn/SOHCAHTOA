@@ -155,6 +155,22 @@ func figure_basis() -> Basis:
 	return _figure.get_global_transform_interpolated().basis.orthonormalized()
 
 
+## Where the figure is and which way it's turned, as drawn.
+func figure_transform() -> Transform3D:
+	return Transform3D(figure_basis(), _figure.get_global_transform_interpolated().origin)
+
+
+## Stand still and face this way while looking at what they're carrying, though the game is paused (Journal).
+func pose_to_look(way: Vector3) -> void:
+	_figure.process_mode = Node.PROCESS_MODE_ALWAYS
+	_figure.turn_to = way
+
+
+func stop_looking() -> void:
+	_figure.process_mode = Node.PROCESS_MODE_INHERIT
+	_figure.turn_to = Vector3.ZERO
+
+
 ## Keep the player within `radius` metres (across the ground) of `point`, like the end of
 ## a chain hooked there. Call every frame the chain changes.
 func set_leash(point: Vector3, radius: float) -> void:

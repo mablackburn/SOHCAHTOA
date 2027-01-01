@@ -19,7 +19,10 @@ extends Node3D
 ##   --wait=<seconds>      how long to wait before the screenshot (game time)
 ##   --hook=<station>      take out the chain, hooked to this station
 ##   --pulling             hold the "pull tight" button down
-##   --open-map            open the journal on the Map page
+##   --open-map            look at the map
+##   --view=<journal|map|pack|chest>  look at one of those
+##   --press=<a>,<b>,...   press these one after another: keys by name (Tab, Q, Space), joy<button>,
+##                         click<x>x<y> (in the window), or wait for a moment. Goes through the Input Map, as if the player did it
 ##   --before-founding     start before the founding triangle is drawn (nothing revealed)
 ##   --complete=<percent>  show the sky as if the map were this complete
 ##   --cartographer        start in Cartographer mode
@@ -63,7 +66,7 @@ var _conversation := Conversation.new()
 @onready var _sight: ClinometerSight = $ClinometerSight
 @onready var _staff: SightingStaff = $SightingStaff
 @onready var _tool_bar: CanvasLayer = $ToolBar
-@onready var _journal: CanvasLayer = $Journal
+@onready var _journal: Journal = $Journal
 @onready var _bubble: SpeechBubble = $SpeechBubble
 
 
@@ -108,9 +111,16 @@ func _ready() -> void:
 	_staff.stands_over.connect(func(station: int) -> void: $StationMarkers.hidden_station = station)
 	_bag.staff = _staff
 	_tool_bar.setup(_chain, _bag, _staff)
+	var bubble_layer := _bubble.layer
 	_journal.setup(_chain, _staff, _world.grandfather, _kit)
-	_journal.opened.connect(func() -> void: _tool_bar.visible = false)
-	_journal.closed.connect(func() -> void: _tool_bar.visible = true)
+	_journal.play_camera = _play_camera
+	_journal.opened.connect(func() -> void:
+		_tool_bar.visible = false
+		_bubble.layer = -1)  # whatever is being said waits behind what the player is looking at
+	_journal.closed.connect(func() -> void:
+		_tool_bar.visible = true
+		_bubble.layer = bubble_layer)
+	_world.chest.opened.connect(_journal.show_chest)
 
 	_fog.player = _player
 	_fog.staff = _staff
@@ -183,17 +193,26 @@ func _starts_on_title() -> bool:
 
 ## For SaveGame: which tool is in hand. The chain comes back unhooked.
 func save_state() -> Dictionary:
-	return {"in_hand": "chain" if _chain.active else "staff" if _staff.active else ""}
+	return {"in_hand": "chain" if _chain.active else "staff" if _staff.active else "", "looked_at": _journal.last_view()}
 
 
 func load_state(state: Dictionary) -> void:
 	_chain.active = state.get("in_hand", "") == "chain"
 	_staff.active = state.get("in_hand", "") in ["staff", "groma"] and _kit.mounted == &"staff"
+	_journal.set_last_view(clampi(state.get("looked_at", 0), 0, Journal.View.size() - 1) as Journal.View)
+
+
+## The camera the game is being seen through: walking, or through a tool.
+func _play_camera() -> Camera3D:
+	if _staff.is_open():
+		return _staff.get_node(^"Camera") as Camera3D
+	return _sight.get_node(^"Camera") as Camera3D if _chain.is_sighting() else _rig.camera
 
 
 ## The tripod is on the pack once the player has one, unless it's in their hands.
 func _show_tripod() -> void:
-	_player.pack.has_tripod = _kit.has_tripod() and not _staff.active
+	_player.pack.has_tripod = _kit.has_tripod() and (not _staff.active or _staff.aside)
+	_player.pack.mounted = _kit.mounted
 
 
 ## Something else is on the tripod now: a tool that was in use on it is put away.
@@ -424,7 +443,13 @@ func _handle_test_args() -> void:
 		elif arg == "--before-founding":
 			SurveyMap.set_founding_drawn(false)
 		elif arg == "--open-map":
-			_journal.set_open.call_deferred(true)
+			_journal.show_view.call_deferred(Journal.View.MAP)
+		elif arg == "--view=chest":
+			_journal.show_chest.call_deferred()
+		elif arg.begins_with("--view="):
+			_journal.show_view.call_deferred({"journal": Journal.View.JOURNAL, "map": Journal.View.MAP, "pack": Journal.View.PACK}[arg.trim_prefix("--view=")])
+		elif arg.begins_with("--press="):
+			_press_all(arg.trim_prefix("--press=").split(","))
 		elif arg == "--height-tool":
 			SurveyMap.set_height_tool(true)
 		elif arg == "--chain":
@@ -485,6 +510,33 @@ func _handle_test_args() -> void:
 			SurveyMap.set_heat_map(true)
 		elif arg.begins_with("--screenshot="):
 			_save_screenshot_and_quit(arg.trim_prefix("--screenshot="))
+
+
+func _press_all(names: PackedStringArray) -> void:
+	await get_tree().create_timer(0.9).timeout
+	for what: String in names:
+		for down: bool in [true, false]:
+			var event: InputEvent
+			if what.begins_with("joy"):
+				event = InputEventJoypadButton.new()
+				event.button_index = int(what.trim_prefix("joy"))
+				event.pressed = down
+			elif what.begins_with("click"):
+				event = InputEventMouseButton.new()
+				event.button_index = MOUSE_BUTTON_LEFT
+				event.position = Vector2(float(what.trim_prefix("click").get_slice("x", 0)), float(what.get_slice("x", 1)))
+				event.global_position = event.position
+				event.pressed = down
+			elif what != "wait":
+				event = InputEventKey.new()
+				event.physical_keycode = OS.find_keycode_from_string(what)
+				event.keycode = event.physical_keycode
+				event.pressed = down
+			if event != null:
+				Input.parse_input_event(event)
+			await get_tree().create_timer(0.12).timeout
+		if what in ["Tab", "Q", "E", "wait"] or what in ["joy4", "joy9", "joy10"]:
+			await get_tree().create_timer(0.8).timeout
 
 
 ## A small survey west of the square, for screenshots:

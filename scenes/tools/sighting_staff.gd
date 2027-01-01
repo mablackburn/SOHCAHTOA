@@ -73,6 +73,15 @@ var active: bool = false:
 		visible = value
 		_update_prompt()
 
+## Strapped back on the pack for a moment while the player looks at something else (Journal).
+var aside: bool = false:
+	set(value):
+		aside = value
+		visible = active and not value
+		if active:
+			player.hold_tool(Vector3.ZERO if value else CARRYING_HAND)
+			player.pack.has_tripod = value
+
 var _state: State = State.AWAY
 var _tripod := Tripod.new()
 var _stand := Vector3.ZERO  # on the ground, under its middle

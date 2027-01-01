@@ -67,9 +67,9 @@ The game follows real cartography. **When the player does something wrong, the m
 - **Thin triangles don't count.** If the two lines meet at a very shallow or very wide angle (under 20°, or over 160°), the stake isn't fixed — just like a real surveyor's "weak geometry".
 - Bad readings stay in the field book as written; re-measuring the same pair replaces the old reading.
 
-### The journal: map and backpack
+### The map and the journal
 
-Pressing **Tab** (View button on a controller) opens the journal and pauses the game.
+**Tab** (View button on a controller) brings up the journal, the map or the backpack, and pauses the game.
 
 - **Map page:** the player's own map, plotted the way a surveyor plots a field book — only from what they recorded, never from the true world.
   - The Founding Triangle: the town square's corners (△), its sides labelled 24, 32 and 40 m, and a right-angle mark. The page is blank until it's drawn.
@@ -85,9 +85,8 @@ Pressing **Tab** (View button on a controller) opens the journal and pauses the 
   - **Explore mode only:** the real buildings (dark gray), walls, hedges, trees, paths and river, wherever the land is mapped (full color), and a "you are here" arrow for the player.
   - **Cartographer mode:** no "you are here" and no objects for free. Buildings, trees and other objects have to be surveyed before they appear (**Open question:** how — offsets from a chain line, as real chain surveyors did?).
   - Zoom with the mouse wheel or D-pad; move the page by dragging, WASD or the left stick; middle click or R3 puts it back.
-- **Backpack page:** to be replaced by the real backpack (see "The backpack" and "Map, journal and backpack in the player's hands").
 
-### Map, journal and backpack in the player's hands (decided, not built yet)
+### Map, journal and backpack in the player's hands (backpack built; map and journal still flat sheets)
 
 Nothing opens as a flat menu. **Tab** brings the camera in close on something the player really has:
 
@@ -96,7 +95,7 @@ Nothing opens as a flat menu. **Tab** brings the camera in close on something th
 - **Backpack:** the camera moves round to the pack on the player's back, and its grid shows in the pack itself.
 - **Q / E** go round the three. **Tab** again goes back out to the normal view, and the next Tab returns to whichever was used last. The very first time, it's the journal.
 
-### The backpack (decided, not built yet)
+### The backpack
 
 Choosing what to take is part of the puzzle, so space is tight on purpose. Not physics-based, and our own design.
 
@@ -277,7 +276,7 @@ Every part of real map making should have its own step in play, so the clinomete
 
 - **Decided:** a very simple tool with one direction only, found before the clinometer. It replaced a groma, which was too complicated this early and only ever used for one line. The groma (or cross-staff) can come later, for right angles, as something you plant and walk away from. A **scope** is a separate tool, found later somewhere on the island.
 - The farmer gives it to the player once they're home (they plough straight by it).
-- **It becomes an alidade (decided, not built yet):** the same bar, slit and thread, but off its pole and onto the tripod like every other tool. It's the first tool found, so the tripod comes with it.
+- **It's an alidade (decided):** the same bar, slit and thread, but off its pole and onto the tripod like every other tool. It's the first tool found, so the tripod comes with it.
 - It's a real kind of instrument: a bar with a slit at one end and a thread at the other, which surveyors call an alidade when it lies on a drawing table. Here it's on a pole. It measures nothing: it shows whether things are in one straight line, as far as the eye can see.
 - In play (first person): stand it at a stake or on open ground, and shuffle until two things sit on the thread, one behind the other. Write it down. That drives a stake where the staff stands, and the prompt says so.
 - **The map only cares whether it's accurate, not how it was done.** Every reading or sighting is a line the point must be on: a chain reading is a circle, a sighting is a straight line. Where any two cross at 20° or more, the point is fixed. So a stake in line with the far one from two places, or a line and one chain reading, both work.
@@ -301,7 +300,7 @@ Every part of real map making should have its own step in play, so the clinomete
 - Standing at one of their own stakes, they can **pull it up** to carry it again. Its readings stay in the field book, so land it helped map stays mapped; but it can't be hooked to or measured to any more. (Real surveyors work this way: once a point is written down, the numbers matter, not the peg.) The founding markers never move.
 - So the bag limits how many points you can work from at once. Crossing big ground with a chain takes a lot of stakes, and that's part of why better tools are worth finding: instruments that fix far-off points without walking there need far fewer.
 - Better equipment and transport raise how many stakes you can carry (**Open question:** which upgrades, and how many each — a bigger bag, a handcart, a pack animal, a boat?).
-- The backpack page shows how many are in the bag and in the ground.
+- Looking into the backpack shows how many are in the bag and in the ground.
 
 ## Transportation
 
@@ -380,13 +379,17 @@ Controller or keyboard and mouse.
 | Take out / put away the tool | Y | Q |
 | Pull up one of your stakes | X | G |
 | Game menu | Menu (Start) | Esc |
-| Journal (map and backpack) | View | Tab |
-| Change journal page | LB / RB | Q / E |
+| Look at the journal, map or backpack (the last one used), and back out | View | Tab |
+| Switch between journal, map and backpack | LB / RB | Q / E |
+| Turn the journal's pages | Left stick or D-pad | A / D |
+| In the backpack: pick up or put down a tool | A | Click or Space |
+| In the backpack: turn a tool on its side | X | R |
+| In the backpack: put a tool on the tripod | Y | F |
 
 - **Camera:** third-person, orbiting the player like classic 3D adventure games. The player rotates it freely, independent of which way the character is moving.
 - It turns and follows smoothly rather than sticking rigidly to the hand, and stays at a fixed distance. How much and how far are tunable.
 - **Being tried:** the character always facing where the camera looks, so they're only seen from behind (a switch in the tuning panel).
-- Carrying the sighting staff slows the player down, for getting into line.
+- Carrying the alidade slows the player down, for getting into line.
 - Movement is relative to the camera: pushing forward walks away from the camera.
 
 ## Art and audio direction

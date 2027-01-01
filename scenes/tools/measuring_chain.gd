@@ -70,6 +70,15 @@ var active: bool = false:
 			if not value:
 				player.hold_chain(Player.ChainHold.NONE)
 		_update_prompt()
+## Hung back on the pack for a moment while the player looks at something else (Journal). If it's hooked to a
+## stake it stays hooked, and runs to the pack.
+var aside: bool = false:
+	set(value):
+		aside = value
+		player.pack.chain_hung = value or not active
+		if value:
+			player.hold_chain(Player.ChainHold.NONE)
+			_loops.multimesh.visible_instance_count = 0
 ## The station the chain is hooked to, or -1.
 var anchor: int = -1
 ## Whether the player is pulling the chain tight right now.
@@ -277,6 +286,10 @@ func _physics_process(_delta: float) -> void:
 ## there. Drawn once the arms are where they'll be seen. Nothing here is ever measured.
 func _draw_in_hands() -> void:
 	if not active or is_sighting():
+		return
+	if aside:
+		if anchor >= 0:
+			_draw_chain(player.pack.chain_hook(), is_tight())
 		return
 	var coil := player.grip(player.coil_hand())
 	var spare := SurveyMap.settings.chain_length
