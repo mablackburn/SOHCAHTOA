@@ -22,7 +22,8 @@ extends Node3D
 ##   --open-map            look at the map
 ##   --view=<journal|map|pack|chest>  look at one of those
 ##   --press=<a>,<b>,...   press these one after another: keys by name (Tab, Q, Space), joy<button>,
-##                         click<x>x<y> (in the window), or wait for a moment. Goes through the Input Map, as if the player did it
+##                         click<x>x<y> or wheel<x>x<y> (in the window), or wait for a moment. With
+##                         film: in front, what it does is saved as pictures: <screenshot>-0.png and on. Goes through the Input Map, as if the player did it
 ##   --before-founding     start before the founding triangle is drawn (nothing revealed)
 ##   --complete=<percent>  show the sky as if the map were this complete
 ##   --cartographer        start in Cartographer mode
@@ -111,15 +112,14 @@ func _ready() -> void:
 	_staff.stands_over.connect(func(station: int) -> void: $StationMarkers.hidden_station = station)
 	_bag.staff = _staff
 	_tool_bar.setup(_chain, _bag, _staff)
-	var bubble_layer := _bubble.layer
 	_journal.setup(_chain, _staff, _world.grandfather, _kit)
 	_journal.play_camera = _play_camera
 	_journal.opened.connect(func() -> void:
 		_tool_bar.visible = false
-		_bubble.layer = -1)  # whatever is being said waits behind what the player is looking at
+		_bubble.offset = Vector2(0, 100000))  # whatever is being said waits out of sight
 	_journal.closed.connect(func() -> void:
 		_tool_bar.visible = true
-		_bubble.layer = bubble_layer)
+		_bubble.offset = Vector2.ZERO)
 	_world.chest.opened.connect(_journal.show_chest)
 
 	_fog.player = _player
@@ -512,19 +512,33 @@ func _handle_test_args() -> void:
 			_save_screenshot_and_quit(arg.trim_prefix("--screenshot="))
 
 
+## Six pictures of what happens next, 0.08 s apart.
+func _film() -> void:
+	var frames: Array[Image] = []
+	for i: int in 6:
+		await get_tree().create_timer(0.08).timeout
+		await RenderingServer.frame_post_draw
+		frames.append(get_viewport().get_texture().get_image())
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--screenshot="):
+			for i: int in frames.size():
+				frames[i].save_png("%s-%d.png" % [arg.trim_prefix("--screenshot=").trim_suffix(".png"), i])
+
+
 func _press_all(names: PackedStringArray) -> void:
 	await get_tree().create_timer(0.9).timeout
-	for what: String in names:
+	for named: String in names:
+		var what := named.trim_prefix("film:")
 		for down: bool in [true, false]:
 			var event: InputEvent
 			if what.begins_with("joy"):
 				event = InputEventJoypadButton.new()
 				event.button_index = int(what.trim_prefix("joy"))
 				event.pressed = down
-			elif what.begins_with("click"):
+			elif what.begins_with("click") or what.begins_with("wheel"):
 				event = InputEventMouseButton.new()
-				event.button_index = MOUSE_BUTTON_LEFT
-				event.position = Vector2(float(what.trim_prefix("click").get_slice("x", 0)), float(what.get_slice("x", 1)))
+				event.button_index = MOUSE_BUTTON_LEFT if what.begins_with("click") else MOUSE_BUTTON_WHEEL_UP
+				event.position = Vector2(float(what.substr(5).get_slice("x", 0)), float(what.get_slice("x", 1)))
 				event.global_position = event.position
 				event.pressed = down
 			elif what != "wait":
@@ -534,6 +548,8 @@ func _press_all(names: PackedStringArray) -> void:
 				event.pressed = down
 			if event != null:
 				Input.parse_input_event(event)
+			if down and named != what:
+				await _film()
 			await get_tree().create_timer(0.12).timeout
 		if what in ["Tab", "Q", "E", "wait"] or what in ["joy4", "joy9", "joy10"]:
 			await get_tree().create_timer(0.8).timeout

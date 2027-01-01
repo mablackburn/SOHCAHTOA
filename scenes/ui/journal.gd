@@ -4,6 +4,7 @@ extends CanvasLayer
 ## (DESIGN.md, "Map, journal and backpack in the player's hands").
 ## - The camera leaves the game's view and moves in on it; Tab, Esc or B goes back out.
 ## - Q / E (LB / RB) go round the three, and Tab next time comes back to the last one.
+## - The journal and the map are held in the player's hands (HeldPages), seen from their eyes.
 ## - In the journal, A / D (left stick, D-pad) turn the pages: one for each tool the player has (ToolPage).
 ## - The pack's squares are in the pack itself (PackView).
 ## The game is paused meanwhile, all but the player's body, which has to hold things.
@@ -53,7 +54,7 @@ var _pack_view := PackView.new()
 var _camera := Camera3D.new()
 var _map := FieldMap.new()
 var _tool_pages: Dictionary = {&"chain": ChainSketch.new(), &"staff": StaffSketch.new(), &"clinometer": ClinometerSketch.new()}
-var _sheets := Control.new()
+var _held := HeldPages.new()
 var _labels := Control.new()
 var _title := RichTextLabel.new()
 var _about := Label.new()
@@ -73,6 +74,7 @@ func setup(chain: MeasuringChain, staff: SightingStaff, grandfather: Grandfather
 	_pack_view.kit = kit
 	_pack_view.changed.connect(_update_labels)
 	_player.pack.add_child(_pack_view)
+	_held.player = _player
 
 
 ## Testing: zoom the map page in on its centre.
@@ -112,12 +114,11 @@ func _ready() -> void:
 	_camera.near = 0.03
 	_camera.far = 1500.0
 	add_child(_camera)
-	_sheets.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_sheets.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_sheets)
-	_sheets.add_child(_map)
+	add_child(_held)
+	_held.set_process(false)
+	_held.add_page(_map, true)
 	for tool: StringName in _tool_pages:
-		_sheets.add_child(_tool_pages[tool])
+		_held.add_page(_tool_pages[tool])
 	_labels.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_labels.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_labels)
@@ -144,7 +145,7 @@ func _ready() -> void:
 		label.add_theme_font_size_override("font_size", 15)
 		_labels.add_child(label)
 	_hint.offset_bottom = -8.0
-	_about.offset_bottom = -34.0
+	_about.offset_bottom = -31.0
 	set_process(false)
 
 
@@ -173,6 +174,7 @@ func show_view(view: View) -> void:
 	_camera.make_current()
 	_moved = 0.0
 	set_process(true)
+	_held.set_process(true)
 	_arrive_at(view)
 
 
@@ -182,9 +184,11 @@ func _go_to(view: View) -> void:
 	if _view == View.PACK:
 		_pack_view.close()
 		_player.pack.open = false
-	_from = _figure().affine_inverse() * _camera.global_transform
-	_from_fov = _camera.fov
-	_moved = 0.0
+	# Between the journal and the map the camera stays where it is.
+	if view == View.PACK or _view == View.PACK:
+		_from = _figure().affine_inverse() * _camera.global_transform
+		_from_fov = _camera.fov
+		_moved = 0.0
 	_arrive_at(view)
 
 
@@ -193,7 +197,9 @@ func _arrive_at(view: View) -> void:
 	if view == View.PACK:
 		_player.pack.open = true
 		_pack_view.open()
+	_held.hold_up({View.JOURNAL: HeldPages.Item.JOURNAL, View.MAP: HeldPages.Item.MAP}.get(view, -1))
 	_refresh_pages()
+	_held.show_page(_tool_pages[_page])
 	_update_labels()
 
 
@@ -201,15 +207,14 @@ func close() -> void:
 	if not _open or _leaving:
 		return
 	_leaving = true
-	_from = _camera.global_transform
+	_from = _figure().affine_inverse() * _camera.global_transform
 	_from_fov = _camera.fov
 	_moved = 0.0
 	if _view == View.PACK:
 		_pack_view.close()
 		_player.pack.open = false
 	_pack_view.with_chest = false
-	_map.release_focus()
-	_place_sheets()
+	_held.hold_up(-1)
 	_labels.visible = false
 
 
@@ -218,8 +223,10 @@ func _finish() -> void:
 	_leaving = false
 	visible = false
 	set_process(false)
-	_put_tools_aside(false)
+	_held.set_process(false)
+	_held.put_away()
 	_player.stop_looking()
+	_put_tools_aside(false)
 	(play_camera.call() as Camera3D).make_current()
 	get_tree().paused = false
 	Input.mouse_mode = _mouse_mode_before
@@ -262,14 +269,13 @@ func _figure() -> Transform3D:
 func _process(delta: float) -> void:
 	_moved = minf(_moved + delta / (OUT_SECONDS if _leaving else MOVE_SECONDS), 1.0)
 	_place_camera()
-	_place_sheets()
 	if _leaving and _moved >= 1.0:
 		_finish()
 	if _leaving or not _open:
 		return
 	if not _camera.current:
 		_camera.make_current()  # a tool that was put away took it back
-	if _view == View.JOURNAL and is_settled():
+	if _view == View.JOURNAL and _held.is_up(HeldPages.Item.JOURNAL):
 		if Input.is_action_just_pressed(&"page_prev"):
 			turn_page(-1)
 		elif Input.is_action_just_pressed(&"page_next"):
@@ -282,19 +288,21 @@ func is_settled() -> bool:
 
 func _place_camera() -> void:
 	var t := smoothstep(0.0, 1.0, _moved)
-	if _leaving:
-		var camera: Camera3D = play_camera.call()
-		_camera.global_transform = _from.interpolate_with(camera.global_transform, t)
-		_camera.fov = lerpf(_from_fov, camera.fov, t)
-		return
-	_camera.global_transform = (_figure() * _from).interpolate_with(_view_from(_view), t)
-	_camera.fov = lerpf(_from_fov, _view_fov(_view), t)
+	var live: Camera3D = play_camera.call()
+	var figure := _figure()
+	var goal := figure.affine_inverse() * (live.global_transform if _leaving else _view_from(_view))
+	var now := _from.interpolate_with(goal, t)
+	if _from.origin.z * goal.origin.z < 0.0:
+		# From behind the player to in front, or back: past their shoulder, not through their head.
+		now.origin += Vector3(0.5 if _from.origin.x + goal.origin.x > 0.1 else -0.5, 0.15, 0) * sin(t * PI)
+	_camera.global_transform = figure * now
+	_camera.fov = lerpf(_from_fov, live.fov if _leaving else _view_fov(_view), t)
 
 
 ## Where the camera ends up for a view, in the world.
 func _view_from(view: View) -> Transform3D:
 	if view != View.PACK:
-		return (play_camera.call() as Camera3D).global_transform
+		return _held.view(_figure())
 	# Square on to the pack from behind, level, however the player is leaning.
 	var pack := _player.pack.get_global_transform_interpolated().orthonormalized()
 	var back := (pack.basis.z * Vector3(-1, 0, -1)).normalized()
@@ -309,7 +317,7 @@ func _view_from(view: View) -> Transform3D:
 
 
 func _view_fov(view: View) -> float:
-	return PACK_FOV if view == View.PACK else (play_camera.call() as Camera3D).fov
+	return PACK_FOV if view == View.PACK else _held.view_fov()
 
 
 # --- The pages --------------------------------------------------------------------------
@@ -331,6 +339,7 @@ func turn_page(by: int) -> void:
 		return
 	_page = tools[to]
 	_refresh_pages()
+	_held.show_page(_tool_pages[_page], by)
 	_update_labels()
 
 
@@ -343,30 +352,6 @@ func _refresh_pages() -> void:
 		page.drawn = _grandfather.has_drawn(tool)
 		page.notes = _grandfather.notes(tool)
 		page.queue_redraw()
-	_place_sheets()
-
-
-func _place_sheets() -> void:
-	var window := _sheets.size
-	var sheet := Rect2(60, 44, window.x - 120, window.y - 120)
-	var up := is_settled()
-	var map_was_up := _map.visible
-	_map.visible = up and _view == View.MAP
-	if _map.visible and not map_was_up:
-		_map.grab_focus()  # so the stick and D-pad move and zoom the map
-	for tool: StringName in _tool_pages:
-		_tool_pages[tool].visible = up and _view == View.JOURNAL and tool == _page
-	for page: Control in _all_sheets():
-		if page.get_rect() != sheet:
-			page.position = sheet.position
-			page.size = sheet.size
-
-
-func _all_sheets() -> Array[Control]:
-	var all: Array[Control] = [_map]
-	for tool: StringName in _tool_pages:
-		all.append(_tool_pages[tool])
-	return all
 
 
 func _update_labels() -> void:
@@ -417,7 +402,14 @@ func _input(event: InputEvent) -> void:
 		_go_to(wrapi(_view + (-1 if event.is_action_pressed(&"view_prev") else 1), 0, View.size()) as View)
 	elif event.is_action_pressed(&"ui_cancel"):
 		close()
-	elif _view != View.PACK or not is_settled() or not _use_pack(event):
+	elif _view == View.PACK:
+		if not is_settled() or not _use_pack(event):
+			return
+	elif _view == View.MAP:
+		if is_settled() and _held.is_up(HeldPages.Item.MAP):
+			_held.pass_on(event, _camera)
+		return
+	else:
 		return
 	get_viewport().set_input_as_handled()
 

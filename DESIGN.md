@@ -86,7 +86,7 @@ The game follows real cartography. **When the player does something wrong, the m
   - **Cartographer mode:** no "you are here" and no objects for free. Buildings, trees and other objects have to be surveyed before they appear (**Open question:** how — offsets from a chain line, as real chain surveyors did?).
   - Zoom with the mouse wheel or D-pad; move the page by dragging, WASD or the left stick; middle click or R3 puts it back.
 
-### Map, journal and backpack in the player's hands (backpack built; map and journal still flat sheets)
+### Map, journal and backpack in the player's hands
 
 Nothing opens as a flat menu. **Tab** brings the camera in close on something the player really has:
 
@@ -100,10 +100,11 @@ Nothing opens as a flat menu. **Tab** brings the camera in close on something th
 Choosing what to take is part of the puzzle, so space is tight on purpose. Not physics-based, and our own design.
 
 - A modern-style pack on the player's back, always visible.
+- **The one on the tripod keeps its space in the pack.** To look back along a slope, the clinometer has to be the one on it.
 - **Things with their own place, which never use up space:** stakes in a side pocket, as many showing as are left; the tripod on the other side; the chain, hung on the outside when it isn't in the player's hands.
 - **Everything else goes in a grid,** 3 x 3 to start. The grid's size and how much room each tool takes are in the tuning panel, to be settled by playing.
 - **One tripod for every tool.** Each tool is separate and goes on the same tripod; the open pack is where the player picks which. The tripod comes with the first tool found. Nobody explains that it fits them all, unless playtesting shows it's needed.
-- **A tool that doesn't fit goes home,** most likely to Grandfather's house, where tools can be swapped. Nothing is ever lost.
+- **A tool that doesn't fit goes home,** to a chest near Grandfather in the square, where tools can be swapped. It moves into his house once he has one. Nothing is ever lost.
 - Later the horse and buggy, then the airship, have storage of their own for more tools, working the same way.
 
 ### Levels of "finished"

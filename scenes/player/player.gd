@@ -136,6 +136,20 @@ func hold_tool(at: Vector3) -> void:
 		_arms.hold(ArmPose.Hand.RIGHT, at)
 
 
+## Hold a book or a map with both wrists at these places in the figure's space (HeldPages).
+func hold_pages(left: Vector3, right: Vector3) -> void:
+	_arms.steady = true
+	_arms.hold(ArmPose.Hand.LEFT, left)
+	_arms.hold(ArmPose.Hand.RIGHT, right)
+
+
+func let_go_of_pages() -> void:
+	if _arms.steady:
+		_arms.steady = false
+		_arms.let_go(ArmPose.Hand.LEFT)
+		_arms.let_go(ArmPose.Hand.RIGHT)
+
+
 ## The hand the chain runs to, and the one with the rest of it in a coil.
 func chain_hand() -> ArmPose.Hand:
 	return ArmPose.Hand.RIGHT if _coil_hand == ArmPose.Hand.LEFT else ArmPose.Hand.LEFT

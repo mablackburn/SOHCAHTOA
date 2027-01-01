@@ -21,6 +21,8 @@ const BONES: Dictionary = {
 var figure: Node3D
 ## Radians the back leans away from what's being pulled.
 var lean: float = 0.0
+## Hands held quite still and moved quickly, for a book or a map that mustn't slip out of them.
+var steady: bool = false
 
 var _wanted: Dictionary = {}  # hand -> where it should be; missing = let it swing
 var _at := {Hand.LEFT: Vector3.ZERO, Hand.RIGHT: Vector3.ZERO}
@@ -49,7 +51,7 @@ func _process_modification_with_delta(delta: float) -> void:
 	var skeleton := get_skeleton()
 	if skeleton == null or figure == null:
 		return
-	var eased := 1.0 - exp(-EASE_SPEED * delta)
+	var eased := 1.0 - exp(-EASE_SPEED * (3.0 if steady else 1.0) * delta)
 	var to_skeleton := skeleton.global_transform.affine_inverse() * figure.global_transform
 	_lean_now = lerpf(_lean_now, lean, eased)
 	if absf(_lean_now) > 0.001:
@@ -58,7 +60,7 @@ func _process_modification_with_delta(delta: float) -> void:
 		if _wanted.has(hand):
 			# From nothing it starts at the right place, and only the weight eases.
 			_at[hand] = _wanted[hand] if _weight[hand] < 0.01 else (_at[hand] as Vector3).lerp(_wanted[hand], eased)
-		_weight[hand] = lerpf(_weight[hand], 1.0 - SWING if _wanted.has(hand) else 0.0, eased)
+		_weight[hand] = lerpf(_weight[hand], (1.0 if steady else 1.0 - SWING) if _wanted.has(hand) else 0.0, eased)
 		if _weight[hand] > 0.005:
 			_reach(skeleton, hand, to_skeleton)
 
