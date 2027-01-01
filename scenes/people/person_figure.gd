@@ -19,6 +19,9 @@ const JOG_METRES := 5.45  # measured at the planted foot
 @export var max_turn_degrees: float = 55.0
 ## Up to this speed (metres per second) standing blends into walking.
 @export var walking_from: float = 0.5
+## A direction (in the world) to face instead, for someone busy with something there. Zero = none.
+## It turns only the figure, never what it stands for.
+var turn_to := Vector3.ZERO
 
 var _tree: AnimationTree
 var _last_at := Vector3.ZERO
@@ -56,6 +59,10 @@ func _physics_process(delta: float) -> void:
 ## Turn part way toward where the person is really going. True if that's behind them.
 func _turn_toward(moved: Vector3, delta: float) -> bool:
 	var facing := (get_parent() as Node3D).global_basis.z
+	if turn_to != Vector3.ZERO:
+		_turned = lerp_angle(_turned, atan2(turn_to.x, turn_to.z) - atan2(facing.x, facing.z), 1.0 - exp(-9.0 * delta))
+		rotation.y = _turned
+		return false
 	var angle := 0.0
 	if _speed > 0.3 and Vector2(moved.x, moved.z).length() > 0.0001:
 		angle = wrapf(atan2(moved.x, moved.z) - atan2(facing.x, facing.z), -PI, PI)
@@ -63,7 +70,7 @@ func _turn_toward(moved: Vector3, delta: float) -> bool:
 	if backwards:
 		angle -= signf(angle) * PI
 	var limit := deg_to_rad(max_turn_degrees)
-	_turned = lerpf(_turned, clampf(angle, -limit, limit), 1.0 - exp(-10.0 * delta))
+	_turned = lerp_angle(_turned, clampf(angle, -limit, limit), 1.0 - exp(-10.0 * delta))
 	rotation.y = _turned
 	return backwards
 
@@ -83,16 +90,20 @@ func _paint() -> void:
 		body.set_surface_override_material(surface, paint)
 
 
+func skeleton() -> Skeleton3D:
+	return $Model.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+
+
 func _put_on_head() -> void:
 	var worn := get_node_or_null(^"OnHead") as Node3D
 	if worn == null:
 		return
-	var skeleton := $Model.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	var bones := skeleton()
 	var head := BoneAttachment3D.new()
 	head.bone_name = "Head"
-	skeleton.add_child(head)
-	var upright := skeleton.get_bone_global_rest(skeleton.find_bone("Head"))
-	var place := (skeleton.global_transform * upright).affine_inverse() * worn.global_transform
+	bones.add_child(head)
+	var upright := bones.get_bone_global_rest(bones.find_bone("Head"))
+	var place := (bones.global_transform * upright).affine_inverse() * worn.global_transform
 	worn.reparent(head, false)
 	worn.transform = place
 

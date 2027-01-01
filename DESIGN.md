@@ -19,6 +19,7 @@ The distinguishing idea: **it's an adventure first.** Fun comes first; learning 
 - **Authentic, diegetic tools.** No floating UI rings or always-on overlays. Information comes from the instruments themselves (a chain you can see go slack and tight, a stake in the ground, the map in the journal), not from heads-up graphics. Stakes in the world don't show what they're connected to or how far apart they are.
 - **Real cartography, unexplained.** Doing it wrong means the map doesn't come back; the game itself never says why. Only Grandfather does: he calls out while the player works near town, and explains more if visited.
 - **Looks:** Forward+ renderer (real lighting, shadows, ambient occlusion). Blank paper stays pure white.
+- **Engine:** Godot for the prototype. **Open question:** whether the finished game moves to Unity or Unreal for its looks.
 - **Platforms:** PC and Mac first, Nintendo Switch later. Web, mobile and classroom versions are no longer goals (see "Ideas set aside").
 
 ## The central mechanic: the world exists only when it is mapped
@@ -47,6 +48,8 @@ The first tool is a **20 m chain** (metal links, a brass tally tag every 2 m). *
 3. The chain **catches on trees, walls and buildings**. Walk round one and it wraps round it; walk back the way you came to unwrap it.
 4. They **pull the chain tight** (hold a button; they stop walking while pulling).
 5. They **read the chain**: at another stake, or on open ground, driving a new stake. The reading goes into the field book. The chain stays hooked at the stake just reached, ready for the next leg.
+
+**In the hands (decided):** the chain is in the player's real hands, with what isn't paid out hanging in a coil from one fist, smaller the more is out. The hand nearer the chain pays it out. Pulling tight, they turn to face it, lean back and pull with both. How it looks never changes a reading.
 
 **Decided:** links come **only from chain measurements the player makes**. Nothing links automatically.
 

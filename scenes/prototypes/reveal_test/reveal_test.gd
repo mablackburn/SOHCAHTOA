@@ -18,6 +18,7 @@ extends Node3D
 ##   --talk[=farmer]       talk to Grandfather, or to the farmer
 ##   --wait=<seconds>      how long to wait before the screenshot (game time)
 ##   --hook=<station>      take out the chain, hooked to this station
+##   --pulling             hold the "pull tight" button down
 ##   --open-map            open the journal on the Map page
 ##   --before-founding     start before the founding triangle is drawn (nothing revealed)
 ##   --complete=<percent>  show the sky as if the map were this complete
@@ -389,6 +390,9 @@ func _handle_test_args() -> void:
 		elif arg.begins_with("--hook="):
 			_chain.active = true
 			_chain.hook(int(arg.trim_prefix("--hook=")))
+		elif arg == "--pulling":
+			# Every tick, as a window losing focus lets go of everything.
+			get_tree().physics_frame.connect(func() -> void: Input.action_press(&"chain_pull"))
 		elif arg == "--before-founding":
 			SurveyMap.set_founding_drawn(false)
 		elif arg == "--open-map":

@@ -40,8 +40,14 @@ const TAG_EVERY: float = 2.0
 const MAX_BENDS: int = 16
 ## How far off an obstacle's surface a wrapped chain sits.
 const WRAP_OFFSET: float = 0.18
+## What isn't paid out hangs in loops from one hand, this much chain in each.
+const LOOP_METRES: float = 2.5
+const LOOP_RADIUS: float = 0.11
 
-var player: Player
+var player: Player:
+	set(value):
+		player = value
+		player.posed.connect(_draw_in_hands)
 ## The clinometer on its tripod, for sighting slopes. Set by the scene.
 var sight: ClinometerSight:
 	set(value):
@@ -57,6 +63,8 @@ var active: bool = false:
 		if not value:
 			unhook()
 		visible = value
+		if player != null and not value:
+			player.hold_chain(Player.ChainHold.NONE)
 		_update_prompt()
 ## The station the chain is hooked to, or -1.
 var anchor: int = -1
@@ -69,6 +77,7 @@ var _bends: Array[Vector3] = []
 var _bend_normals: Array[Vector3] = []
 var _links := MultiMeshInstance3D.new()
 var _tags := MultiMeshInstance3D.new()
+var _loops := MultiMeshInstance3D.new()
 var _prompt: String = ""
 ## While sighting: the stake the clinometer stands at, and whether the chain was tight.
 var _sight_target: int = -1
@@ -100,6 +109,15 @@ func _ready() -> void:
 	tag_mesh.material = brass
 	_tags.multimesh = _make_multimesh(tag_mesh, 16)
 	add_child(_tags)
+
+	var loop_mesh := TorusMesh.new()
+	loop_mesh.inner_radius = LOOP_RADIUS - 0.012
+	loop_mesh.outer_radius = LOOP_RADIUS + 0.012
+	loop_mesh.rings = 20
+	loop_mesh.ring_segments = 5
+	loop_mesh.material = iron
+	_loops.multimesh = _make_multimesh(loop_mesh, 16)
+	add_child(_loops)
 
 	SurveyMap.changed.connect(_on_survey_changed)
 
@@ -228,10 +246,13 @@ func _physics_process(_delta: float) -> void:
 	if player == null:
 		return
 	if not active or anchor < 0:
+		if active:
+			player.hold_chain(Player.ChainHold.COIL)
 		_update_prompt()
 		return
 	if is_sighting():
 		player.can_move = false
+		_loops.multimesh.visible_instance_count = 0
 		_draw_chain(SurveyMap.positions[_sight_target] + Vector3(0, SurveyMap.HOOK_HEIGHT, 0), _sight_tight)
 		return
 	pulling = Input.is_action_pressed(&"chain_pull")
@@ -244,8 +265,29 @@ func _physics_process(_delta: float) -> void:
 	var pivot := _last_point()
 	var used := _fixed_length()
 	player.set_leash(pivot, maxf(SurveyMap.settings.chain_length - used, 0.5))
-	_draw_chain(hand, is_tight())
+	player.hold_chain(Player.ChainHold.PULLING if pulling else Player.ChainHold.PAYING_OUT, pivot)
 	_update_prompt()
+
+
+## The chain as the player holds it: along its path to one hand, across to the other, and the rest in loops
+## there. Drawn once the arms are where they'll be seen. Nothing here is ever measured.
+func _draw_in_hands() -> void:
+	if not active or is_sighting():
+		return
+	var coil := player.grip(player.coil_hand())
+	var spare := SurveyMap.settings.chain_length
+	if anchor >= 0:
+		_draw_chain(player.grip(player.chain_hand()), is_tight(), coil)
+		spare = maxf(_remaining_slack(), 0.0)
+	var count := mini(ceili(spare / LOOP_METRES), _loops.multimesh.instance_count)
+	var across := player.figure_basis().x
+	for i: int in count:
+		# Fanned out a little, each hanging by its top from the fist.
+		var fan := (i - (count - 1) * 0.5)
+		var hang := Basis(player.figure_basis().z, fan * 0.09) * Vector3.DOWN
+		var round_it := Basis(Quaternion(Vector3.UP, across.rotated(player.figure_basis().z, fan * 0.09)))
+		_loops.multimesh.set_instance_transform(i, Transform3D(round_it, coil + across * fan * 0.012 + hang * LOOP_RADIUS * (0.9 + 0.1 * (i % 3))))
+	_loops.multimesh.visible_instance_count = count
 
 
 func _on_survey_changed() -> void:
@@ -325,10 +367,13 @@ func _is_clear(from: Vector3, to: Vector3) -> bool:
 
 ## Lay the chain's links along its path. Slack, it droops between the points it hangs
 ## from; pulled tight it runs nearly straight. It never drops below GROUND_CLEARANCE.
-func _draw_chain(hand: Vector3, tight: bool) -> void:
+## other_hand: where it goes on to after the first hand, if it's held in both.
+func _draw_chain(hand: Vector3, tight: bool, other_hand: Vector3 = Vector3.INF) -> void:
 	var points := PackedVector3Array([_hook_point(anchor)])
 	points.append_array(PackedVector3Array(_bends))
 	points.append(hand)
+	if other_hand.is_finite():
+		points.append(other_hand)
 	var sag := 0.008 if tight else 0.05
 
 	var samples := PackedVector3Array()
@@ -341,7 +386,8 @@ func _draw_chain(hand: Vector3, tight: bool) -> void:
 		for k: int in range(1, steps + 1):
 			var t := float(k) / steps
 			var p := a.lerp(b, t)
-			p.y -= sag * span * 4.0 * t * (1.0 - t)
+			var between_hands := other_hand.is_finite() and s == points.size() - 1
+			p.y -= (sag if not between_hands else 0.05 if tight else 0.3) * span * 4.0 * t * (1.0 - t)
 			if ground_height.is_valid():
 				p.y = maxf(p.y, float(ground_height.call(p.x, p.z)) + GROUND_CLEARANCE)
 			samples.append(p)

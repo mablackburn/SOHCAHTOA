@@ -6,7 +6,24 @@ extends CharacterBody3D
 ## (settings.face_with_camera). Hold "sprint" or "walk slowly" to change pace; on a controller,
 ## clicking the stick starts a sprint that lasts until the stick is let go. Speeds are in the tuning
 ## panel's Movement tab.
+## With the chain out, the hands hold it (hold_chain).
 ## Its origin is at its feet. People are always visible, so it uses a normal material.
+
+## The arms and hands have just been put where they're drawn this frame: grip() can be asked now.
+signal posed
+
+enum ChainHold { NONE, COIL, PAYING_OUT, PULLING }
+
+## Where the hands go, in the figure's space (ArmPose), with the coil in the left hand. Mirrored when it's
+## in the right.
+const COIL_HAND := Vector3(0.25, 1.0, 0.27)
+const PAYING_OUT_HAND := Vector3(-0.27, 0.93, 0.06)
+const PULLING_FRONT_HAND := Vector3(-0.07, 1.06, 0.38)
+const PULLING_BACK_HAND := Vector3(0.1, 1.0, 0.14)
+## The coil changes hands once the chain comes this far from the coil's side (sine of the angle), so it isn't
+## passed back and forth while the chain is straight ahead or behind.
+const SWAP_HANDS_AT: float = 0.35
+const PULLING_LEAN: float = 0.2
 
 ## How quickly it reaches full speed and stops (metres per second, per second).
 @export var acceleration: float = 28.0
@@ -22,11 +39,21 @@ var can_move: bool = true
 var careful: bool = false
 
 @onready var _body: Node3D = $Body
+@onready var _figure: PersonFigure = $Body/Figure
+
+var _arms := ArmPose.new()
+var _coil_hand := ArmPose.Hand.LEFT
 
 var _leash_on: bool = false
 var _leash_point := Vector3.ZERO
 var _leash_radius: float = 0.0
 var _sprint_latched: bool = false  # started by clicking the stick
+
+
+func _ready() -> void:
+	_arms.figure = _figure
+	_figure.skeleton().add_child(_arms)
+	_figure.skeleton().skeleton_updated.connect(posed.emit)
 
 
 ## Turn to face a direction at once. Yaw in radians; 0 faces +Z (south), PI faces north.
@@ -59,9 +86,57 @@ func load_state(state: Dictionary) -> void:
 		place(at)
 
 
-## Where the player holds things (the end of the chain).
+## Where the chain counts as held, for its leash and for what it catches on. It stays put while the arms
+## move, so how the chain looks never changes a reading. What's drawn goes to grip().
 func hand_position() -> Vector3:
 	return global_position + Vector3(0, 0.9, 0) + _body.global_basis.z * 0.35
+
+
+## How the chain is being held, and where it runs to (in the world). Only for looks.
+func hold_chain(how: ChainHold, to: Vector3 = Vector3.ZERO) -> void:
+	var away := to - global_position
+	away.y = 0.0
+	_figure.turn_to = away.normalized() if how == ChainHold.PULLING else Vector3.ZERO
+	_arms.lean = PULLING_LEAN if how == ChainHold.PULLING else 0.0
+	var pull := (_figure.global_basis.inverse() * away).normalized()  # x: how far to the player's left
+	if how == ChainHold.PAYING_OUT and absf(pull.x) > SWAP_HANDS_AT:
+		# The hand on the chain's side pays it out, so it never runs through the player.
+		_coil_hand = ArmPose.Hand.RIGHT if pull.x > 0.0 else ArmPose.Hand.LEFT
+	var paying := chain_hand()
+	var side := Vector3(1, 1, 1) if _coil_hand == ArmPose.Hand.LEFT else Vector3(-1, 1, 1)
+	match how:
+		ChainHold.NONE:
+			_arms.let_go(_coil_hand)
+			_arms.let_go(paying)
+		ChainHold.COIL:
+			_arms.hold(_coil_hand, COIL_HAND * side)
+			_arms.let_go(paying)
+		ChainHold.PAYING_OUT:
+			# This hand trails toward wherever the chain comes from.
+			_arms.hold(_coil_hand, COIL_HAND * side)
+			_arms.hold(paying, PAYING_OUT_HAND * side + Vector3(pull.x * 0.1, 0.0, pull.z * 0.2))
+		ChainHold.PULLING:
+			_arms.hold(_coil_hand, PULLING_BACK_HAND * side)
+			_arms.hold(paying, PULLING_FRONT_HAND * side)
+
+
+## The hand the chain runs to, and the one with the rest of it in a coil.
+func chain_hand() -> ArmPose.Hand:
+	return ArmPose.Hand.RIGHT if _coil_hand == ArmPose.Hand.LEFT else ArmPose.Hand.LEFT
+
+
+func coil_hand() -> ArmPose.Hand:
+	return _coil_hand
+
+
+## Where a hand really is, for drawing what it holds. Ask when `posed` says so.
+func grip(hand: ArmPose.Hand) -> Vector3:
+	return _arms.grip(hand)
+
+
+## Which way the figure is turned, as drawn. It can differ from facing() while it's busy.
+func figure_basis() -> Basis:
+	return _figure.get_global_transform_interpolated().basis.orthonormalized()
 
 
 ## Keep the player within `radius` metres (across the ground) of `point`, like the end of

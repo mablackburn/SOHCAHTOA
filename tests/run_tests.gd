@@ -20,6 +20,7 @@ func _init() -> void:
 	_test_bands()
 	_test_distance_from_survey()
 	_test_haze()
+	_test_elbows()
 	print("%d checks, %d failed" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -45,6 +46,17 @@ func _test_haze() -> void:
 	_check(is_equal_approx(s.haze_now(1.0), 0.1), "the finished island keeps only a little")
 	s.haze_strength = 0.0
 	_check(s.haze_now(1.0) == 0.0, "mapping never adds haze")
+
+
+func _test_elbows() -> void:
+	var shoulder := Vector3(0.2, 1.4, 0)
+	var hand := Vector3(0.25, 1.0, 0.25)
+	var elbow := ArmPose.elbow_for(shoulder, hand, Vector3(0, -1, -1), 0.27, 0.26)
+	_check(is_equal_approx(elbow.distance_to(shoulder), 0.27) and absf(elbow.distance_to(hand) - 0.26) < 0.0001,
+			"a bent arm keeps its bones' lengths")
+	_check(elbow.z < shoulder.lerp(hand, 0.5).z, "...and bends to the side asked for")
+	var far := ArmPose.elbow_for(shoulder, shoulder + Vector3(0, 0, 3), Vector3(0, -1, 0), 0.27, 0.26)
+	_check(is_equal_approx(far.distance_to(shoulder), 0.27) and far.z > 0.25, "out of reach, the arm goes nearly straight")
 
 
 func _test_distances() -> void:
