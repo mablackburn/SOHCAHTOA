@@ -1,7 +1,8 @@
 extends Node3D
 ## Draws the survey stations as they'd look in the real world: the corners of the town's
 ## founding triangle, and Grandfather's survey stones, are carved stone pillars with a brass cap and hook ring, the player's
-## stakes are red rods. All of them carry one white
+## stakes are red rods. Pillars are thick, so each has a small red point on top, exactly over its
+## centre, to line the staff's thread up with. All of them carry one white
 ## band at SurveyMap.MARK_HEIGHT, set off by red, for the clinometer to sight. Stones the player
 ## hasn't found yet aren't drawn, and WhiteFog fades the rest with distance in unmapped land. Nothing shows how they're connected or how far apart they are —
 ## that only goes on the player's map.
@@ -21,6 +22,7 @@ var hidden_station: int = -1:
 var _stake_mesh := CylinderMesh.new()
 var _marker_mesh := CylinderMesh.new()
 var _cap_mesh := CylinderMesh.new()
+var _point_mesh: ArrayMesh  # its origin is at its foot, so it grows upward
 var _stake_band := CylinderMesh.new()
 var _marker_band := CylinderMesh.new()
 var _marker_band_edge := CylinderMesh.new()
@@ -35,9 +37,15 @@ var _lines := MeshInstance3D.new()
 ## Far off, a stake is never drawn thinner than this share of the screen's height, so it can still be
 ## sighted across a river. It stays centred, so aiming at it is as true as ever.
 const THINNEST_ON_SCREEN: float = 0.006
+## The same for the point on a pillar: thinner, so it never hides how exact it is, and how tall.
+const POINT_THINNEST_ON_SCREEN: float = 0.0036
+const POINT_SHORTEST_ON_SCREEN: float = 0.01
+const POINT_RADIUS: float = 0.026
+const POINT_HEIGHT: float = 0.22
 
 var _markers := Node3D.new()
 var _stakes: Array[MeshInstance3D] = []  # the rods and their bands
+var _points: Array[MeshInstance3D] = []  # on top of the pillars
 
 
 func _ready() -> void:
@@ -52,6 +60,14 @@ func _ready() -> void:
 	_cap_mesh.top_radius = 0.1
 	_cap_mesh.bottom_radius = 0.12
 	_cap_mesh.height = 0.06
+	var spike := CylinderMesh.new()
+	spike.bottom_radius = POINT_RADIUS
+	spike.top_radius = POINT_RADIUS * 0.3
+	spike.height = POINT_HEIGHT
+	spike.radial_segments = 10
+	var build := SurfaceTool.new()
+	build.append_from(spike, 0, Transform3D(Basis(), Vector3(0, POINT_HEIGHT * 0.5, 0)))
+	_point_mesh = build.commit()
 	# White between red: it's the only white on a red rod, and shows as well on stone. The
 	# difference in brightness makes it plain without seeing the colours.
 	_size_band(_stake_band, 0.037, 0.08, 12)
@@ -82,7 +98,13 @@ func _process(_delta: float) -> void:
 	var camera := get_viewport().get_camera_3d()
 	if camera == null:
 		return
-	var per_metre := 2.0 * tan(deg_to_rad(camera.fov) * 0.5) * THINNEST_ON_SCREEN
+	var screen := 2.0 * tan(deg_to_rad(camera.fov) * 0.5)  # the screen's height, one metre off
+	for point: MeshInstance3D in _points:
+		var tall_as := screen * camera.global_position.distance_to(point.position)
+		var wide := maxf(tall_as * POINT_THINNEST_ON_SCREEN / (POINT_RADIUS * 2.0), 1.0)
+		if absf(point.scale.x - wide) > 0.01:
+			point.scale = Vector3(wide, maxf(tall_as * POINT_SHORTEST_ON_SCREEN / POINT_HEIGHT, 1.0), wide)
+	var per_metre := screen * THINNEST_ON_SCREEN
 	for stake: MeshInstance3D in _stakes:
 		var wide := maxf(per_metre * camera.global_position.distance_to(stake.position) / (_stake_mesh.top_radius * 2.0), 1.0)
 		if absf(stake.scale.x - wide) > 0.01:
@@ -93,6 +115,7 @@ func _rebuild() -> void:
 	for child: Node in _markers.get_children():
 		child.queue_free()
 	_stakes.clear()
+	_points.clear()
 	for i: int in SurveyMap.positions.size():
 		var base: Vector3 = SurveyMap.positions[i]
 		if SurveyMap.pulled[i] or (SurveyMap.landmark[i] and _is_stone(i)) or i == hidden_station:
@@ -115,10 +138,11 @@ func _rebuild() -> void:
 		_draw_truth(false, _bad_line)
 
 
-## A permanent marker: a carved stone pillar with a brass cap.
+## A permanent marker: a carved stone pillar with a brass cap, and the point that marks its centre.
 func _add_pillar(base: Vector3) -> void:
 	var mark := base + Vector3(0, SurveyMap.MARK_HEIGHT, 0)
 	_add_mesh(_cap_mesh, _brass, base + Vector3(0, MARKER_HEIGHT - 0.03, 0))
+	_points.append(_add_mesh(_point_mesh, _red, base + Vector3(0, MARKER_HEIGHT, 0)))
 	for part: MeshInstance3D in [
 			_add_mesh(_marker_mesh, _stone, base + Vector3(0, MARKER_HEIGHT * 0.5 - 0.03, 0)),
 			_add_mesh(_marker_band, _band_white, mark),

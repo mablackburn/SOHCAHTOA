@@ -242,7 +242,7 @@ Grandfather's instruments, found as new areas are surveyed and opened. Each open
 
 Every part of real map making should have its own step in play, so the clinometer is used, not just carried (decided):
 
-- Every stake and founding pillar has one white band 0.95 m up, and the clinometer stands on a tripod exactly as tall. Stakes are plain red rods 1.05 m tall, so the white is clearly what to aim at; stones and pillars are a little taller (1.2 m). Because the two heights match, the line of sight runs parallel to the slope and the angle read is the slope's angle.
+- Every stake and founding pillar has one white band 0.95 m up, and the clinometer stands on a tripod exactly as tall. Stakes are plain red rods 1.05 m tall, so the white is clearly what to aim at; stones and pillars are a little taller (1.2 m), with a small red point on top, exactly over the centre, because they're too thick to show where the centre is (**decided**). Because the two heights match, the line of sight runs parallel to the slope and the angle read is the slope's angle.
 - In play: hook the chain, walk to the next stake, pull tight, then look back with the clinometer. First person: tilt until the cross-wires sit on the band; a weighted string shows the angle on a brass scale. Read it, and the field book gets the flat distance, chain length x cos(angle).
 - Explore mode does that sum for the player. **Proposed:** Cartographer mode gives them the chain length and the angle and leaves the sum to them.
 - Flat ground doesn't need it: the chain alone is good enough up to about a 10% slope. Skipping it on a hill spoils the reading.
