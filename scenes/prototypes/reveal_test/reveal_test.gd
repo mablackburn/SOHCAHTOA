@@ -26,6 +26,8 @@ extends Node3D
 ##                         film: in front, what it does is saved as pictures: <screenshot>-0.png and on. Goes through the Input Map, as if the player did it
 ##   --hour=<0-24>         what time it is. Time stands still in runs with any of these options (at 13:00)...
 ##   --time-runs[=<x>]     ...unless this is given (x times faster)
+##   --torch               with the torch lit
+##   --rest                rest until morning at once, as by a lamp
 ##   --before-founding     start before the founding triangle is drawn (nothing revealed)
 ##   --complete=<percent>  show the sky as if the map were this complete
 ##   --cartographer        start in Cartographer mode
@@ -59,6 +61,7 @@ var _menu := GameMenu.new()
 var _fog := WhiteFog.new()
 var _kit := ToolKit.new()
 var _day := DayNight.new()
+var _torch := Torch.new()
 var _conversation := Conversation.new()
 
 @onready var _world: PlaceholderWorld = $World
@@ -109,6 +112,9 @@ func _ready() -> void:
 	_staff.player = _player
 	_staff.rig = _rig
 	_staff.ground_height = _world.footing_at
+	_torch.player = _player
+	add_child(_torch)
+	_staff.torch = _torch
 	_staff.opened.connect(_set_rig_active.bind(false))
 	_staff.closed.connect(_set_rig_active.bind(true))
 	_staff.stands_over.connect(func(station: int) -> void: $StationMarkers.hidden_station = station)
@@ -153,6 +159,12 @@ func _ready() -> void:
 	_chain.hanging_triangle_closed.connect(grandfather.on_hanging_triangle_closed)
 	_world.clinometer.picked_up.connect(grandfather.on_tool_found)
 	_staff.sight_taken.connect(grandfather.on_staff_sighted)
+	_torch.went_dark.connect(grandfather.on_torch_dark)
+	grandfather.can_rest = _day.can_rest
+	grandfather.rest_wanted.connect(_rest_by.bind(grandfather))
+	for lamp: Lamp in _world.lamps:
+		lamp.can_rest = func() -> bool: return _day.can_rest() and not (_chain.active or _staff.active)
+		lamp.rest_wanted.connect(_rest)
 
 	SurveyMap.changed.connect(_update_sky)
 	SurveyMap.changed.connect(_update_distance)
@@ -172,7 +184,7 @@ func _start_game() -> void:
 	var save := SaveGame.new()
 	save.path = SaveGame.path_for_this_run()
 	save.parts = {"clinometer": _world.clinometer, "farmer": _world.farmer,
-			"grandfather": _world.grandfather, "survey": SurveyMap, "tools": _kit, "player": _player, "fog": _fog, "camera": _rig, "day": _day, "scene": self}
+			"grandfather": _world.grandfather, "survey": SurveyMap, "tools": _kit, "player": _player, "fog": _fog, "camera": _rig, "day": _day, "torch": _torch, "scene": self}
 	add_child(save)
 	var tuning := get_node_or_null(^"RevealTuningPanel") as RevealTuningPanel
 	if tuning != null and tuning.is_queued_for_deletion():
@@ -289,7 +301,7 @@ func _set_rig_active(on: bool) -> void:
 ## The nearest person or thing the "use" button would act on, or null. With the
 ## chain hooked up and a stake or marker underfoot, the button belongs to the chain.
 func _interactable_in_reach() -> Interactable:
-	if _chain.is_sighting() or _staff.is_open() or _conversation.is_active():
+	if _chain.is_sighting() or _staff.is_open() or _conversation.is_active() or _fog.is_fading():
 		return null
 	var here := _player.global_position
 	if _chain.anchor >= 0 and SurveyMap.nearest_station(here, MeasuringChain.STAKE_PICK_RADIUS) >= 0:
@@ -317,7 +329,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 
-	if event.is_action_pressed(&"tool_toggle"):
+	if event.is_action_pressed(&"torch"):
+		_torch.toggle()
+		get_viewport().set_input_as_handled()
+	elif _fog.is_fading():
+		return
+	elif event.is_action_pressed(&"tool_toggle"):
 		_next_tool()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed(&"tool_use"):
@@ -337,6 +354,20 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed(&"pull_stake"):
 		_bag.pull_up()
 		get_viewport().set_input_as_handled()
+
+
+## Until morning. The time passes while nothing can be seen.
+func _rest(and_then: Callable = Callable()) -> void:
+	_fog.fade_through(func() -> void:
+		_day.wake()
+		if and_then.is_valid():
+			and_then.call(), 1.0)
+
+
+func _rest_by(grandfather: Grandfather) -> void:
+	await get_tree().create_timer(1.6, false).timeout  # time to read what he says
+	_conversation.end()
+	_rest(func() -> void: grandfather.said.emit(Grandfather.MORNING))
 
 
 ## Empty hands, then the chain, then the alidade (if that's what is on the tripod), then empty hands again.
@@ -446,6 +477,10 @@ func _handle_test_args() -> void:
 		elif arg.begins_with("--time-runs"):
 			_day.held = false
 			_day.speed = maxf(float(arg.trim_prefix("--time-runs").trim_prefix("=")), 1.0)
+		elif arg == "--torch":
+			_torch.lit = true
+		elif arg == "--rest":
+			_rest()
 		elif arg == "--before-founding":
 			SurveyMap.set_founding_drawn(false)
 		elif arg == "--open-map":

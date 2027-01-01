@@ -74,6 +74,11 @@ func set_colour(colour: Color) -> void:
 	_sheet.color = Color(colour, _sheet.color.a)
 
 
+## Whether everything is hidden for a moment (fade_through).
+func is_fading() -> bool:
+	return _going
+
+
 ## For SaveGame.
 func save_state() -> Dictionary:
 	return {"last_shown": _last_shown} if _last_shown.is_finite() else {}
@@ -179,13 +184,9 @@ func _show(thing: Node, amount: float) -> void:
 
 ## Everything turns white, then the player is back where they last stood on land that shows.
 func go_back() -> void:
-	if _going or not _last_shown.is_finite():
+	if not _last_shown.is_finite():
 		return
-	_going = true
-	player.can_move = false
-	var tween := create_tween()
-	tween.tween_property(_sheet, "color:a", 1.0, FADE_SECONDS)
-	tween.tween_callback(func() -> void:
+	fade_through(func() -> void:
 		went_back.emit()  # puts the tools away before the player goes
 		player.clear_leash()
 		player.place(_last_shown + Vector3(0, 0.1, 0))
@@ -193,7 +194,19 @@ func go_back() -> void:
 		_wanted = 0.0
 		_thickness = 0.0
 		_check_in = 0.0)
-	tween.tween_interval(0.2)
+
+
+## Everything goes the colour of blank paper, `meanwhile` happens out of sight, and it all comes back.
+## The player stands still for it.
+func fade_through(meanwhile: Callable, hidden_for: float = 0.2) -> void:
+	if _going:
+		return
+	_going = true
+	player.can_move = false
+	var tween := create_tween()
+	tween.tween_property(_sheet, "color:a", 1.0, FADE_SECONDS)
+	tween.tween_callback(meanwhile)
+	tween.tween_interval(hidden_for)
 	tween.tween_property(_sheet, "color:a", 0.0, FADE_SECONDS)
 	tween.tween_callback(func() -> void:
 		player.can_move = true

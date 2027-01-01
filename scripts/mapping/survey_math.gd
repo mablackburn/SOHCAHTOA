@@ -26,9 +26,16 @@ enum ReadingFault { NONE, SLACK, BENT, SLOPE, AIM, HUMP, BLOCKED }
 ## What went wrong with the staff. MISSED: there weren't two things near the thread. OFF_LINE: there
 ## were, but not in one line. NARROW: the sightings are good, but the lines to that point cross too
 ## thinly to pin it down (this can come out only later, when a chain reading fixes one of the
-## stands). TOO_FAR: there'd be two on the thread if the eye reached further. Saved games count them
+## stands). TOO_FAR: there'd be two on the thread if the eye reached further.
+## DARK: there would be by day. Saved games count them
 ## by number.
-enum SightFault { NONE = 0, MISSED = 2, OFF_LINE = 3, NARROW = 4, TOO_FAR = 5 }
+enum SightFault { NONE = 0, MISSED = 2, OFF_LINE = 3, NARROW = 4, TOO_FAR = 5, DARK = 6 }
+
+
+## How far off a stake can be made out (metres). `darkness` 0 by day to 1 at night; `by_light` 0..1, how much of
+## a lamp's or torch's light there is to see it by. Light never makes it further than by day.
+static func seeing_range(darkness: float, by_light: float, day: float, lit: float, unlit: float) -> float:
+	return lerpf(day, minf(lerpf(minf(unlit, lit), lit, by_light), day), darkness)
 
 ## In place of a sighted angle, when the clinometer wasn't used.
 const NOT_SIGHTED: float = NAN

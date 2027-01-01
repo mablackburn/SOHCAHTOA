@@ -49,8 +49,8 @@ Time passes, so the island never feels like something mapped in one afternoon. A
 - **Every night has a full moon.** Mapped land is softly lit by it, and so are people and the player's stakes.
 - The night sky comes back with the map as the day sky does, so the first stars are straight overhead.
 - **Light belongs to the map.** Lamps and torches only work where the land is mapped: one on unmapped land stays dark, and light from one on mapped land stops where the map stops.
-- **Seeing at night:** something lit by a lamp or a torch can be made out, and sighted, from up to 50 m. Anything else only as far as the chain is long. The chain itself works as it does by day, since it isn't a matter of seeing.
-- **The player's walking stick is also a torch.** It's always with them and never takes up room in the pack.
+- **Seeing at night:** a stake or a stone can be made out, and sighted, from up to 50 m if a lamp lights it or the player's torch is burning (the painted bands throw its light back). Otherwise only as far as the chain is long. Grandfather says so when the dark is why a sighting failed. The chain itself works as it does by day, since it isn't a matter of seeing.
+- **The player's walking stick is also a torch.** It's always with them and never takes up room in the pack. It's in their hand when that's free, and slung on the pack, still burning, when it isn't. Off the map it goes dark, and comes back by itself.
 - **Later:** a brighter lantern for the pack, to be set down where it's wanted and give much more light.
 - **Nobody has to wait for morning (decided):** the player can rest until sunrise by a lit lamp, or with Grandfather.
 - **The map page keeps one fixed light.** Its shadows are off; a switch in the tuning panel brings them back.
@@ -418,6 +418,7 @@ Controller or keyboard and mouse.
 | Pull the chain tight (hold) | RT | Right mouse or F |
 | Take out / put away the tool | Y | Q |
 | Pull up one of your stakes | X | G |
+| Light the torch, or put it out | D-pad right | T |
 | Game menu | Menu (Start) | Esc |
 | Look at the journal, map or backpack (the last one used), and back out | View | Tab |
 | Switch between journal, map and backpack | LB / RB | Q / E |

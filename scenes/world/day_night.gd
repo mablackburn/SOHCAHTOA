@@ -14,6 +14,9 @@ const NEW_GAME_HOUR: float = 8.0
 ## For saved games from before there was any time.
 const OLD_SAVE_HOUR: float = 10.0
 
+## When the player wakes after resting.
+const WAKING_HOUR: float = 6.6
+
 const SUNLIGHT := Color(1, 0.95, 0.86)
 const LOW_SUN := Color(1, 0.62, 0.36)
 const MOONLIGHT := Color(0.66, 0.77, 1)
@@ -59,6 +62,15 @@ func _process(delta: float) -> void:
 ## How much of a night it is, 0..1: only properly so once the sun is well down.
 func night() -> float:
 	return smoothstep(0.4, 1.0, DayMath.darkness(hour))
+
+
+## Whether it's dark enough to want to rest until morning.
+func can_rest() -> bool:
+	return night() > 0.3 and (hour > 12.0 or hour < DayMath.SUN_UP)
+
+
+func wake() -> void:
+	hour = WAKING_HOUR
 
 
 ## The colour of blank paper now.

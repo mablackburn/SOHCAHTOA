@@ -14,6 +14,8 @@ extends Talker
 
 ## He has just drawn how to use a tool (&"chain", &"staff" or &"clinometer"; once each).
 signal drew(tool: StringName)
+## The player will rest by him until morning.
+signal rest_wanted
 
 enum News { NONE, FIXING, HILLS }
 enum Errand { AT_HOME, FOLLOWING, GOING_HOME }
@@ -61,6 +63,9 @@ const STAFF_REMARKS: Dictionary = {
 	SurveyMath.SightFault.TOO_FAR: [
 		"That's too far for my eyes, and for yours! Eighty metres or so is as far as anyone can make out a stake. Go closer, or put another stake in between.",
 		"Too far off again. Go closer, or put a stake in between."],
+	SurveyMath.SightFault.DARK: [
+		"It's there, but who could see it in this dark? Light your torch and the white band will shine back at you, fifty metres off. Or work toward a lamp.",
+		"Too dark to see that one. Light your torch, or wait for morning."],
 }
 ## What he says instead about slopes once the player has the clinometer.
 const SLOPE_WITH_TOOL: Array[String] = [
@@ -113,6 +118,11 @@ const STAKE_ADRIFT: String = "You've measured that one from stakes you're not su
 const STAKE_ONE: String = "You've tied that one to just one place you're sure of. It could be anywhere along that. Measure to it from another."
 const STAKE_THIN: String = "Your measurements to that one all come from nearly the same side, so it can still slide about. Try from further round."
 const SKETCH: String = "There, that's the way of it. Keep the drawing, it's in your journal. Now take that alidade [b]west[/b], to the river. And be bold: the first stake goes on the far side, out in the white!"
+## The first time the torch goes dark out in the white.
+const TORCH_DARK: String = "Don't fret about your torch! A flame can only light what's there, and there's nothing there until it's on your map. Step back and it'll burn again."
+## Resting until morning.
+const REST: String = "Sit down, then. I'll keep an eye on the night for you."
+const MORNING: String = "Up you get! It's light again, and there's an island to find."
 const FOUND_TOOL: String = "You found my clinometer! It stands on its three legs at your stake. Look back along the chain to the white band on the other stake, and the string shows you the slope. Try it on any hill you like!"
 
 ## How far away (metres) the player can still hear him: the town, both
@@ -134,6 +144,8 @@ var player: Node3D
 ## func(at: Vector3) -> bool: on the far bank; on this one, by the bridge.
 var is_over_river: Callable
 var is_at_river: Callable
+## func() -> bool: whether it's a time to rest until morning.
+var can_rest: Callable
 
 var _fault_counts: Dictionary = {}  # SurveyMath.ReadingFault -> int
 var _hanging_count: int = 0
@@ -250,6 +262,8 @@ func options() -> Array[Array]:
 		list.insert(1, [&"stake", "What do you make of this stake?"])
 	if _seen_river:
 		list.insert(1, [&"river", "How do I measure over the river?"])
+	if can_rest.is_valid() and can_rest.call():
+		list.append([&"rest", "Can I rest here until morning?"])
 	if _errand == Errand.FOLLOWING:
 		list.append([&"home", "You can go home now."])
 	else:
@@ -269,6 +283,9 @@ func choose(id: StringName) -> void:
 		&"home":
 			_set_errand(Errand.GOING_HOME)
 			said.emit(SENT_HOME)
+		&"rest":
+			said.emit(REST)
+			rest_wanted.emit()
 		&"stones": said.emit(STONES)
 		&"hills": said.emit(HILLS)
 		&"river": _tell(id, ABOUT_RIVER)
@@ -343,6 +360,7 @@ func notes(tool: StringName) -> Array[String]:
 			[_staff_counts.has(SurveyMath.SightFault.OFF_LINE), "Shuffle until the near one covers the far one."],
 			[_staff_counts.has(SurveyMath.SightFault.NARROW), "Go well to one side for the second line, so they cross clearly."],
 			[_staff_counts.has(SurveyMath.SightFault.TOO_FAR), "Past eighty metres or so, a stake is too small to make out."],
+			[_staff_counts.has(SurveyMath.SightFault.DARK), "At night: light the torch, and the bands show fifty metres off."],
 			[told > 1, "The grand ones are all brass. This one's just as true."],
 			[told > 2, "One line and one chain length will place a stake too."]]
 		&"clinometer": list = [
@@ -416,6 +434,13 @@ func on_tool_found() -> void:
 		said.emit(FOUND_TOOL)
 
 
+## The player's torch has gone dark because they've walked off the map. He explains it once.
+func on_torch_dark() -> void:
+	if _in_earshot() and not _told.has(&"torch"):
+		_told[&"torch"] = 1
+		said.emit(TORCH_DARK)
+
+
 ## For SaveGame: what he has said and explained, so he carries on from there.
 func save_state() -> Dictionary:
 	return {"faults": _fault_counts, "hanging": _hanging_count, "staff_faults": _staff_counts, "narrow": _narrow_seen,
@@ -457,7 +482,7 @@ func know_everything() -> void:
 	_hanging_count = 1
 	for fault: int in [SurveyMath.ReadingFault.SLACK, SurveyMath.ReadingFault.BENT, SurveyMath.ReadingFault.SLOPE, SurveyMath.ReadingFault.AIM, SurveyMath.ReadingFault.HUMP, SurveyMath.ReadingFault.BLOCKED]:
 		_fault_counts[fault] = 1
-	for fault: int in [SurveyMath.SightFault.MISSED, SurveyMath.SightFault.OFF_LINE, SurveyMath.SightFault.NARROW, SurveyMath.SightFault.TOO_FAR]:
+	for fault: int in [SurveyMath.SightFault.MISSED, SurveyMath.SightFault.OFF_LINE, SurveyMath.SightFault.NARROW, SurveyMath.SightFault.TOO_FAR, SurveyMath.SightFault.DARK]:
 		_staff_counts[fault] = 1
 
 

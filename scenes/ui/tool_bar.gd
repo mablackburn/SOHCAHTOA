@@ -62,7 +62,7 @@ func _ready() -> void:
 	add_child(_notice)
 
 	_help = Label.new()
-	_help.text = "Move: WASD / left stick   •   Camera: mouse / right stick   •   Sprint: Shift / click left stick   •   Slowly: Ctrl / RB\nTab / View button: journal, map, backpack   •   Q / Y: next tool   •   G / X: pull up a stake   •   Esc / Menu: game menu"
+	_help.text = "Move: WASD / left stick   •   Camera: mouse / right stick   •   Sprint: Shift / click left stick   •   Slowly: Ctrl / RB\nTab / View button: journal, map, backpack   •   Q / Y: next tool   •   G / X: pull up a stake   •   T / D-pad right: torch   •   Esc / Menu: game menu"
 	_help.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	_help.offset_left = 12.0
 	_help.offset_top = 10.0

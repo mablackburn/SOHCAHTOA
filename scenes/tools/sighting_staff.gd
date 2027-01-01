@@ -49,7 +49,7 @@ const BRASS := Color(0.72, 0.56, 0.26)
 @export var aim_stick_speed: float = 40.0
 ## How far it can be shuffled from where it was first stood.
 @export var shuffle_range: float = 6.0
-## How far off the player can make out a stake or a stone. Near it they fade (shows()), so that
+## How far off the player can make out a stake or a stone by day (sees_to() for now). Near it they fade (shows()), so that
 ## nothing looks sharp that can't be sighted. Grandfather names this distance.
 @export var eye_range: float = 80.0
 
@@ -58,6 +58,7 @@ var player: Player
 var rig: CameraRig
 ## Ground height at (x, z).
 var ground_height: Callable
+var torch: Torch
 
 ## Whether it's in the player's hands (taken out of the backpack).
 var active: bool = false:
@@ -237,15 +238,31 @@ func stand() -> Vector3:
 	return _stand
 
 
+## How far off a stake or a stone in this place can be made out now. At night that takes a lamp by it, or the
+## player's torch, which its painted band throws back.
+func sees_to(at: Vector3) -> float:
+	var dark := DayNight.darkness_now
+	if dark <= 0.0:
+		return eye_range
+	var by_light := torch.burning() if torch != null else 0.0
+	for lamp: Node in get_tree().get_nodes_in_group(Lamp.LIGHTS):
+		if (lamp as Lamp).lights(at):
+			by_light = 1.0
+			break
+	var s := SurveyMap.settings
+	return SurveyMath.seeing_range(dark, by_light, eye_range, s.night_sight, s.chain_length)
+
+
 ## How well the player can make a stake or a stone out from `eye` by its distance, 0..1: only just at
-## eye_range. The same whether they look along the staff or just walk about (WhiteFog).
+## sees_to(). The same whether they look along the staff or just walk about (WhiteFog).
 func shows(at: Vector3, eye: Vector3) -> float:
-	return 1.0 - smoothstep(eye_range * 0.85, eye_range * 1.04, SurveyMath.ground_distance(at, eye))
+	var far := sees_to(at)
+	return 1.0 - smoothstep(far * 0.85, far * 1.04, SurveyMath.ground_distance(at, eye))
 
 
 ## Everything that could be sighted from here: {"station": index or -1, "spot": landmark or -1,
-## "at": its foot}. Only what's in `reach` and not hidden behind something.
-func _sightable(reach: float = eye_range) -> Array[Dictionary]:
+## "at": its foot}. Only what's in `reach` (0 = as far as can be made out now) and not hidden behind something.
+func _sightable(reach: float = 0.0) -> Array[Dictionary]:
 	var found: Array[Dictionary] = []
 	for i: int in SurveyMap.station_count():
 		if not SurveyMap.pulled[i] and not SurveyMap.landmark[i] and i != _station:
@@ -259,7 +276,7 @@ func _sightable(reach: float = eye_range) -> Array[Dictionary]:
 func _can_see(thing: Dictionary, reach: float) -> bool:
 	var at: Vector3 = thing["at"]
 	var distance := SurveyMath.ground_distance(at, _stand)
-	if distance > reach or distance < 0.5:
+	if distance < 0.5 or distance > (reach if reach > 0.0 else sees_to(at)):
 		return false
 	if SurveyMap.seen_through_white(at, _stand) < 0.1:
 		return false
@@ -278,10 +295,13 @@ func take_sight() -> void:
 	near.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return SurveyMath.ground_distance(_stand, a["at"]) < SurveyMath.ground_distance(_stand, b["at"]))
 	if near.size() < 2:
-		# Would it have been two, but for the distance?
-		var on_thread := _sightable(eye_range * 2.0).filter(func(thing: Dictionary) -> bool:
-			return _off_line(ahead, thing) <= deg_to_rad(PICK_DEGREES))
-		sight_taken.emit(SurveyMath.SightFault.TOO_FAR if on_thread.size() >= 2 else SurveyMath.SightFault.MISSED)
+		# Would it have been two, but for the dark or the distance?
+		var why := SurveyMath.SightFault.MISSED
+		if _count_on_thread(ahead, eye_range) >= 2:
+			why = SurveyMath.SightFault.DARK
+		elif _count_on_thread(ahead, eye_range * 2.0) >= 2:
+			why = SurveyMath.SightFault.TOO_FAR
+		sight_taken.emit(why)
 		return
 	var tolerance := deg_to_rad(SurveyMap.settings.sight_tolerance_degrees)
 	var fault := SurveyMath.SightFault.OFF_LINE
@@ -314,6 +334,11 @@ func take_sight() -> void:
 	_noted_left = 1.5
 	_update_prompt()
 	sight_taken.emit(fault)
+
+
+func _count_on_thread(ahead: Vector3, reach: float) -> int:
+	return _sightable(reach).filter(func(thing: Dictionary) -> bool:
+		return _off_line(ahead, thing) <= deg_to_rad(PICK_DEGREES)).size()
 
 
 ## How far to the side of the line from here through `through` something is, in radians.

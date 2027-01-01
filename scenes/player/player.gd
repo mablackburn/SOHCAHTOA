@@ -48,6 +48,9 @@ var pack := Backpack.new()
 
 var _arms := ArmPose.new()
 var _coil_hand := ArmPose.Hand.LEFT
+## Whether the hands are full, so the walking stick goes on the pack (Torch).
+var _has_chain: bool = false
+var _has_tool: bool = false
 
 var _leash_on: bool = false
 var _leash_point := Vector3.ZERO
@@ -62,6 +65,7 @@ func _ready() -> void:
 	pack.position = PACK_AT
 	_figure.add_child(pack)
 	_figure.wear(pack, "spine_03")
+	_take_up_stick()
 
 
 ## Turn to face a direction at once. Yaw in radians; 0 faces +Z (south), PI faces north.
@@ -112,10 +116,12 @@ func hold_chain(how: ChainHold, to: Vector3 = Vector3.ZERO) -> void:
 		_coil_hand = ArmPose.Hand.RIGHT if pull.x > 0.0 else ArmPose.Hand.LEFT
 	var paying := chain_hand()
 	var side := Vector3(1, 1, 1) if _coil_hand == ArmPose.Hand.LEFT else Vector3(-1, 1, 1)
+	_has_chain = how != ChainHold.NONE
 	match how:
 		ChainHold.NONE:
 			_arms.let_go(_coil_hand)
 			_arms.let_go(paying)
+			_take_up_stick()
 		ChainHold.COIL:
 			_arms.hold(_coil_hand, COIL_HAND * side)
 			_arms.let_go(paying)
@@ -130,8 +136,10 @@ func hold_chain(how: ChainHold, to: Vector3 = Vector3.ZERO) -> void:
 
 ## Hold something upright in the right hand, at a place in the figure's space (zero = put it away).
 func hold_tool(at: Vector3) -> void:
+	_has_tool = at != Vector3.ZERO
 	if at == Vector3.ZERO:
 		_arms.let_go(ArmPose.Hand.RIGHT)
+		_take_up_stick()
 	else:
 		_arms.hold(ArmPose.Hand.RIGHT, at)
 
@@ -148,6 +156,17 @@ func let_go_of_pages() -> void:
 		_arms.steady = false
 		_arms.let_go(ArmPose.Hand.LEFT)
 		_arms.let_go(ArmPose.Hand.RIGHT)
+		_take_up_stick()
+
+
+## Whether the walking stick is in the right hand, not slung on the pack.
+func carries_stick() -> bool:
+	return not (_has_chain or _has_tool or _arms.steady)
+
+
+func _take_up_stick() -> void:
+	if carries_stick():
+		_arms.hold(ArmPose.Hand.RIGHT, Torch.HAND)
 
 
 ## The hand the chain runs to, and the one with the rest of it in a coil.

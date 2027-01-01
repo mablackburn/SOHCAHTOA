@@ -40,6 +40,14 @@ func _test_day() -> void:
 	_check(DayMath.as_clock(13.25) == "13:15", "the time in hours and minutes")
 
 
+func _test_seeing_range() -> void:
+	_check(is_equal_approx(SurveyMath.seeing_range(0.0, 0.0, 80.0, 50.0, 20.0), 80.0), "by day, stakes show out to 80 m")
+	_check(is_equal_approx(SurveyMath.seeing_range(1.0, 1.0, 80.0, 50.0, 20.0), 50.0), "at night by a light, out to 50 m")
+	_check(is_equal_approx(SurveyMath.seeing_range(1.0, 0.0, 80.0, 50.0, 20.0), 20.0), "at night without one, a chain's length")
+	_check(SurveyMath.seeing_range(0.5, 0.0, 80.0, 50.0, 20.0) < 80.0, "at dusk, less than by day")
+	_check(is_equal_approx(SurveyMath.seeing_range(1.0, 1.0, 40.0, 50.0, 20.0), 40.0), "a light never beats daylight")
+
+
 func _check(condition: bool, description: String) -> void:
 	_checks += 1
 	if condition:
@@ -280,6 +288,7 @@ func _test_enclosed() -> void:
 	_check(Survey.enclosed_triangles(grid, grid_fixed, grid_sides).size() == 8, "Explore: a ring round land that's already filled adds nothing")
 	_test_completion()
 	_test_day()
+	_test_seeing_range()
 
 
 ## Map completion: covered area, and how much sky it opens.

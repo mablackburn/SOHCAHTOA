@@ -10,6 +10,9 @@ extends Interactable
 ## - by a road or in a village: a plain post with an arm.
 ## By a lit one the player can rest until morning.
 
+## The player wants to rest here until morning.
+signal rest_wanted
+
 ## Things that light what's near them: lights(at) says whether they light that place now.
 const LIGHTS: StringName = &"lights"
 ## The physics layer for what's in the way of seeing but of nothing else: the fourth, value 8.
@@ -32,6 +35,9 @@ const COMES_ON_AT: float = 0.12
 
 ## The survey stone it stands over (SurveyMap.landmark_spots), or -1 for an ordinary lamp.
 var spot: int = -1
+
+## Set by the scene: func() -> bool, whether it's a time to rest and the player's hands are free.
+var can_rest: Callable
 
 var _level: float = 0.0  # 0 dark to 1 fully lit
 var _mapped: bool = false
@@ -136,8 +142,16 @@ func lights(at: Vector3) -> bool:
 	return is_lit() and SurveyMath.ground_distance(at, global_position) <= SurveyMap.settings.lamp_reach
 
 
-func can_interact(_from: Vector3) -> bool:
-	return false
+func can_interact(from: Vector3) -> bool:
+	return is_lit() and can_rest.is_valid() and distance_to(from) <= reach and can_rest.call()
+
+
+func prompt() -> String:
+	return "Rest here until morning"
+
+
+func interact() -> void:
+	rest_wanted.emit()
 
 
 ## The lantern: a cap, a base and two hoops, with the flame between.

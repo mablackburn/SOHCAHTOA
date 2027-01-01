@@ -159,6 +159,7 @@ var folk: Array[Talker] = []
 var grandfather: Grandfather
 var clinometer: Clinometer
 var chest := ToolChest.new()
+var lamps: Array[Lamp] = []
 var farmer: Farmer
 var bridge: Bridge
 
@@ -784,6 +785,7 @@ func _build_lamps() -> void:
 		lamp.stand_over(POLES.size() + i, Vector3(pair.x, 0, pair.y))
 		lamp.position = at
 		add_child(lamp)
+		lamps.append(lamp)
 		lit.append(STONES[i])
 	for spot: Vector4 in LAMPS:
 		_add_lamp(Vector2(spot.x, spot.y), Vector2(spot.z, spot.w))
@@ -811,6 +813,7 @@ func _add_lamp(at: Vector2, over: Vector2) -> void:
 	lamp.stand_alone(Vector3(over.x, 0, over.y))
 	lamp.position = ground_point(at.x, at.y)
 	add_child(lamp)
+	lamps.append(lamp)
 	SurveyMap.add_feature("round", PackedVector2Array([at]), 0.15, Lamp.POST_HEIGHT)
 
 

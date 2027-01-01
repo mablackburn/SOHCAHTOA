@@ -93,6 +93,12 @@ extends Resource
 ## Lamps: how bright, and how far round one its light reaches (metres).
 @export_range(0.0, 12.0, 0.1) var lamp_light: float = 4.0
 @export_range(3.0, 40.0, 0.5) var lamp_reach: float = 12.0
+## The walking stick's torch, the same way.
+@export_range(0.0, 12.0, 0.1) var torch_light: float = 3.0
+@export_range(3.0, 40.0, 0.5) var torch_reach: float = 11.0
+## How far off a stake or a stone can be made out on a full night by a lamp's or the torch's light (metres).
+## Without any, as far as the chain is long.
+@export_range(10.0, 80.0, 1.0) var night_sight: float = 50.0
 ## The colours unmapped land goes through as the sun sets, and what it is at night.
 @export var sunset_early := Color(1.0, 0.9, 0.7)
 @export var sunset_middle := Color(0.97, 0.64, 0.47)
