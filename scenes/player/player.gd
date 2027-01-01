@@ -6,7 +6,7 @@ extends CharacterBody3D
 ## (settings.face_with_camera). Hold "sprint" or "walk slowly" to change pace; on a controller,
 ## clicking the stick starts a sprint that lasts until the stick is let go. Speeds are in the tuning
 ## panel's Movement tab.
-## With the chain out, the hands hold it (hold_chain).
+## With the chain out, the hands hold it (hold_chain). The pack on their back is `pack` (Backpack).
 ## Its origin is at its feet. People are always visible, so it uses a normal material.
 
 ## The arms and hands have just been put where they're drawn this frame: grip() can be asked now.
@@ -24,6 +24,8 @@ const PULLING_BACK_HAND := Vector3(0.1, 1.0, 0.14)
 ## passed back and forth while the chain is straight ahead or behind.
 const SWAP_HANDS_AT: float = 0.35
 const PULLING_LEAN: float = 0.2
+## Where the pack meets the back, in the figure's space.
+const PACK_AT := Vector3(0, 1.27, -0.13)
 
 ## How quickly it reaches full speed and stops (metres per second, per second).
 @export var acceleration: float = 28.0
@@ -41,6 +43,9 @@ var careful: bool = false
 @onready var _body: Node3D = $Body
 @onready var _figure: PersonFigure = $Body/Figure
 
+## What's on their back.
+var pack := Backpack.new()
+
 var _arms := ArmPose.new()
 var _coil_hand := ArmPose.Hand.LEFT
 
@@ -54,6 +59,9 @@ func _ready() -> void:
 	_arms.figure = _figure
 	_figure.skeleton().add_child(_arms)
 	_figure.skeleton().skeleton_updated.connect(posed.emit)
+	pack.position = PACK_AT
+	_figure.add_child(pack)
+	_figure.wear(pack, "spine_03")
 
 
 ## Turn to face a direction at once. Yaw in radians; 0 faces +Z (south), PI faces north.

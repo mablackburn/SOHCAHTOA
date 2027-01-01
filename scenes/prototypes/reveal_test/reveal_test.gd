@@ -125,6 +125,7 @@ func _ready() -> void:
 	_world.clinometer.picked_up.connect(grandfather.on_tool_found)
 	_staff.sight_taken.connect(grandfather.on_staff_sighted)
 
+	SurveyMap.changed.connect(func() -> void: _player.pack.has_tripod = SurveyMap.staff or SurveyMap.height_tool)
 	SurveyMap.changed.connect(_update_sky)
 	SurveyMap.changed.connect(_update_light)
 	SurveyMap.changed.connect(_update_distance)

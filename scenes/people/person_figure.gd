@@ -96,15 +96,20 @@ func skeleton() -> Skeleton3D:
 
 func _put_on_head() -> void:
 	var worn := get_node_or_null(^"OnHead") as Node3D
-	if worn == null:
-		return
+	if worn != null:
+		wear(worn, "Head")
+
+
+## Put something on that then moves with one of the bones. It must already be a child of this, placed as if
+## the person stood upright.
+func wear(worn: Node3D, bone: String) -> void:
 	var bones := skeleton()
-	var head := BoneAttachment3D.new()
-	head.bone_name = "Head"
-	bones.add_child(head)
-	var upright := bones.get_bone_global_rest(bones.find_bone("Head"))
+	var holder := BoneAttachment3D.new()
+	holder.bone_name = bone
+	bones.add_child(holder)
+	var upright := bones.get_bone_global_rest(bones.find_bone(bone))
 	var place := (bones.global_transform * upright).affine_inverse() * worn.global_transform
-	worn.reparent(head, false)
+	worn.reparent(holder, false)
 	worn.transform = place
 
 

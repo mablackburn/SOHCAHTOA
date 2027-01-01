@@ -63,8 +63,10 @@ var active: bool = false:
 		if not value:
 			unhook()
 		visible = value
-		if player != null and not value:
-			player.hold_chain(Player.ChainHold.NONE)
+		if player != null:
+			player.pack.chain_hung = not value
+			if not value:
+				player.hold_chain(Player.ChainHold.NONE)
 		_update_prompt()
 ## The station the chain is hooked to, or -1.
 var anchor: int = -1
