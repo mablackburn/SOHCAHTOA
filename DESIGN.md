@@ -175,6 +175,10 @@ The look and feel draws on classic third-person adventure games — exploration,
 
 ## Story
 
+### A page for each tool
+
+Every tool the player has gets a page in the journal, the chain from the start. At first it only shows the tool. **Grandfather draws how it's used**: the chain when the player asks him about it, the staff and the clinometer on the first visit with them. Under the drawing are **notes that fill in with what he has really told the player**, when asked or when he calls out a mistake. So the page is a record of what's been learned, never a manual handed over at the start. Later tools get a page the same way.
+
 ### Grandfather
 
 The player's **grandfather** is the cartographer who made the island's great map. When the map is destroyed he is in poor health and can't survey the island himself.
@@ -183,7 +187,7 @@ The player's **grandfather** is the cartographer who made the island's great map
 - **At the start he helps the player draw the Founding Triangle on their map**, which brings the town square back. Everything after that builds on its corners.
 - **He calls out while the player works near town.** When a reading is spoiled, a speech bubble appears on the side of the screen he's on, saying what went wrong: the chain is loose, it's caught round something, the ground slopes, the clinometer wasn't on the mark, or there's a hump between the stakes. When he's in view the bubble hangs by him. He says it in full the first time, then only now and then. It shows the player he's always there to teach. Far from town they're out of earshot and on their own.
 - **He knows where the next tool is,** and says so when visited. When the land beats the tool in hand, he calls the player over: "Come and see me. I know what you need."
-- **He can come along (next to build).** Early on, the player can invite him to follow slowly and help with the mapping nearby, and send him home whenever they like. On foot he can't leave the valley the town is in. Later the horse's buggy can take him further. Always the player's choice.
+- **He can come along.** From the start, the player can ask him to walk with them, and send him home whenever they like. He follows slowly, a few steps behind. Asked about the stake the player is standing at, he says how it stands: sure, tied to only one sure place, or something written down wrong. On foot he can't leave the valley the town is in: he waits at its edge a while, then goes home by himself, so "he's in the square" stays true for everyone who says so. He isn't afraid of the white, unlike the islanders. Later the horse's buggy can take him further. Always the player's choice.
 - **People say which way.** Whenever someone sends the player somewhere, they name the compass direction, in bold in the speech bubble. The farmer can be talked to from the start, and says the farm is southeast; the river is west.
 - **The player can visit him at any time.** He'll explain how to survey, how to use a newly found tool, or give a hint about a problem. He's where the hidden rules come out: "pull the chain tight or it reads long", "a chain bent round a tree measures the tree, not the distance", "you need two known points to fix a stake", "don't make your triangles too thin".
 - **Talking is a choice of questions (decided).** People say their piece, then the player picks what to ask, or leaves. Everyone on the island has something to say, if only good luck; more comes later. Speech bubbles are small, go by themselves, and can be closed.
@@ -252,7 +256,7 @@ Every part of real map making should have its own step in play, so the clinomete
 - In play (first person): stand it at a stake or on open ground, and shuffle until two things sit on the thread, one behind the other. Write it down. That drives a stake where the staff stands, and the prompt says so.
 - **The map only cares whether it's accurate, not how it was done.** Every reading or sighting is a line the point must be on: a chain reading is a circle, a sighting is a straight line. Where any two cross at 20° or more, the point is fixed. So a stake in line with the far one from two places, or a line and one chain reading, both work.
 - A good sighting between two fixed points counts as a known side, so land can fill in across water nobody has crossed. A sighting that's off (more than 0.5°, tunable) keeps the land white, like a wrong reading.
-- **Grandfather draws it.** The first time the player visits him with the staff, he sketches the whole method in four small pictures. It opens at once and stays as a page in the journal, to look at by the river. **Next to build:** the journal gets a page for each tool, the chain included, holding his drawings and what's been learned about it.
+- **Grandfather draws it.** The first time the player visits him with the staff, he sketches the whole method in four small pictures. It opens at once and stays on the staff's page in the journal, to look at by the river.
 - In Explore mode an accurate sighting draws its line on the map page as soon as it's taken; an inaccurate one leaves nothing.
 - Grandfather explains: not two things on the thread, two things not in line, and lines that cross too thinly.
 - Its limits: no distances, no angles, and only as far as the eye can make out.

@@ -124,6 +124,9 @@ extends Resource
 ## How long a bubble stays up by itself: a moment to notice it, plus this long per letter.
 @export_range(0.5, 6.0, 0.25) var speech_notice_seconds: float = 1.5
 @export_range(0.01, 0.12, 0.005) var speech_seconds_per_letter: float = 0.04
+## Grandfather walking along with the player: how fast, and how far behind he stays.
+@export_range(0.5, 6.0, 0.1) var grandfather_pace: float = 2.2
+@export_range(3.0, 12.0, 0.5) var grandfather_follows_at: float = 4.0
 
 @export_group("Movement")
 ## Metres per second: walking normally, holding "sprint", and holding "walk slowly" (a stick

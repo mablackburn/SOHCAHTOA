@@ -9,6 +9,9 @@ signal said(text: String)
 
 @export var speaker_name: String = ""
 
+## Whether the player is in a conversation with them (set by Conversation), so they stand still.
+var in_conversation: bool = false
+
 
 func prompt() -> String:
 	return "Talk to %s" % speaker_name.replace("The ", "the ")

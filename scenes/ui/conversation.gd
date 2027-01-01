@@ -33,6 +33,7 @@ func is_active() -> bool:
 
 func start(person: Talker) -> void:
 	_with = person
+	person.in_conversation = true
 	player.can_move = false
 	started.emit()
 	person.interact()
@@ -42,6 +43,7 @@ func start(person: Talker) -> void:
 func end() -> void:
 	if _with == null:
 		return
+	_with.in_conversation = false
 	_with = null
 	player.can_move = true
 	bubble.dismiss()
@@ -63,6 +65,7 @@ func _on_said(text: String, person: Talker) -> void:
 func _offer() -> void:
 	_choices = _with.options()
 	if _choices.is_empty():
+		_with.in_conversation = false
 		_with = null
 		player.can_move = true
 		ended.emit()

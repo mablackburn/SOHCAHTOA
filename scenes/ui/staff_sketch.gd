@@ -1,25 +1,8 @@
 class_name StaffSketch
-extends HandDrawnPage
-## Grandfather's drawing of how to measure across a river with the staff: four small pictures,
-## each with a line in his words. The player keeps it as a page in the journal.
-## Laid out on a sheet of SHEET size, scaled to fit whatever space the page gets.
-
-const SHEET := Vector2(1160, 520)
-const PANEL := Vector2(256, 290)
-const PANEL_TOP: float = 78.0
-const TITLE: String = "Measuring a river without getting your feet wet"
-const CAPTIONS: Array[String] = [
-	"1.  Be bold! Walk over the bridge, out into the white, and drive a stake on the far side.",
-	"2.  Back here, stand the staff behind a stake you're sure of. Shuffle until the far one slides in behind it. Write it down: a stake goes in right where you stand.",
-	"3.  Step back, and there's your new stake. Chain from it to both of your stakes by the water.",
-	"4.  Now the same again behind the other stake, to the same far stake. Where the lines cross, there it stands!"]
+extends ToolPage
+## The sighting staff's page: how to measure across a river with it.
 
 const WATER := Color(0.45, 0.6, 0.72, 0.55)
-const RED := Color(0.72, 0.16, 0.12)
-const WOOD := Color(0.45, 0.3, 0.17)
-const SIGHT := Color(0.42, 0.24, 0.12)
-const BRASS := Color(0.72, 0.56, 0.26)
-const FAINT := Color(0.2, 0.16, 0.12, 0.45)
 
 ## The plan views, in panel coordinates: the far bank at the top, ours at the bottom.
 const FAR_STAKE := Vector2(128, 40)
@@ -30,36 +13,32 @@ const LEFT_STAKE := Vector2(76, 186)
 const RIGHT_STAKE := Vector2(180, 186)
 
 
-func _ready() -> void:
-	clip_contents = true
-	focus_mode = Control.FOCUS_ALL
-	_add_paper()
+func tool_name() -> String:
+	return "The farmer's sighting staff"
 
+
+func heading() -> String:
+	return "Measuring a river without getting your feet wet"
+
+
+func captions() -> Array[String]:
+	return [
+		"1.  Be bold! Walk over the bridge, out into the white, and drive a stake on the far side.",
+		"2.  Back here, stand the staff behind a stake you're sure of. Shuffle until the far one slides in behind it. Write it down: a stake goes in right where you stand.",
+		"3.  Step back, and there's your new stake. Chain from it to both of your stakes by the water.",
+		"4.  Now the same again behind the other stake, to the same far stake. Where the lines cross, there it stands!"]
+
+
+func _draw_picture(i: int) -> void:
+	match i:
+		0: _draw_going_over()
+		1: _draw_through_the_slit()
+		2: _draw_chaining()
+		3: _draw_crossing()
 
 ## Where to stand: on the line from the far stake through a stake, behind it.
 static func _behind(stake: Vector2) -> Vector2:
 	return stake + (stake - FAR_STAKE) * 0.5
-
-
-func _draw() -> void:
-	var scale := minf(size.x / SHEET.x, size.y / SHEET.y)
-	var corner := (size - SHEET * scale) * 0.5
-	draw_set_transform(corner, 0.0, Vector2(scale, scale))
-	var font := get_theme_default_font()
-	draw_string(font, Vector2(0, 46), TITLE, HORIZONTAL_ALIGNMENT_CENTER, SHEET.x, 26, INK)
-	_hand_line(Vector2(290, 58), Vector2(870, 58), Vector2(3, 1), INK, 1.6, 6.0)
-
-	var gap := (SHEET.x - PANEL.x * 4.0) / 5.0
-	for i: int in 4:
-		var at := Vector2(gap + i * (PANEL.x + gap), PANEL_TOP)
-		draw_set_transform(corner + at * scale, 0.0, Vector2(scale, scale))
-		match i:
-			0: _draw_going_over()
-			1: _draw_through_the_slit()
-			2: _draw_chaining()
-			3: _draw_crossing()
-		draw_multiline_string(font, Vector2(0, PANEL.y + 26), CAPTIONS[i], HORIZONTAL_ALIGNMENT_LEFT, PANEL.x, 18, -1, INK)
-	draw_set_transform(Vector2.ZERO)
 
 
 ## Footprints from this bank, over the bridge, to where the stake goes.
@@ -119,12 +98,6 @@ func _draw_plan() -> void:
 	draw_string(font, Vector2(4, RIVER_BOTTOM + 20), "our side", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(INK, 0.8))
 
 
-func _draw_stake(at: Vector2) -> void:
-	draw_circle(at, 6.5, PAPER)
-	draw_circle(at, 4.5, RED)
-	_hand_arc(at, 6.5, 0.0, TAU, at, INK, 1.8)
-
-
 func _draw_staff_from_above(at: Vector2) -> void:
 	var ahead := (FAR_STAKE - at).normalized() * 15.0
 	draw_circle(at, 17.0, PAPER)
@@ -132,17 +105,6 @@ func _draw_staff_from_above(at: Vector2) -> void:
 	var across := ahead.orthogonal().normalized() * 6.0
 	for end: Vector2 in [at - ahead, at + ahead]:
 		draw_line(end - across, end + across, INK, 3.0, true)
-
-
-## Small loops along a line, for the chain.
-func _draw_chain(from: Vector2, to: Vector2) -> void:
-	var links := maxi(roundi(from.distance_to(to) / 8.0), 2)
-	for k: int in links:
-		draw_arc(from.lerp(to, (k + 0.5) / links), 3.4, 0.0, TAU, 12, INK, 1.4, true)
-
-
-func _dashed(from: Vector2, to: Vector2) -> void:
-	draw_dashed_line(from, to, SIGHT, 2.0, 8.0, true, true)
 
 
 ## The stake on the far side, small with distance, foot at `foot`.
@@ -186,11 +148,12 @@ func _draw_view(corner: Vector2, off: float) -> void:
 	for k: int in 4:
 		_hand_line(frame[k], frame[(k + 1) % 4], frame[k] + Vector2(k, 1), INK, 1.6, 4.0)
 
-
-## A tick or a cross: the shape says it, not the colour.
-func _draw_mark(at: Vector2, good: bool) -> void:
-	if good:
-		draw_polyline(PackedVector2Array([at + Vector2(-10, 0), at + Vector2(-3, 8), at + Vector2(12, -11)]), INK, 3.6, true)
-	else:
-		draw_line(at + Vector2(-8, -8), at + Vector2(8, 8), INK, 3.2, true)
-		draw_line(at + Vector2(-8, 8), at + Vector2(8, -8), INK, 3.2, true)
+## The staff by itself: a pole, and the bar with its two slits.
+func _draw_tool() -> void:
+	draw_rect(Rect2(-6, -60, 12, 240), WOOD)
+	draw_rect(Rect2(-120, -72, 240, 14), WOOD)
+	for x: float in [-112.0, 112.0]:
+		draw_rect(Rect2(x - 9, -170, 18, 100), BRASS)
+		draw_rect(Rect2(x - 9, -170, 18, 100), INK, false, 1.6)
+		draw_line(Vector2(x, -162), Vector2(x, -78), INK, 2.4, true)
+	_dashed(Vector2(-190, -120), Vector2(190, -120))

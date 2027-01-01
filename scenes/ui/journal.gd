@@ -1,6 +1,6 @@
 extends CanvasLayer
-## The journal (Tab / View button): the player's map, their backpack, and Grandfather's sketch
-## of the staff once he has drawn it.
+## The journal (Tab / View button): the player's map, their backpack, and a page for each tool they
+## have, with Grandfather's drawing of it and what they've learned (ToolPage).
 ## Opening it pauses the game and frees the mouse cursor; closing it puts things back.
 ## Switch pages with the tabs, Q / E, or LB / RB.
 
@@ -9,6 +9,7 @@ signal closed
 
 var _chain: MeasuringChain
 var _staff: SightingStaff
+var _grandfather: Grandfather
 var _root: Control
 var _tabs: TabContainer
 var _map: FieldMap
@@ -17,13 +18,15 @@ var _stakes_label: Label
 var _clinometer_label: Label
 var _staff_button: Button
 var _empty_slot: Label
-var _sketch_page: VBoxContainer
-var _sketch: StaffSketch
+var _tool_tabs: Dictionary = {}  # tool -> its tab (VBoxContainer)
+var _tool_pages: Dictionary = {}  # tool -> ToolPage
 var _mouse_mode_before: Input.MouseMode = Input.MOUSE_MODE_VISIBLE
 
 
-## Call once with the tools, so the backpack can hand them to the player.
-func setup(chain: MeasuringChain, staff: SightingStaff) -> void:
+## Call once with the tools, so the backpack can hand them to the player, and with Grandfather, who
+## the tools' pages come from.
+func setup(chain: MeasuringChain, staff: SightingStaff, grandfather: Grandfather) -> void:
+	_grandfather = grandfather
 	_chain = chain
 	_staff = staff
 	_map.player = chain.player
@@ -34,16 +37,11 @@ func zoom_map(factor: float) -> void:
 	_map._zoom_at(_map.size * 0.5, factor)
 
 
-## Grandfather has drawn the staff sketch: keep it as a page, and look at it now.
-func show_sketch() -> void:
-	keep_sketch()
-	_tabs.current_tab = _sketch_page.get_index()
+## Open the journal at a tool's page (Grandfather has just drawn it).
+func show_tool(tool: StringName) -> void:
+	_refresh_tools()
+	_tabs.current_tab = _tool_tabs[tool].get_index()
 	set_open(true)
-
-
-## Have the sketch as a page, without opening the journal.
-func keep_sketch() -> void:
-	_tabs.set_tab_hidden(_sketch_page.get_index(), false)
 
 
 func is_open() -> bool:
@@ -113,17 +111,12 @@ func _ready() -> void:
 	list.add_child(_empty_slot)
 	list.add_child(_item_label("— empty —", 0.45))
 
-	_sketch_page = VBoxContainer.new()
-	_sketch_page.name = "Sketch"
-	_tabs.add_child(_sketch_page)
-	_sketch = StaffSketch.new()
-	_sketch.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_sketch_page.add_child(_sketch)
-	var buttons := _item_label("Staff:   Q / Y  take it out      E / A  stand it, then write down the line (a stake goes in there)      WASD / left stick  shuffle      R / LB  step back")
-	buttons.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_sketch_page.add_child(buttons)
-	_tabs.set_tab_title(_sketch_page.get_index(), "Grandfather's sketch")
-	_tabs.set_tab_hidden(_sketch_page.get_index(), true)
+	_add_tool_page(&"chain", "Chain", ChainSketch.new(),
+			"Q / Y  take it out      E / A  hook it, drive a stake, read it      Hold right mouse / RT  pull it tight      G / X  pull up a stake")
+	_add_tool_page(&"staff", "Sighting staff", StaffSketch.new(),
+			"Q / Y  take it out      E / A  stand it, then write down the line (a stake goes in there)      WASD / left stick  shuffle      R / LB  step back")
+	_add_tool_page(&"clinometer", "Clinometer", ClinometerSketch.new(),
+			"With the chain hooked, at the other stake:      R / LB  look back with it      Mouse / stick  aim      E / A  read the angle")
 
 	var hint := Label.new()
 	hint.text = "Tab / View: close     Q / E or LB / RB: change page     Map: wheel or D-pad zooms, drag or left stick moves, middle click or R3 resets"
@@ -133,6 +126,31 @@ func _ready() -> void:
 	hint.offset_bottom = -12.0
 	hint.add_theme_color_override("font_color", Color(1, 0.97, 0.9))
 	_root.add_child(hint)
+
+
+func _add_tool_page(tool: StringName, title: String, page: ToolPage, buttons: String) -> void:
+	var tab := VBoxContainer.new()
+	tab.name = String(tool).capitalize()
+	_tabs.add_child(tab)
+	page.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	tab.add_child(page)
+	var label := _item_label(buttons)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tab.add_child(label)
+	_tabs.set_tab_title(tab.get_index(), title)
+	_tool_tabs[tool] = tab
+	_tool_pages[tool] = page
+
+
+## Only the tools the player has get a page, and only what they've been told is on it.
+func _refresh_tools() -> void:
+	var held := {&"chain": true, &"staff": SurveyMap.staff, &"clinometer": SurveyMap.height_tool}
+	for tool: StringName in _tool_tabs:
+		_tabs.set_tab_hidden(_tool_tabs[tool].get_index(), not held[tool])
+		var page: ToolPage = _tool_pages[tool]
+		page.drawn = _grandfather.has_drawn(tool)
+		page.notes = _grandfather.notes(tool)
+		page.queue_redraw()
 
 
 func _item_label(text: String, alpha: float = 1.0) -> Label:
@@ -152,7 +170,7 @@ func _input(event: InputEvent) -> void:
 	elif is_open() and (event.is_action_pressed(&"journal_prev_page") or event.is_action_pressed(&"journal_next_page")):
 		var step := -1 if event.is_action_pressed(&"journal_prev_page") else 1
 		var page := wrapi(_tabs.current_tab + step, 0, _tabs.get_tab_count())
-		if _tabs.is_tab_hidden(page):
+		while _tabs.is_tab_hidden(page):
 			page = wrapi(page + step, 0, _tabs.get_tab_count())
 		_tabs.current_tab = page
 		_focus_page()
@@ -172,6 +190,7 @@ func set_open(open: bool) -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		_map.refresh()
 		_refresh_backpack()
+		_refresh_tools()
 		_focus_page()
 		opened.emit()
 	else:
@@ -182,8 +201,8 @@ func set_open(open: bool) -> void:
 func _focus_page() -> void:
 	if _tabs.get_current_tab_control().name == &"Backpack":
 		_chain_button.grab_focus()
-	elif _tabs.get_current_tab_control() == _sketch_page:
-		_sketch.grab_focus()
+	elif _tabs.get_current_tab_control() in _tool_tabs.values():
+		(_tabs.get_current_tab_control().get_child(0) as Control).grab_focus()
 	else:
 		_map.grab_focus()  # so the stick and D-pad move and zoom the map
 

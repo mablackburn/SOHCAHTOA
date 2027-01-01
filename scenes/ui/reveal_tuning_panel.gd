@@ -41,6 +41,8 @@ const TABS: Dictionary = {
 		{"property": "speech_text_size", "label": "Speech bubble text size", "min": 12.0, "max": 28.0, "step": 1.0, "unit": ""},
 		{"property": "speech_notice_seconds", "label": "Bubble stays at least", "min": 0.5, "max": 6.0, "step": 0.25, "unit": " s"},
 		{"property": "speech_seconds_per_letter", "label": "And per letter", "min": 0.01, "max": 0.12, "step": 0.005, "unit": " s"},
+		{"property": "grandfather_pace", "label": "Grandfather's walking pace", "min": 0.5, "max": 6.0, "step": 0.1, "unit": " m/s"},
+		{"property": "grandfather_follows_at", "label": "He stays behind by", "min": 3.0, "max": 12.0, "step": 0.5, "unit": " m"},
 	],
 	"Survey": [
 		{"property": "chain_length", "label": "Chain length", "min": 1.0, "max": 100.0, "step": 1.0, "unit": " m"},

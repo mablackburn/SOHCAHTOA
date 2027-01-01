@@ -13,6 +13,8 @@ extends Node3D
 ##                         (degrees, 0 = north), and write the line down if asked
 ##   --spoil=<slack|bent|slope|aim|hump>  as if a reading had just gone wrong that way
 ##   --sketch              visit Grandfather with the staff, so he draws how to use it
+##   --page=<chain|staff|clinometer>  open the journal on that tool's page, drawn and with every note
+##   --walk                Grandfather walks with the player
 ##   --talk[=farmer]       talk to Grandfather, or to the farmer
 ##   --wait=<seconds>      how long to wait before the screenshot (game time)
 ##   --hook=<station>      take out the chain, hooked to this station
@@ -88,7 +90,7 @@ func _ready() -> void:
 	_staff.stands_over.connect(func(station: int) -> void: $StationMarkers.hidden_station = station)
 	_bag.staff = _staff
 	_tool_bar.setup(_chain, _bag, _staff)
-	_journal.setup(_chain, _staff)
+	_journal.setup(_chain, _staff, _world.grandfather)
 	_journal.opened.connect(func() -> void: _tool_bar.visible = false)
 	_journal.closed.connect(func() -> void: _tool_bar.visible = true)
 
@@ -107,7 +109,7 @@ func _ready() -> void:
 
 	var grandfather := _world.grandfather
 	grandfather.player = _player
-	grandfather.drew_sketch.connect(_journal.show_sketch)
+	grandfather.drew.connect(_journal.show_tool)
 	_chain.reading_taken.connect(grandfather.on_reading_taken)
 	_chain.hanging_triangle_closed.connect(grandfather.on_hanging_triangle_closed)
 	_world.clinometer.picked_up.connect(grandfather.on_tool_found)
@@ -165,8 +167,6 @@ func save_state() -> Dictionary:
 func load_state(state: Dictionary) -> void:
 	_chain.active = state.get("in_hand", "") == "chain"
 	_staff.active = state.get("in_hand", "") in ["staff", "groma"] and SurveyMap.staff
-	if _world.grandfather.has_drawn_sketch():
-		_journal.keep_sketch()
 
 
 ## The town's founding triangle: its three corner markers are stations 0, 1 and 2, the
@@ -222,6 +222,8 @@ func _interactable_in_reach() -> Interactable:
 	var best: Interactable = null
 	for node: Node in get_tree().get_nodes_in_group(Interactable.GROUP):
 		var candidate := node as Interactable
+		if candidate == _world.grandfather and _world.grandfather.is_following() and _chain.anchor >= 0:
+			continue  # he's never far off, and the button is for the chain
 		if candidate.can_interact(here) and (best == null or candidate.distance_to(here) < best.distance_to(here)):
 			best = candidate
 	return best
@@ -344,6 +346,13 @@ func _handle_test_args() -> void:
 		elif arg == "--sketch":
 			SurveyMap.set_staff(true)
 			_world.grandfather.interact.call_deferred()
+		elif arg == "--walk":
+			_world.grandfather.choose(&"come")
+		elif arg.begins_with("--page="):
+			SurveyMap.set_staff(true)
+			SurveyMap.set_height_tool(true)
+			_world.grandfather.know_everything()
+			_journal.show_tool.call_deferred(StringName(arg.trim_prefix("--page=")))
 		elif arg == "--talk=farmer":
 			_conversation.start(_world.farmer)
 		elif arg.begins_with("--wait="):

@@ -5,12 +5,18 @@ extends Talker
 ## - While the player works near town, he calls out when a reading is spoiled, or when a
 ##   triangle of good readings is pinned at only one corner. The words show in a speech bubble on the side of the screen he's on (SpeechBubble).
 ## - Go and talk to him and he explains more, and says where the next tool is.
+## - Asked along, he follows the player slowly round the town's valley, until he's sent home. He can't
+##   leave the valley: he waits at its edge a while, then goes home by himself. Beside the player he
+##   can also say how a stake stands.
+## - He draws how each tool is used (drew), and what he has explained becomes the notes on its page
+##   in the journal (notes()).
 ## The origin is at his feet. People are always visible, so he uses normal materials.
 
-## He has drawn the player how to use the staff (once, the first visit with it).
-signal drew_sketch
+## He has just drawn how to use a tool (&"chain", &"staff" or &"clinometer"; once each).
+signal drew(tool: StringName)
 
 enum News { NONE, FIXING, HILLS }
+enum Errand { AT_HOME, FOLLOWING, GOING_HOME }
 
 ## What he calls out, by SurveyMath.ReadingFault: the first time, then later times.
 const REMARKS: Dictionary = {
@@ -34,6 +40,10 @@ const REMARKS: Dictionary = {
 const HANGING_TRIANGLE: Array[String] = [
 	"Good measuring! But that triangle's only pinned at one corner, so it could swing like a gate. Measure to it from another stake you're sure of.",
 	"That one's swinging like a gate too. Pin a second corner from another stake you're sure of."]
+## Instead of "come and see me", when he's already there.
+const SLOPE_BESIDE: Array[String] = [
+	"That's a hill you're on! A chain laid up a slope measures the slope, and that's longer than the ground on a map. Ask me about hills. I know what you need.",
+	"Still the hill. That chain can't do it alone."]
 ## What he calls out about the staff, by SurveyMath.SightFault: the first time, then later.
 const STAFF_REMARKS: Dictionary = {
 	SurveyMath.SightFault.MISSED: [
@@ -67,7 +77,7 @@ const ABOUT_RIVER: Array[String] = [
 	"Once your stake's over there, you've two ways. Sight it with the staff from two places on this bank. Or stake your way over the bridge, one short chain at a time."]
 const WHOLE_ISLAND: String = "Now the hills are yours too. With that and the chain you could map this whole island, one leg at a time. Everything else you find just makes it quicker."
 ## What he says when there's nothing new.
-const GREETINGS: Array[String] = ["Back again? Good. What is it you want to know?", "Sit a moment. How does the map look?", "Ah, my surveyor. What's the trouble?"]
+const GREETINGS: Array[String] = ["I could do with a walk, if you'll go slowly. What is it you want to know?", "Back again? Good. What is it you want to know?", "Sit a moment. How does the map look?", "Ah, my surveyor. What's the trouble?"]
 ## About each tool, a bit more each time.
 const ABOUT_CHAIN: Array[String] = [
 	CHAIN,
@@ -81,7 +91,21 @@ const ABOUT_CLINOMETER: Array[String] = [
 	"Pull the chain tight, stand the clinometer at your stake, and look back at the white band on the other one. Read the slope, take off the extra, and a hill's no worse than a field.",
 	"Why's the band as high as the tripod? So your eye runs level with the ground, up the hill or down it. Look at the top of the stake instead and you've measured a steeper hill than the one you're on.",
 	"What you measured up there before is still wrong, mind. Measure it again."]
-const DRAW_AGAIN: String = "Here, have another look. Mind you don't lose it!"
+const DRAWS_IT: String = " Here, I'll draw it for you."
+const CLINOMETER_SKETCH: String = "So that's where I left it! Here, I've drawn you how it works. The drawing's in your journal."
+## Walking along.
+const COMING: String = "Me? Well, slowly, then. I'll keep to the valley, where it's flat. My chest won't have the hills. Say the word and I'll go home."
+const SENT_HOME: String = "Right you are. I'll be in the square if you want me."
+const AT_EDGE: Array[String] = [
+	"This is as far as my legs go. I'll get my breath back here, then head home to the square. You go on. Be bold!",
+	"My stop again. On you go!"]
+## About the stake the player is standing at.
+const STAKE_SURE: String = "You know just where that one is. Measure on from it, as far as you like."
+const STAKE_WRONG: String = "Something you've written down about that one isn't so. Measure to it again, every line, and take your time."
+const STAKE_ALONE: String = "Nothing measured to that one yet. It's only a stick in the ground until you do."
+const STAKE_ADRIFT: String = "You've measured that one from stakes you're not sure of yourself. Start from ones you know, and work outward."
+const STAKE_ONE: String = "You've tied that one to just one place you're sure of. It could be anywhere along that. Measure to it from another."
+const STAKE_THIN: String = "Your measurements to that one all come from nearly the same side, so it can still slide about. Try from further round."
 const SKETCH: String = "There, that's the way of it. Keep the drawing, it's in your journal. Now take that staff [b]west[/b], to the river. And be bold: the first stake goes on the far side, out in the white!"
 const FOUND_TOOL: String = "You found my clinometer! It stands on its three legs at your stake. Look back along the chain to the white band on the other stake, and the string shows you the slope. Try it on any hill you like!"
 
@@ -93,6 +117,11 @@ const FOUND_TOOL: String = "You found my clinometer! It stands on its three legs
 ## He turns to look at the player when they're this close.
 @export var notice_range: float = 8.0
 @export var turn_sharpness: float = 4.0
+
+## The player counts as being at a stake this close to it.
+@export var stake_range: float = 4.0
+## Seconds he waits at the edge of the valley before going home.
+@export var patience: float = 90.0
 
 ## Set by the scene.
 var player: Node3D
@@ -109,13 +138,38 @@ var _advised_for: int = -1  # the tools the player had when he last said where t
 var _greeted: int = 0
 var _told: Dictionary = {}  # what he has been asked about -> how many times
 var _on_tools: bool = false  # the player is asking about their tools
-var _has_drawn: bool = false
+var _drawn: Dictionary = {}  # tool -> true
 var _seen_river: bool = false  # the player has been there
 var _staked_far: bool = false  # and driven a stake on the far side
 var _loaded_on: int = -1  # the frame a saved game was loaded: what's in it isn't news
 
+var _errand: Errand = Errand.AT_HOME
+var _valley_centre := Vector2.ZERO
+var _valley_radius: float = 0.0
+var _home := Vector2.ZERO
+var _keep_off: Array[Vector2] = []
+var _ground_at: Callable
+var _footing_at: Callable
+var _ways: WalkGrid  # made the first time he goes anywhere
+var _route := PackedVector2Array()
+var _plan_again_in: float = 0.0
+var _walking: bool = false
+var _waited: float = 0.0  # at the edge of the valley, with the player out of it
+var _edge_count: int = 0
+
 @onready var _body: Node3D = $Body
 
+
+## Where he lives, and the valley he can walk in. `ground_at`: func(x, z), the bare ground;
+## `footing_at`: func(x, z), what he stands on. `keep_off`: spots to walk round.
+func settle(home: Vector2, centre: Vector2, radius: float, ground_at: Callable, footing_at: Callable, keep_off: Array[Vector2]) -> void:
+	_home = home
+	_valley_centre = centre
+	_valley_radius = radius
+	_ground_at = ground_at
+	_footing_at = footing_at
+	_keep_off = keep_off
+	_stand_at(home)
 
 func _ready() -> void:
 	SurveyMap.changed.connect(_on_survey_changed)
@@ -144,11 +198,15 @@ func _on_survey_changed() -> void:
 ## (once for each set of tools), then a greeting.
 func interact() -> void:
 	_on_tools = false
-	if SurveyMap.staff and not _has_drawn:
-		_has_drawn = true
+	if SurveyMap.staff and not has_drawn(&"staff"):
 		_advised_for = _tools_held()
 		said.emit(SKETCH)
-		drew_sketch.emit()
+		_draw_tool(&"staff")
+	elif SurveyMap.height_tool and not has_drawn(&"clinometer"):
+		if _news == News.HILLS:
+			_news = News.NONE  # the drawing answers it
+		said.emit(CLINOMETER_SKETCH)
+		_draw_tool(&"clinometer")
 	elif _news != News.NONE:
 		var hills := _news == News.HILLS
 		_news = News.NONE
@@ -170,7 +228,6 @@ func options() -> Array[Array]:
 		var tools: Array[Array] = [[&"chain", "The chain."]]
 		if SurveyMap.staff:
 			tools.append([&"staff", "The sighting staff."])
-			tools.append([&"drawing", "Can I see your drawing of it again?"])
 		if SurveyMap.height_tool:
 			tools.append([&"clinometer", "The clinometer."])
 		else:
@@ -183,24 +240,35 @@ func options() -> Array[Array]:
 		[&"tools", "Tell me about my tools."],
 		[&"stones", "What about your old stones?"],
 	]
+	if _stake_by_player() >= 0:
+		list.insert(1, [&"stake", "What do you make of this stake?"])
 	if _seen_river:
 		list.insert(1, [&"river", "How do I measure over the river?"])
+	if _errand == Errand.FOLLOWING:
+		list.append([&"home", "You can go home now."])
+	else:
+		list.append([&"come", "Will you walk with me?"])
 	return list
 
 
 func choose(id: StringName) -> void:
 	match id:
 		&"next": said.emit(_advice())
-		&"fixing": said.emit(FIXING)
+		&"fixing": _tell(id, [FIXING])
+		&"stake": said.emit(_about_stake(_stake_by_player()))
+		&"come":
+			_set_errand(Errand.FOLLOWING)
+			_learn_the_ways()  # now, while the player stands still, as it takes a moment
+			said.emit(COMING)
+		&"home":
+			_set_errand(Errand.GOING_HOME)
+			said.emit(SENT_HOME)
 		&"stones": said.emit(STONES)
 		&"hills": said.emit(HILLS)
 		&"river": _tell(id, ABOUT_RIVER)
 		&"chain": _tell(id, ABOUT_CHAIN)
 		&"staff": _tell(id, ABOUT_STAFF)
 		&"clinometer": _tell(id, ABOUT_CLINOMETER)
-		&"drawing":
-			said.emit(DRAW_AGAIN)
-			drew_sketch.emit()
 		&"tools":
 			_on_tools = true
 			said.emit("Which one?")
@@ -212,7 +280,74 @@ func choose(id: StringName) -> void:
 func _tell(id: StringName, lines: Array[String]) -> void:
 	var times: int = _told.get(id, 0)
 	_told[id] = times + 1
-	said.emit(lines[times % lines.size()])
+	var draws: bool = id in [&"chain", &"staff", &"clinometer"] and not has_drawn(id)
+	said.emit(lines[times % lines.size()] + (DRAWS_IT if draws else ""))
+	if draws:
+		_draw_tool(id)
+
+
+func _draw_tool(tool: StringName) -> void:
+	_drawn[tool] = true
+	drew.emit(tool)
+
+
+## The stake or marker the player is at, if he's near enough to see it too, or -1.
+func _stake_by_player() -> int:
+	if player == null or distance_to(player.global_position) > notice_range:
+		return -1
+	return SurveyMap.nearest_station(player.global_position, stake_range)
+
+
+## How a stake stands, from what's in the field book.
+func _about_stake(station: int) -> String:
+	if station < 0:
+		return GREETINGS[0]
+	if SurveyMap.fixed[station]:
+		return STAKE_SURE
+	if SurveyMap.doubtful[station]:
+		return STAKE_WRONG
+	var tied_to := {}  # station -> whether it's one the player is sure of
+	for pair: Vector2i in SurveyMap.shown_pairs():
+		if station in [pair.x, pair.y]:
+			var other := pair.y if pair.x == station else pair.x
+			tied_to[other] = SurveyMap.fixed[other]
+	if tied_to.is_empty():
+		return STAKE_ALONE
+	match tied_to.values().count(true):
+		0: return STAKE_ADRIFT
+		1: return STAKE_ONE
+	return STAKE_THIN
+
+
+## What the player has learned from him about a tool, for its page in the journal: in their words,
+## and only what he has really told them.
+func notes(tool: StringName) -> Array[String]:
+	var told: int = _told.get(tool, 0)
+	var list: Array[Array] = []  # [whether it has come up, the note]
+	match tool:
+		&"chain": list = [
+			[told > 0 or _advised_for >= 0, "An old well chain. The brass tags are for counting how deep."],
+			[_fault_counts.has(SurveyMath.ReadingFault.SLACK) or told > 1, "Pull it tight to read it. Loose, it measures its own droop."],
+			[_fault_counts.has(SurveyMath.ReadingFault.BENT) or told > 1, "Keep it off corners. Bent, it measures the way round."],
+			[_fault_counts.has(SurveyMath.ReadingFault.SLOPE) or told > 2, "Up a hill it measures the slope. Too long for a map."],
+			[_told.has(&"fixing"), "Measure from two places I'm sure of: only one spot it can be."],
+			[_hanging_count > 0, "A triangle pinned at one corner swings like a gate. Pin two."]]
+		&"staff": list = [
+			[_staff_counts.has(SurveyMath.SightFault.MISSED) or told > 0, "Two things on the thread, one behind the other."],
+			[_staff_counts.has(SurveyMath.SightFault.OFF_LINE), "Shuffle until the near one covers the far one."],
+			[_staff_counts.has(SurveyMath.SightFault.NARROW), "Go well to one side for the second line, so they cross clearly."],
+			[told > 1, "On a drawing table it's called an alidade."],
+			[told > 2, "One line and one chain length will place a stake too."]]
+		&"clinometer": list = [
+			[told > 0, "Read the slope, take off the extra, and a hill's like a field."],
+			[_fault_counts.has(SurveyMath.ReadingFault.AIM) or told > 1, "Cross-wires right on the white band. It's as high as the tripod."],
+			[_fault_counts.has(SurveyMath.ReadingFault.HUMP), "A hump between? Stake on top, then measure each side."],
+			[told > 2, "Whatever I measured on hills without it is still wrong."]]
+	var heard: Array[String] = []
+	for entry: Array in list:
+		if entry[0]:
+			heard.append(entry[1])
+	return heard
 
 
 func _tools_held() -> int:
@@ -236,6 +371,8 @@ func on_reading_taken(fault: SurveyMath.ReadingFault) -> void:
 	var remarks: Array = REMARKS[fault]
 	if fault == SurveyMath.ReadingFault.SLOPE and SurveyMap.height_tool:
 		remarks = SLOPE_WITH_TOOL
+	elif fault == SurveyMath.ReadingFault.SLOPE and distance_to(player.global_position) <= notice_range * 1.5:
+		remarks = SLOPE_BESIDE
 	_remark(remarks, count)
 
 
@@ -274,8 +411,9 @@ func on_tool_found() -> void:
 ## For SaveGame: what he has said and explained, so he carries on from there.
 func save_state() -> Dictionary:
 	return {"faults": _fault_counts, "hanging": _hanging_count, "staff_faults": _staff_counts, "narrow": _narrow_seen,
-			"news": _news, "advised_for": _advised_for, "told": _told, "has_drawn": _has_drawn,
-			"seen_river": _seen_river, "staked_far": _staked_far}
+			"news": _news, "advised_for": _advised_for, "told": _told, "drawn": _drawn,
+			"seen_river": _seen_river, "staked_far": _staked_far,
+			"errand": _errand, "at": Vector2(global_position.x, global_position.z), "edge": _edge_count, "greeted": _greeted}
 
 
 ## Before the survey is loaded, so he doesn't remark on narrow crossings he has already seen.
@@ -287,14 +425,36 @@ func load_state(state: Dictionary) -> void:
 	_news = state.get("news", News.NONE)
 	_advised_for = state.get("advised_for", -1)
 	_told = state.get("told", {})
-	_has_drawn = state.get("has_drawn", false)
+	# Saves from before there was a drawing for each tool only say whether he drew the staff.
+	_drawn = state.get("drawn", {&"staff": true} if state.get("has_drawn", false) else {})
+	_edge_count = state.get("edge", 0)
+	_greeted = state.get("greeted", 0)
+	_set_errand(state.get("errand", Errand.AT_HOME))
+	_stand_at(_home if _errand == Errand.AT_HOME else state.get("at", _home))
 	_seen_river = state.get("seen_river", false)
 	_staked_far = state.get("staked_far", false)
 	_loaded_on = Engine.get_process_frames()
 
 
-func has_drawn_sketch() -> bool:
-	return _has_drawn
+func has_drawn(tool: StringName) -> bool:
+	return _drawn.has(tool)
+
+
+## Testing: as if he had drawn and explained everything.
+func know_everything() -> void:
+	for tool: StringName in [&"chain", &"staff", &"clinometer"]:
+		_drawn[tool] = true
+		_told[tool] = 3
+	_told[&"fixing"] = 1
+	_hanging_count = 1
+	for fault: int in [SurveyMath.ReadingFault.SLACK, SurveyMath.ReadingFault.BENT, SurveyMath.ReadingFault.SLOPE, SurveyMath.ReadingFault.AIM, SurveyMath.ReadingFault.HUMP]:
+		_fault_counts[fault] = 1
+	for fault: int in [SurveyMath.SightFault.MISSED, SurveyMath.SightFault.OFF_LINE, SurveyMath.SightFault.NARROW]:
+		_staff_counts[fault] = 1
+
+
+func is_following() -> bool:
+	return _errand == Errand.FOLLOWING
 
 
 func _in_earshot() -> bool:
@@ -305,7 +465,86 @@ func _process(delta: float) -> void:
 	if not _seen_river and player != null and is_at_river.is_valid() and is_at_river.call(player.global_position):
 		_seen_river = true
 		said.emit(AT_RIVER)
-	if player == null or distance_to(player.global_position) > notice_range:
+	if player == null:
 		return
-	var to_player := player.global_position - global_position
-	_body.rotation.y = lerp_angle(_body.rotation.y, atan2(to_player.x, to_player.z), 1.0 - exp(-turn_sharpness * delta))
+	_walking = false
+	if in_conversation:
+		pass
+	elif _errand == Errand.FOLLOWING:
+		_follow(delta)
+	elif _errand == Errand.GOING_HOME and _walk_toward(_home, 0.05, delta):
+		_set_errand(Errand.AT_HOME)
+	if not _walking and distance_to(player.global_position) <= notice_range:
+		var to_player := player.global_position - global_position
+		_turn_to(Vector2(to_player.x, to_player.z), delta)
+
+
+func _set_errand(errand: Errand) -> void:
+	_errand = errand
+	_route.clear()
+	_plan_again_in = 0.0
+	_waited = 0.0
+
+
+## Keep a few steps behind the player, or wait at the edge of the valley while they're out of it.
+func _follow(delta: float) -> void:
+	var there := Vector2(player.global_position.x, player.global_position.z)
+	var out := there - _valley_centre
+	if out.length() <= _valley_radius:
+		_waited = 0.0
+		_walk_toward(there, SurveyMap.settings.grandfather_follows_at, delta)
+		return
+	if not _walk_toward(_valley_centre + out.limit_length(_valley_radius - 1.0), 1.0, delta):
+		return
+	if _waited == 0.0:
+		if _edge_count == 0:
+			said.emit(AT_EDGE[0])
+		elif _edge_count % remark_every == 0:
+			said.emit(AT_EDGE[1])
+		_edge_count += 1
+	_waited += delta
+	if _waited > patience:
+		_set_errand(Errand.GOING_HOME)
+
+
+## One step of the way to `target`, stopping `short` of it. True once he's as near as he can get.
+func _walk_toward(target: Vector2, short: float, delta: float) -> bool:
+	var here := Vector2(global_position.x, global_position.z)
+	# Having stopped, he lets the player get a step or two ahead before moving again.
+	var near := short if not _route.is_empty() else short * 1.3
+	if here.distance_to(target) <= near:
+		_route.clear()
+		return true
+	_plan_again_in -= delta
+	if _route.is_empty() or _plan_again_in <= 0.0:
+		_learn_the_ways()
+		_route = _ways.route(here, target)
+		_plan_again_in = 0.4
+	var step := SurveyMap.settings.grandfather_pace * delta
+	while not _route.is_empty() and here.distance_to(_route[0]) <= step:
+		step -= here.distance_to(_route[0])
+		here = _route[0]
+		_route.remove_at(0)
+	if _route.is_empty():
+		_stand_at(here, delta)
+		return true  # nowhere nearer to go
+	_walking = true
+	_turn_to(_route[0] - here, delta)
+	_stand_at(here.move_toward(_route[0], step), delta)
+	return false
+
+
+func _learn_the_ways() -> void:
+	if _ways == null:
+		_ways = WalkGrid.new()
+		_ways.build(get_world_3d().direct_space_state, _valley_centre, _valley_radius, _ground_at, _keep_off)
+
+
+func _turn_to(direction: Vector2, delta: float) -> void:
+	_body.rotation.y = lerp_angle(_body.rotation.y, atan2(direction.x, direction.y), 1.0 - exp(-turn_sharpness * delta))
+
+
+## With `delta`, his feet ease up and down kerbs.
+func _stand_at(point: Vector2, delta: float = INF) -> void:
+	var height: float = _footing_at.call(point.x, point.y)
+	global_position = Vector3(point.x, lerpf(global_position.y, height, 1.0 - exp(-12.0 * delta)), point.y)

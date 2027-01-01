@@ -56,6 +56,8 @@ const FARMER_STOPS_SHORT: float = 8.0
 ## table outside, is over the river, by the road to the hamlet. It's flat all the way: the river is
 ## what makes it hard to map a way there.
 const GRANDFATHER_AT := Vector2(8, -6)
+## The valley the town is in, as far as the hills: how far he can walk.
+const TOWN_VALLEY_RADIUS: float = 60.0
 const HUT_SPOT := Vector2(-134, 49)
 const CLINOMETER_AT := Vector2(-129, 49.5)
 const GRANDFATHER_SCENE: PackedScene = preload("res://scenes/people/grandfather.tscn")
@@ -402,6 +404,14 @@ func bridge_point(along: float, aside: float = 0.0) -> Vector3:
 
 
 ## The height of a path's surface. Paths never dip below the bridge's deck.
+## What someone walking anywhere stands on: the town square and the roads lie a little above the grass.
+func walking_height(x: float, z: float) -> float:
+	var p := Vector2(x, z)
+	if Geometry2D.is_point_in_polygon(p, PackedVector2Array(FOUNDING_CORNERS)):
+		return height_at(x, z) + 0.1
+	return path_height(p) if _distance_to_paths(p) < 1.6 else footing_at(x, z)
+
+
 func path_height(p: Vector2) -> float:
 	return maxf(height_at(p.x, p.y) + 0.15, WATER_LEVEL + Bridge.DECK_HEIGHT)
 
@@ -794,7 +804,11 @@ func _add_grandfather() -> void:
 	folk.append(grandfather)
 	grandfather.add_to_group(WhiteFog.THROUGH_FOG)
 	grandfather.add_to_group(WhiteFog.FADES)
-	grandfather.position = ground_point(GRANDFATHER_AT.x, GRANDFATHER_AT.y) + Vector3(0, 0.1, 0)
+	var keep_off: Array[Vector2] = FOUNDING_CORNERS.duplicate()
+	for person: Talker in folk:
+		if person != grandfather and Vector2(person.position.x, person.position.z).distance_to(TOWN_CENTER) < TOWN_VALLEY_RADIUS:
+			keep_off.append(Vector2(person.position.x, person.position.z))
+	grandfather.settle(GRANDFATHER_AT, TOWN_CENTER, TOWN_VALLEY_RADIUS, height_at, walking_height, keep_off)
 	grandfather.is_over_river = is_over_river
 	grandfather.is_at_river = func(at: Vector3) -> bool: return along_bridge(at) < 0.0 and along_bridge(at) > -26.0 and is_near_bridge(at)
 

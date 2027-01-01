@@ -72,6 +72,8 @@ var good_pairs: Array[Vector2i] = []
 var sighted_pairs: Array[Vector2i] = []
 ## Whether each station is fixed (known for certain).
 var fixed: Array[bool] = []
+## Whether each station is in doubt: not fixed, and with a wrong measurement or sighting to it.
+var doubtful: Array[bool] = []
 ## Whether each station is tied back to the town by good measurements.
 var connected: Array[bool] = []
 ## Triangles that are fully mapped.
@@ -655,7 +657,7 @@ func _rebuild() -> void:
 	good_pairs = SurveyMath.drop_lost_links(good_pairs, pulled, fixed)
 	# A wrong reading leaves the land round its stake blank, good readings to it included, so
 	# the player sees at once that something's wrong. (Can't unfix anything, as above.)
-	var doubtful := SurveyMath.doubtful_stations(bad_pairs, pulled, fixed)
+	doubtful = SurveyMath.doubtful_stations(bad_pairs, pulled, fixed)
 	good_pairs = SurveyMath.drop_links_at(good_pairs, doubtful)
 	sighted_pairs = SurveyMath.drop_links_at(SurveyMath.drop_lost_links(sighted_pairs, pulled, fixed), doubtful)
 	connected = SurveyMath.connected_to_roots(count, shown_pairs(), sure)
