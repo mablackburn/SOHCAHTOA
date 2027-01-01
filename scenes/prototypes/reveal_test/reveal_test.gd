@@ -405,7 +405,7 @@ func _handle_test_args() -> void:
 				_staff.take_sight()
 		elif arg.begins_with("--spoil="):
 			var faults := {"slack": SurveyMath.ReadingFault.SLACK, "bent": SurveyMath.ReadingFault.BENT, "slope": SurveyMath.ReadingFault.SLOPE,
-					"aim": SurveyMath.ReadingFault.AIM, "hump": SurveyMath.ReadingFault.HUMP}
+					"aim": SurveyMath.ReadingFault.AIM, "hump": SurveyMath.ReadingFault.HUMP, "blocked": SurveyMath.ReadingFault.BLOCKED}
 			_world.grandfather.on_reading_taken(faults.get(arg.trim_prefix("--spoil="), SurveyMath.ReadingFault.NONE))
 		elif arg.begins_with("--sight="):
 			var parts := arg.trim_prefix("--sight=").split_floats(",")

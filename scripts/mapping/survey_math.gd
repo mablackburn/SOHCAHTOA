@@ -20,7 +20,9 @@ extends RefCounted
 enum Band { FULL, FADED, SKETCHED, BLANK }
 ## What spoiled a reading (see reading_fault). AIM: the clinometer wasn't on the far mark.
 ## HUMP: the ground between the stakes bulges, so no single angle describes it.
-enum ReadingFault { NONE, SLACK, BENT, SLOPE, AIM, HUMP }
+## BLOCKED: something stood between the clinometer and the mark. (Saved games keep these as numbers, so
+## new ones go at the end.)
+enum ReadingFault { NONE, SLACK, BENT, SLOPE, AIM, HUMP, BLOCKED }
 ## What went wrong with the staff. MISSED: there weren't two things near the thread. OFF_LINE: there
 ## were, but not in one line. NARROW: the sightings are good, but the lines to that point cross too
 ## thinly to pin it down (this can come out only later, when a chain reading fixes one of the
@@ -149,6 +151,16 @@ static func reading_fault(path: PackedVector3Array, pulled_tight: bool, sag_erro
 	if is_good_reading(flat_distance(tight_length, elevation_angle(a, b)), a, b, tolerance_percent):
 		return ReadingFault.AIM
 	return ReadingFault.HUMP
+
+
+## What to blame when the mark couldn't be seen, so the angle was only a guess and doesn't count.
+## as_sighted: the fault if the angle had counted; chain_alone: the fault without it, which is what was written down.
+static func blocked_sight_fault(as_sighted: ReadingFault, chain_alone: ReadingFault, by_ground: bool) -> ReadingFault:
+	if chain_alone == ReadingFault.NONE:
+		return ReadingFault.NONE  # level enough that the chain didn't need the angle
+	if as_sighted == ReadingFault.NONE or as_sighted == ReadingFault.AIM:
+		return ReadingFault.HUMP if by_ground else ReadingFault.BLOCKED
+	return as_sighted
 
 
 ## The steepest even slope (rise over run) a chain laid on the ground can still measure

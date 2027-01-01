@@ -142,6 +142,11 @@ func _test_chain_readings() -> void:
 	_check(Survey.reading_fault(hill_path, true, sag, hill_angle + deg_to_rad(0.3), low, high, tol) == Survey.ReadingFault.NONE, "a third of a degree off is close enough on a 30% slope")
 	var bent_up := PackedVector3Array([low, Vector3(10, 3, 4), high])
 	_check(Survey.reading_fault(bent_up, true, sag, hill_angle, low, high, tol) == Survey.ReadingFault.BENT, "slope sighted but the chain caught on something: bent")
+	_check(Survey.blocked_sight_fault(Survey.ReadingFault.NONE, Survey.ReadingFault.SLOPE, false) == Survey.ReadingFault.BLOCKED, "the right angle guessed through a tree: blocked")
+	_check(Survey.blocked_sight_fault(Survey.ReadingFault.AIM, Survey.ReadingFault.SLOPE, false) == Survey.ReadingFault.BLOCKED, "a wrong guess through a tree: blocked, not aim")
+	_check(Survey.blocked_sight_fault(Survey.ReadingFault.NONE, Survey.ReadingFault.SLOPE, true) == Survey.ReadingFault.HUMP, "the ground itself in the way: hump")
+	_check(Survey.blocked_sight_fault(Survey.ReadingFault.NONE, Survey.ReadingFault.NONE, false) == Survey.ReadingFault.NONE, "blocked on level ground: the chain is right by itself")
+	_check(Survey.blocked_sight_fault(Survey.ReadingFault.SLACK, Survey.ReadingFault.SLOPE, false) == Survey.ReadingFault.SLACK, "blocked with a loose chain: the chain comes first")
 	# A mark at the same height on both stakes keeps the sight line parallel to the slope.
 	var mark := Vector3(0, 1.5, 0)
 	_check(is_equal_approx(Survey.elevation_angle(low + mark, high + mark), hill_angle), "equal mark heights: the sighted angle is the slope's angle")

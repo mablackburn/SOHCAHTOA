@@ -97,7 +97,7 @@ The game follows real cartography. **When the player does something wrong, the m
 A guess never counts. If something solid stands between the instrument and what it's pointed at, the sighting is no good, even when the player guesses right that something is behind it. Houses, walls, hedges, trees and hills all block the view; water and people don't.
 
 - **The alidade already works this way:** what's hidden isn't written down.
-- **The clinometer doesn't yet.** The right angle counts even through a tree. To be fixed.
+- **The clinometer works this way too:** if the white band can't be seen, the angle is left out and only the chain's own length is written down. On a slope that reads too long, so the land stays white, and Grandfather says something's in the way. On flat ground the chain is right by itself, so it still counts.
 - **The chain is different:** it's a real object that bends round things, so it isn't a matter of seeing.
 - Seeing past things is then a puzzle of its own (see "Puzzle and mission ideas").
 
@@ -246,7 +246,7 @@ The player's **grandfather** is the cartographer who made the island's great map
 
 - **His house burns down on the first night (decided)**, so at the start he has none, and tools that don't fit in the pack are kept in a chest near him in the square. Once he has a house again it becomes home base (**Open question:** where — a workshop near the town hall? a house with a view over the square?).
 - **At the start he helps the player draw the Founding Triangle on their map**, which brings the town square back. Everything after that builds on its corners.
-- **He calls out while the player works near town.** When a reading is spoiled, a speech bubble appears on the side of the screen he's on, saying what went wrong: the chain is loose, it's caught round something, the ground slopes, the clinometer wasn't on the mark, or there's a hump between the stakes. When he's in view the bubble hangs by him. He says it in full the first time, then only now and then. It shows the player he's always there to teach. Far from town they're out of earshot and on their own.
+- **He calls out while the player works near town.** When a reading is spoiled, a speech bubble appears on the side of the screen he's on, saying what went wrong: the chain is loose, it's caught round something, the ground slopes, the clinometer wasn't on the mark, something stood in the way of it, or there's a hump between the stakes. When he's in view the bubble hangs by him. He says it in full the first time, then only now and then. It shows the player he's always there to teach. Far from town they're out of earshot and on their own.
 - **He knows where the next tool is,** and says so when visited. When the land beats the tool in hand, he calls the player over: "Come and see me. I know what you need."
 - **He can come along.** From the start, the player can ask him to walk with them, and send him home whenever they like. He follows slowly, a few steps behind. Asked about the stake the player is standing at, he says how it stands: sure, tied to only one sure place, or something written down wrong. On foot he can't leave the valley the town is in: he waits at its edge a while, then goes home by himself, so "he's in the square" stays true for everyone who says so. He isn't afraid of the white, unlike the islanders. Later the horse's buggy can take him further. Always the player's choice.
 - **People say which way.** Whenever someone sends the player somewhere, they name the compass direction, in bold in the speech bubble. The farmer can be talked to from the start, and says the farm is southeast; the river is west.
@@ -315,7 +315,7 @@ Every part of real map making should have its own step in play, so the clinomete
 - In play: hook the chain, walk to the next stake, pull tight, then look back with the clinometer. First person: tilt until the cross-wires sit on the band; a weighted string shows the angle on a brass scale. Read it, and the field book gets the flat distance, chain length x cos(angle).
 - Explore mode does that sum for the player. **Proposed:** Cartographer mode gives them the chain length and the angle and leaves the sum to them.
 - Flat ground doesn't need it: the chain alone is good enough up to about a 10% slope. Skipping it on a hill spoils the reading.
-- What can go wrong, and Grandfather explains: not on the mark (it matters more the steeper the ground), or a hump between the stakes, which needs a stake on top and a measurement down each side.
+- What can go wrong, and Grandfather explains: not on the mark (it matters more the steeper the ground), something in the way of the view, or a hump between the stakes, which needs a stake on top and a measurement down each side.
 
 ### Long straight lines (the sighting staff)
 

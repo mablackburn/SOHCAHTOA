@@ -35,6 +35,9 @@ const REMARKS: Dictionary = {
 	SurveyMath.ReadingFault.HUMP: [
 		"There's a hump between your stakes! The chain went up and over it. Put a stake on top and measure each side.",
 		"Another hump. Shorter legs, with a stake where the ground changes."],
+	SurveyMath.ReadingFault.BLOCKED: [
+		"There's something in the way! You can't sight what you can't see, and even a good guess is only a guess. Move your stake until the white band's in plain view.",
+		"Something's in the way again. If you can't see the band, move the stake."],
 }
 ## A triangle of good readings that hangs from one fixed stake: the first time, then later.
 const HANGING_TRIANGLE: Array[String] = [
@@ -346,6 +349,7 @@ func notes(tool: StringName) -> Array[String]:
 			[told > 0, "Read the slope, take off the extra, and a hill's like a field."],
 			[_fault_counts.has(SurveyMath.ReadingFault.AIM) or told > 1, "Cross-wires right on the white band. It's as high as the tripod."],
 			[_fault_counts.has(SurveyMath.ReadingFault.HUMP), "A hump between? Stake on top, then measure each side."],
+			[_fault_counts.has(SurveyMath.ReadingFault.BLOCKED), "If I can't see the band, it's only a guess. Move the stake."],
 			[told > 2, "Whatever I measured on hills without it is still wrong."]]
 	var heard: Array[String] = []
 	for entry: Array in list:
@@ -451,7 +455,7 @@ func know_everything() -> void:
 		_told[tool] = 3
 	_told[&"fixing"] = 1
 	_hanging_count = 1
-	for fault: int in [SurveyMath.ReadingFault.SLACK, SurveyMath.ReadingFault.BENT, SurveyMath.ReadingFault.SLOPE, SurveyMath.ReadingFault.AIM, SurveyMath.ReadingFault.HUMP]:
+	for fault: int in [SurveyMath.ReadingFault.SLACK, SurveyMath.ReadingFault.BENT, SurveyMath.ReadingFault.SLOPE, SurveyMath.ReadingFault.AIM, SurveyMath.ReadingFault.HUMP, SurveyMath.ReadingFault.BLOCKED]:
 		_fault_counts[fault] = 1
 	for fault: int in [SurveyMath.SightFault.MISSED, SurveyMath.SightFault.OFF_LINE, SurveyMath.SightFault.NARROW, SurveyMath.SightFault.TOO_FAR]:
 		_staff_counts[fault] = 1

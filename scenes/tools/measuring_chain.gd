@@ -229,7 +229,8 @@ func _on_sight_closed() -> void:
 
 
 ## Write a measurement from the hooked station to `target` in the field book, and hook on there.
-## sight_angle: the slope's angle from the clinometer, or SurveyMath.NOT_SIGHTED.
+## sight_angle: the slope's angle from the clinometer, or SurveyMath.NOT_SIGHTED. If the mark can't really
+## be seen from there, the angle is only a guess: it's left out, and the chain's own length is written down.
 func _record(target: int, tight: bool, sight_angle: float) -> void:
 	var up := Vector3(0, MEASURE_HEIGHT, 0)
 	var path := PackedVector3Array([SurveyMap.positions[anchor] + up])
@@ -238,11 +239,20 @@ func _record(target: int, tight: bool, sight_angle: float) -> void:
 	path = SurveyMath.drape_over_ground(path, ground_height, GROUND_CLEARANCE)  # humps and dips add length
 	var paid_out := _length_of(path)
 	var sag := SurveyMath.sag_error(paid_out)
+	# From the target, since that's the end the clinometer looks from.
+	var from := SurveyMap.positions[target]
+	var to := SurveyMap.positions[anchor]
+	var tolerance := SurveyMap.settings.measure_tolerance_percent
+	var fault := SurveyMath.reading_fault(path, tight, sag, sight_angle, from, to, tolerance)
+	if not is_nan(sight_angle):
+		var in_the_way := _ray(SurveyMap.mark_position(target), SurveyMap.mark_position(anchor))
+		if not in_the_way.is_empty():
+			sight_angle = SurveyMath.NOT_SIGHTED
+			var at: Vector3 = in_the_way["position"]
+			var by_ground := absf(at.y - float(ground_height.call(at.x, at.z))) < 0.3
+			fault = SurveyMath.blocked_sight_fault(fault, SurveyMath.reading_fault(path, tight, sag, sight_angle, from, to, tolerance), by_ground)
 	var length := SurveyMath.flat_distance(SurveyMath.chain_length_along(path, tight, sag), sight_angle)
 	SurveyMap.record_measurement(anchor, target, snappedf(length, 0.1), length)
-	# From the target, since that's the end the clinometer looks from.
-	var fault := SurveyMath.reading_fault(path, tight, sag, sight_angle,
-			SurveyMap.positions[target], SurveyMap.positions[anchor], SurveyMap.settings.measure_tolerance_percent)
 	var hangs := SurveyMath.closes_hanging_triangle(anchor, target, SurveyMap.good_pairs, SurveyMap.fixed)
 	hook(target)  # carry on from here
 	reading_taken.emit(fault)
