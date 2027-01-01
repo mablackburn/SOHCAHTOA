@@ -116,6 +116,7 @@ func _ready() -> void:
 	_tool_bar.setup(_chain, _bag, _staff)
 	_journal.setup(_chain, _staff, _world.grandfather, _kit)
 	_journal.play_camera = _play_camera
+	_journal.night = _day.night
 	_journal.opened.connect(func() -> void:
 		_tool_bar.visible = false
 		_bubble.offset = Vector2(0, 100000))  # whatever is being said waits out of sight
@@ -492,7 +493,7 @@ func _handle_test_args() -> void:
 			_journal.zoom_map.call_deferred(factor)
 		elif arg.begins_with("--set="):
 			var parts := arg.trim_prefix("--set=").split(":")
-			SurveyMap.settings.set(parts[0], float(parts[1]))
+			SurveyMap.settings.set(parts[0], parts[1] == "true" if typeof(SurveyMap.settings.get(parts[0])) == TYPE_BOOL else float(parts[1]))
 			SurveyMap.settings_changed()
 		elif arg == "--gpu-time":
 			_print_gpu_time_and_quit()

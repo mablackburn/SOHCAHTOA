@@ -207,6 +207,7 @@ func _build() -> void:
 	_add_sky_test(pages["Sky"])
 	_note(pages["Sky"], "The sky shows from straight up down to 90° × (1 − map complete).\nTilt the camera all the way up to see it.")
 
+	_add_setting_check(pages["Map page"], "Shadows on the map page", "map_shadows", true)
 	_note(pages["Map page"], "The map paints the world: shadow strength, paint softness and the\nwash change both. Buildings and the arrow show in Explore mode only.", true)
 
 	_add_check(pages["Testing"], "Click the ground to place stations (while the cursor is free)", SurveyMap.tap_places_stations,
@@ -321,8 +322,12 @@ func _note(page: Control, text: String, at_top: bool = false) -> void:
 
 
 ## A switch for a yes-or-no setting, saved with the sliders.
-func _add_setting_check(page: Control, text: String, property: String) -> void:
-	_add_check(page, text, SurveyMap.settings.get(property), func(on: bool) -> void: SurveyMap.settings.set(property, on))
+func _add_setting_check(page: Control, text: String, property: String, at_top: bool = false) -> void:
+	var check := _add_check(page, text, SurveyMap.settings.get(property), func(on: bool) -> void:
+		SurveyMap.settings.set(property, on)
+		SurveyMap.settings_changed())
+	if at_top:
+		page.move_child(check, 0)
 
 
 ## A switch: starts at `on`, calls `set_value` when flipped, follows `changed` if given.

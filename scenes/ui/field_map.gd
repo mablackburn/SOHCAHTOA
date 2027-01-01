@@ -169,7 +169,7 @@ func _build_land() -> void:
 				ground = SurveyMap.ground_colour_at.call(p.x, p.y)
 			var colour := ground.lerp(PAPER, s.map_land_softness)
 			# Hill shading: slopes turned away from the map's light are painted darker.
-			if s.shadow_strength > 0.0 and SurveyMap.ground_height_at.is_valid():
+			if s.map_shadows and s.shadow_strength > 0.0 and SurveyMap.ground_height_at.is_valid():
 				var h: Callable = SurveyMap.ground_height_at
 				var normal := Vector3(float(h.call(p.x - 1.0, p.y)) - float(h.call(p.x + 1.0, p.y)), 2.0,
 						float(h.call(p.x, p.y - 1.0)) - float(h.call(p.x, p.y + 1.0))).normalized()
@@ -742,10 +742,10 @@ func _hand_outline(page: PackedVector2Array, world: PackedVector2Array, colour: 
 
 
 ## Shadows of everything that stands up, cast from the map's light (RevealSettings
-## "Light and shadow" — the same light the world gets). Length = height ÷ tan(sun height).
+## "Light and shadow" — the page's own, which never moves; off unless map_shadows). Length = height ÷ tan(sun height).
 func _draw_shadows(to_page: Callable, scale: float) -> void:
 	var s := SurveyMap.settings
-	if s.shadow_strength <= 0.0:
+	if not s.map_shadows or s.shadow_strength <= 0.0:
 		return
 	var sun := s.sun_direction()
 	var away := -Vector2(sun.x, sun.z).normalized() / tan(deg_to_rad(s.sun_height))

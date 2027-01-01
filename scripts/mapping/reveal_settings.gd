@@ -96,7 +96,10 @@ extends Resource
 @export var sunset_late := Color(0.43, 0.34, 0.5)
 @export var night_paper := Color(0.13, 0.13, 0.15)
 
-@export_group("Map page")## How much mapped land's colour is softened toward the paper (0 = the world's colours,
+@export_group("Map page")
+## Whether the map page is drawn with shadows and shaded hills, by its own fixed light (sun_bearing, sun_height).
+@export var map_shadows: bool = false
+## How much mapped land's colour is softened toward the paper (0 = the world's colours,
 ## 1 = plain paper). The world's mapped land is painted the same way: the map colours it.
 @export_range(0.0, 1.0, 0.05) var map_land_softness: float = 0.4
 ## How finely the land colour follows the ground (metres between colour samples).

@@ -76,6 +76,10 @@ func _ready() -> void:
 	_band_white.albedo_color = Color(0.98, 0.97, 0.93)
 	_red.albedo_color = Color(0.8, 0.1, 0.08)
 	_red.roughness = 0.7
+	for paint: StandardMaterial3D in [_band_white, _red]:
+		paint.emission_enabled = true
+		paint.emission = paint.albedo_color
+		paint.emission_energy_multiplier = 0.0
 	_stone.albedo_color = Color(0.62, 0.6, 0.56)
 	_stone.roughness = 0.95
 	_brass.albedo_color = Color(0.78, 0.6, 0.25)
@@ -98,6 +102,9 @@ func _process(_delta: float) -> void:
 	var camera := get_viewport().get_camera_3d()
 	if camera == null:
 		return
+	# The paint catches the moonlight, so what has to be sighted can still be made out.
+	_band_white.emission_energy_multiplier = 0.45 * DayNight.darkness_now
+	_red.emission_energy_multiplier = 0.3 * DayNight.darkness_now
 	var screen := 2.0 * tan(deg_to_rad(camera.fov) * 0.5)  # the screen's height, one metre off
 	for point: MeshInstance3D in _points:
 		var tall_as := screen * camera.global_position.distance_to(point.position)

@@ -39,6 +39,8 @@ const WOOD := Color(0.5, 0.34, 0.19)
 const CARRIED_AT := Vector3(-0.3, 0.12, 0.3)
 const CARRYING_HAND := Vector3(-0.3, 0.98, 0.3)
 const THREAD := Color(0.13, 0.1, 0.08)
+## The thread at night, to show against dark land.
+const NIGHT_THREAD := Color(0.72, 0.74, 0.78)
 const BRASS := Color(0.72, 0.56, 0.26)
 
 ## Degrees per pixel of mouse movement.
@@ -84,6 +86,7 @@ var aside: bool = false:
 
 var _state: State = State.AWAY
 var _tripod := Tripod.new()
+var _thread: StandardMaterial3D
 var _stand := Vector3.ZERO  # on the ground, under its middle
 var _first_stand := Vector3.ZERO
 var _station: int = -1  # the stake it stands at, or -1 while it stands on open ground
@@ -183,6 +186,7 @@ func _process(delta: float) -> void:
 		return
 	if is_open():
 		_ease = minf(_ease + delta / EASE_TIME, 1.0)
+		_thread.albedo_color = THREAD.lerp(NIGHT_THREAD, DayNight.darkness_now)
 		var stick := Input.get_vector(&"camera_left", &"camera_right", &"camera_up", &"camera_down")
 		stick *= stick.length() * aim_stick_speed * delta
 		look(stick.x, -stick.y * _vertical_sign())
@@ -364,7 +368,8 @@ func _build() -> void:
 	thread.bottom_radius = 0.0008
 	thread.height = VANE_TOP - BAR_HEIGHT
 	thread.radial_segments = 5
-	_add_part(thread, THREAD, Vector3(0, middle, -BAR_HALF))
+	_thread = _add_part(thread, THREAD, Vector3(0, middle, -BAR_HALF)).material_override
+	_thread.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 
 
 func _add_part(mesh: Mesh, colour: Color, at: Vector3) -> MeshInstance3D:

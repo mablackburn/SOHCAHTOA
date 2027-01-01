@@ -27,6 +27,9 @@ const NIGHT_INK := Color(0.3, 0.32, 0.37)
 ## Where the sunset's colours come, from day (0) to night (1).
 const SUNSET_PLACES: Array[float] = [0.0, 0.28, 0.5, 0.74, 1.0]
 
+## How much of a night it is now, 0..1, for things that only need to know that (night()).
+static var darkness_now: float = 0.0
+
 ## Set by the scene.
 var light: DirectionalLight3D
 var environment: Environment
@@ -79,6 +82,7 @@ func show_hour() -> void:
 	var s := SurveyMap.settings
 	var dark := DayMath.darkness(hour)
 	var nightly := night()
+	darkness_now = nightly
 	var toward := DayMath.light_direction(hour, s.noon_height)
 	var by_day := DayMath.is_sun_up(hour)
 	var risen := smoothstep(0.0, 0.2, toward.y)

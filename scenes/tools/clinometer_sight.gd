@@ -24,6 +24,8 @@ const MAX_TURN_DEGREES: float = 20.0
 const SCALE_RADIUS: float = 0.085
 const BRASS := Color(0.8, 0.62, 0.27)
 const INK := Color(0.13, 0.1, 0.08)
+## The cross-wires at night, to show against dark land.
+const NIGHT_WIRE := Color(0.5, 0.52, 0.56)
 
 ## Finer than the walking camera, for careful aiming. Degrees per pixel of mouse movement.
 @export var mouse_sensitivity: float = 0.04
@@ -44,6 +46,7 @@ var _start := Transform3D.IDENTITY
 var _string_angle: float = 0.0
 var _stand := Tripod.new()
 var _tube := MeshInstance3D.new()
+var _wires: Array[MeshInstance3D] = []
 
 @onready var _camera: Camera3D = $Camera
 @onready var _instrument: Node3D = $Camera/Instrument
@@ -114,6 +117,8 @@ func aim(turn_change: float, tilt_change: float) -> void:
 func _process(delta: float) -> void:
 	_ease = minf(_ease + delta / EASE_TIME, 1.0)
 	_instrument.visible = _ease >= 1.0
+	for wire: MeshInstance3D in _wires:
+		(wire.material_override as StandardMaterial3D).albedo_color = INK.lerp(NIGHT_WIRE, DayNight.darkness_now)
 	var stick := Input.get_vector(&"camera_left", &"camera_right", &"camera_up", &"camera_down")
 	stick *= stick.length() * stick_speed * delta
 	aim(stick.x, -stick.y * _vertical_sign())
@@ -182,7 +187,7 @@ func _build_instrument() -> void:
 	for size: Vector3 in [Vector3(0.106, 0.0006, 0.0006), Vector3(0.0006, 0.106, 0.0006)]:
 		var wire := BoxMesh.new()
 		wire.size = size
-		_add_part(_instrument, wire, INK, Vector3.ZERO)
+		_wires.append(_add_part(_instrument, wire, INK, Vector3.ZERO))
 
 	_add_part(_scale, _scale_plate(), BRASS, Vector3.ZERO)
 	for degrees: int in range(-40, 41, 5):

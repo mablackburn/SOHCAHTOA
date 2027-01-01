@@ -35,6 +35,8 @@ const CHEST_ASIDE: float = 0.27
 
 ## The game's own camera just now, to leave from and go back to: func() -> Camera3D. Set by the scene.
 var play_camera: Callable
+## How dark the night is now, 0..1: func() -> float. Set by the scene.
+var night: Callable
 
 var _chain: MeasuringChain
 var _staff: SightingStaff
@@ -52,6 +54,8 @@ var _mouse_mode_before: Input.MouseMode = Input.MOUSE_MODE_VISIBLE
 var _page: StringName = &"chain"
 var _pack_view := PackView.new()
 var _camera := Camera3D.new()
+## At night, just enough to sort through the pack by. Only while looking.
+var _pack_light := OmniLight3D.new()
 var _map := FieldMap.new()
 var _tool_pages: Dictionary = {&"chain": ChainSketch.new(), &"staff": StaffSketch.new(), &"clinometer": ClinometerSketch.new()}
 var _held := HeldPages.new()
@@ -114,6 +118,11 @@ func _ready() -> void:
 	_camera.near = 0.03
 	_camera.far = 1500.0
 	add_child(_camera)
+	_pack_light.omni_range = 2.2
+	_pack_light.light_color = Color(1.0, 0.86, 0.66)
+	_pack_light.position = Vector3(0.25, 0.3, 0)
+	_pack_light.visible = false
+	_camera.add_child(_pack_light)
 	add_child(_held)
 	_held.set_process(false)
 	_held.add_page(_map, true)
@@ -269,6 +278,9 @@ func _figure() -> Transform3D:
 func _process(delta: float) -> void:
 	_moved = minf(_moved + delta / (OUT_SECONDS if _leaving else MOVE_SECONDS), 1.0)
 	_place_camera()
+	var in_pack := _moved if _view == View.PACK and not _leaving else 0.0
+	_pack_light.light_energy = 0.9 * in_pack * (float(night.call()) if night.is_valid() else 0.0)
+	_pack_light.visible = _pack_light.light_energy > 0.01
 	if _leaving and _moved >= 1.0:
 		_finish()
 	if _leaving or not _open:
