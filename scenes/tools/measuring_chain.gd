@@ -245,7 +245,7 @@ func _record(target: int, tight: bool, sight_angle: float) -> void:
 	var tolerance := SurveyMap.settings.measure_tolerance_percent
 	var fault := SurveyMath.reading_fault(path, tight, sag, sight_angle, from, to, tolerance)
 	if not is_nan(sight_angle):
-		var in_the_way := _ray(SurveyMap.mark_position(target), SurveyMap.mark_position(anchor))
+		var in_the_way := _ray(SurveyMap.mark_position(target), SurveyMap.mark_position(anchor), 1 | Lamp.SIGHT_LAYER)
 		if not in_the_way.is_empty():
 			sight_angle = SurveyMath.NOT_SIGHTED
 			var at: Vector3 = in_the_way["position"]
@@ -383,8 +383,8 @@ func _update_wraps(hand: Vector3) -> void:
 	_bend_normals.append(turn.normalized())
 
 
-func _ray(from: Vector3, to: Vector3) -> Dictionary:
-	var query := PhysicsRayQueryParameters3D.create(from, to, 1)
+func _ray(from: Vector3, to: Vector3, layers: int = 1) -> Dictionary:
+	var query := PhysicsRayQueryParameters3D.create(from, to, layers)
 	return get_world_3d().direct_space_state.intersect_ray(query)
 
 

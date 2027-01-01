@@ -120,6 +120,17 @@ const STONES: Array[Vector2] = [
 	Vector2(67.0, 75.2), Vector2(75.2, 68.0),  # farm road, further on
 	Vector2(90.1, 102.0), Vector2(98.1, 94.5),  # the farm
 ]
+## Lamps where people live: where each stands (x, z), and which way its arm reaches. The ones along the
+## roads are set out by _build_lamps(), and one stone of each pair has one over it.
+const LAMPS: Array[Vector4] = [
+	Vector4(-9.5, -5.5, 1, 1), Vector4(-10, 9, 1, -0.5), Vector4(14.5, -5.2, -1, 0.3),  # the square
+	Vector4(109, 105, 0, 1), Vector4(117, 119, -1, -0.3),  # the farm
+	Vector4(-131, 45, 0.3, 1),  # the hut
+	Vector4(-138, 70, -1, 0),  # the hamlet
+]
+const LAMPS_APART: float = 24.0
+## Just off the road's edge, so that mapping the road takes them in.
+const LAMP_FROM_ROAD: float = 1.9
 ## Forest clusters: (center x, center z, radius).
 const FORESTS: Array[Vector3] = [Vector3(60, -60, 45), Vector3(-30, 125, 38), Vector3(150, -10, 45), Vector3(-150, -60, 40), Vector3(20, -150, 40), Vector3(150, 170, 30)]
 ## Hedgerows: pairs of end points. The first two leave a gateway where the farm path goes through.
@@ -177,6 +188,7 @@ func _ready() -> void:
 	_build_tower()
 	_build_hedges()
 	_build_trees()
+	_build_lamps()
 	_build_villagers()
 	_add_farmer()
 	_add_chest()
@@ -758,6 +770,48 @@ func _add_multimesh(node_name: String, mesh: Mesh, color: Color, transforms: Arr
 	mmi.multimesh = multimesh
 	mmi.material_override = RevealMaterials.surface(color, true)
 	add_child(mmi)
+
+
+# --- Lamps ---------------------------------------------------------------------
+
+## Over the first stone of each pair, along the roads, and where people live.
+func _build_lamps() -> void:
+	var lit: Array[Vector2] = []
+	for i: int in range(0, STONES.size(), 2):
+		var at := ground_point(STONES[i].x, STONES[i].y)
+		var pair := STONES[i + 1] - STONES[i]
+		var lamp := Lamp.new()
+		lamp.stand_over(POLES.size() + i, Vector3(pair.x, 0, pair.y))
+		lamp.position = at
+		add_child(lamp)
+		lit.append(STONES[i])
+	for spot: Vector4 in LAMPS:
+		_add_lamp(Vector2(spot.x, spot.y), Vector2(spot.z, spot.w))
+		lit.append(Vector2(spot.x, spot.y))
+	for road: PackedVector2Array in [_farm_path, _hamlet_path, _far_path]:
+		var since := LAMPS_APART * 0.5
+		var side := 1.0
+		for i: int in range(1, road.size() - 2):
+			since += road[i].distance_to(road[i - 1])
+			if since < LAMPS_APART:
+				continue
+			var along := (road[i + 1] - road[i - 1]).normalized()
+			var out := Vector2(-along.y, along.x) * side
+			var at := road[i] + out * LAMP_FROM_ROAD
+			if lit.any(func(other: Vector2) -> bool: return other.distance_to(at) < LAMPS_APART * 0.6):
+				continue  # somewhere that's lit already
+			_add_lamp(at, -out)
+			lit.append(at)
+			since = 0.0
+			side = -side
+
+
+func _add_lamp(at: Vector2, over: Vector2) -> void:
+	var lamp := Lamp.new()
+	lamp.stand_alone(Vector3(over.x, 0, over.y))
+	lamp.position = ground_point(at.x, at.y)
+	add_child(lamp)
+	SurveyMap.add_feature("round", PackedVector2Array([at]), 0.15, Lamp.POST_HEIGHT)
 
 
 # --- Villagers: people are always visible, even in the blank world ------------

@@ -263,7 +263,7 @@ func _can_see(thing: Dictionary, reach: float) -> bool:
 		return false
 	if SurveyMap.seen_through_white(at, _stand) < 0.1:
 		return false
-	var query := PhysicsRayQueryParameters3D.create(_stand + Vector3(0, EYE_HEIGHT, 0), at + Vector3(0, SurveyMap.MARK_HEIGHT, 0), 1)
+	var query := PhysicsRayQueryParameters3D.create(_stand + Vector3(0, EYE_HEIGHT, 0), at + Vector3(0, SurveyMap.MARK_HEIGHT, 0), 1 | Lamp.SIGHT_LAYER)
 	return get_world_3d().direct_space_state.intersect_ray(query).is_empty()
 
 

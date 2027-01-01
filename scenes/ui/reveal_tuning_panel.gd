@@ -85,6 +85,8 @@ const TABS: Dictionary = {
 		{"property": "moonlight", "label": "Moonlight", "min": 0.0, "max": 1.0, "step": 0.01, "unit": ""},
 		{"property": "night_shade", "label": "Light in the shade at night", "min": 0.0, "max": 1.0, "step": 0.01, "unit": ""},
 		{"property": "star_strength", "label": "Stars", "min": 0.0, "max": 2.0, "step": 0.05, "unit": ""},
+		{"property": "lamp_light", "label": "Lamps: how bright", "min": 0.0, "max": 12.0, "step": 0.1, "unit": ""},
+		{"property": "lamp_reach", "label": "Lamps: light reaches", "min": 3.0, "max": 40.0, "step": 0.5, "unit": " m"},
 	],
 	"Map page": [		{"property": "sun_bearing", "label": "Its light comes from (bearing)", "min": 0.0, "max": 360.0, "step": 1.0, "unit": "°"},
 		{"property": "sun_height", "label": "Its light's height (low = long shadows)", "min": 10.0, "max": 89.0, "step": 1.0, "unit": "°"},

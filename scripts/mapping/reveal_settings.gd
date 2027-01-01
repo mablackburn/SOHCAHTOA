@@ -90,6 +90,9 @@ extends Resource
 @export_range(0.0, 1.0, 0.01) var moonlight: float = 0.2
 @export_range(0.0, 1.0, 0.01) var night_shade: float = 0.12
 @export_range(0.0, 2.0, 0.05) var star_strength: float = 1.0
+## Lamps: how bright, and how far round one its light reaches (metres).
+@export_range(0.0, 12.0, 0.1) var lamp_light: float = 4.0
+@export_range(3.0, 40.0, 0.5) var lamp_reach: float = 12.0
 ## The colours unmapped land goes through as the sun sets, and what it is at night.
 @export var sunset_early := Color(1.0, 0.9, 0.7)
 @export var sunset_middle := Color(0.97, 0.64, 0.47)
