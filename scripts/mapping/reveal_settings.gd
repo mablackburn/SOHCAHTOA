@@ -144,6 +144,20 @@ extends Resource
 @export_range(0.5, 6.0, 0.1) var grandfather_pace: float = 2.2
 @export_range(3.0, 12.0, 0.5) var grandfather_follows_at: float = 4.0
 
+@export_group("Backpack")
+## Squares across and down inside the player's pack (ToolGrid).
+@export_range(1, 6, 1) var pack_columns: int = 3
+@export_range(1, 6, 1) var pack_rows: int = 3
+## Squares each tool takes up, lying the way it's drawn (it can be turned on its side).
+@export_range(1, 5, 1) var alidade_columns: int = 3
+@export_range(1, 5, 1) var alidade_rows: int = 1
+@export_range(1, 5, 1) var clinometer_columns: int = 2
+@export_range(1, 5, 1) var clinometer_rows: int = 2
+@export_range(1, 5, 1) var groma_columns: int = 2
+@export_range(1, 5, 1) var groma_rows: int = 2
+@export_range(1, 5, 1) var scope_columns: int = 3
+@export_range(1, 5, 1) var scope_rows: int = 1
+
 @export_group("Movement")
 ## Metres per second: walking normally, holding "sprint", and holding "walk slowly" (a stick
 ## pushed part way gives anything up to the normal speed).

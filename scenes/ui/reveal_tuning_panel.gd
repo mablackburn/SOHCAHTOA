@@ -1,7 +1,7 @@
 class_name RevealTuningPanel
 extends CanvasLayer
 ## Testing-only panel for tuning the game while playing, in tabs by category:
-## Movement (walking and the camera), Reveal (how mapped land looks), Distance (haze and blur), White (unmapped land and its fog), Talking, Survey (the chain and the rules), Sky, Map page, Testing.
+## Movement (walking and the camera), Backpack (its squares and what each tool takes up), Reveal (how mapped land looks), Distance (haze and blur), White (unmapped land and its fog), Talking, Survey (the chain and the rules), Sky, Map page, Testing.
 ## "Save as defaults" saves every slider to res://config/reveal_defaults.tres.
 ## The game menu opens it (GameMenu). It removes itself from release builds (OS.is_debug_build() is false there).
 
@@ -18,8 +18,20 @@ const TABS: Dictionary = {
 		{"property": "walk_speed", "label": "Walking speed", "min": 1.0, "max": 10.0, "step": 0.1, "unit": " m/s"},
 		{"property": "sprint_speed", "label": "Sprint (Shift / click left stick)", "min": 2.0, "max": 15.0, "step": 0.1, "unit": " m/s"},
 		{"property": "slow_speed", "label": "Walk slowly (Ctrl)", "min": 0.2, "max": 4.0, "step": 0.1, "unit": " m/s"},
-		{"property": "staff_carry_speed", "label": "Walking with the staff out", "min": 0.2, "max": 6.0, "step": 0.1, "unit": " m/s"},
+		{"property": "staff_carry_speed", "label": "Walking with the alidade out", "min": 0.2, "max": 6.0, "step": 0.1, "unit": " m/s"},
 		{"property": "staff_shuffle_speed", "label": "Shuffling while sighting", "min": 0.05, "max": 1.5, "step": 0.05, "unit": " m/s"},
+	],
+	"Backpack": [
+		{"property": "pack_columns", "label": "Pack: squares across", "min": 1.0, "max": 6.0, "step": 1.0, "unit": ""},
+		{"property": "pack_rows", "label": "Pack: squares down", "min": 1.0, "max": 6.0, "step": 1.0, "unit": ""},
+		{"property": "alidade_columns", "label": "Alidade: across", "min": 1.0, "max": 5.0, "step": 1.0, "unit": ""},
+		{"property": "alidade_rows", "label": "Alidade: down", "min": 1.0, "max": 5.0, "step": 1.0, "unit": ""},
+		{"property": "clinometer_columns", "label": "Clinometer: across", "min": 1.0, "max": 5.0, "step": 1.0, "unit": ""},
+		{"property": "clinometer_rows", "label": "Clinometer: down", "min": 1.0, "max": 5.0, "step": 1.0, "unit": ""},
+		{"property": "groma_columns", "label": "Groma (stand-in): across", "min": 1.0, "max": 5.0, "step": 1.0, "unit": ""},
+		{"property": "groma_rows", "label": "Groma (stand-in): down", "min": 1.0, "max": 5.0, "step": 1.0, "unit": ""},
+		{"property": "scope_columns", "label": "Scope (stand-in): across", "min": 1.0, "max": 5.0, "step": 1.0, "unit": ""},
+		{"property": "scope_rows", "label": "Scope (stand-in): down", "min": 1.0, "max": 5.0, "step": 1.0, "unit": ""},
 	],
 	"Reveal": [
 		{"property": "full_reach", "label": "Full color past edge", "min": 0.0, "max": 20.0, "step": 0.5, "unit": " m"},
@@ -56,7 +68,7 @@ const TABS: Dictionary = {
 		{"property": "chain_length", "label": "Chain length", "min": 1.0, "max": 100.0, "step": 1.0, "unit": " m"},
 		{"property": "measure_tolerance_percent", "label": "Reading tolerance (% of distance)", "min": 0.0, "max": 3.0, "step": 0.05, "unit": "%"},
 		{"property": "min_fix_angle", "label": "Min angle to fix a stake", "min": 0.0, "max": 60.0, "step": 1.0, "unit": "°"},
-		{"property": "sight_tolerance_degrees", "label": "Staff tolerance", "min": 0.05, "max": 3.0, "step": 0.05, "unit": "°"},
+		{"property": "sight_tolerance_degrees", "label": "Alidade tolerance", "min": 0.05, "max": 3.0, "step": 0.05, "unit": "°"},
 		{"property": "stake_capacity", "label": "Stakes the player carries", "min": 2.0, "max": 60.0, "step": 1.0, "unit": ""},
 	],
 	"Sky": [
@@ -91,6 +103,8 @@ const TABS: Dictionary = {
 
 var _panel: PanelContainer
 var _body: VBoxContainer
+var _tabs := TabContainer.new()
+var _backpack_page: Control
 var _info: Label
 var _status: Label
 var _value_labels: Dictionary = {}  # property -> Label
@@ -141,7 +155,7 @@ func _build() -> void:
 	_body = VBoxContainer.new()
 	column.add_child(_body)
 
-	var tabs := TabContainer.new()
+	var tabs := _tabs
 	_body.add_child(tabs)
 	var pages: Dictionary = {}
 	for tab_name: String in TABS:
@@ -164,7 +178,7 @@ func _build() -> void:
 	_note(pages["Reveal"], "Full color only inside triangles of fixed points.\n\"Past edge\" = how far each band spreads beyond a triangle (or a measurement).", true)
 	_add_check(pages["Reveal"], "Height tool unlocked (clinometer + contours)", SurveyMap.height_tool,
 			SurveyMap.set_height_tool, SurveyMap.height_tool_changed)
-	_add_check(pages["Reveal"], "Staff unlocked", SurveyMap.staff, SurveyMap.set_staff, SurveyMap.staff_changed)
+	_add_check(pages["Reveal"], "Alidade unlocked", SurveyMap.staff, SurveyMap.set_staff, SurveyMap.staff_changed)
 	_add_check(pages["Reveal"], "Coverage heat map", SurveyMap.heat_map, SurveyMap.set_heat_map, SurveyMap.heat_map_changed)
 
 	_add_check(pages["Survey"], "Founding triangle drawn (Grandfather will do this)", SurveyMap.founding_drawn,
@@ -172,7 +186,9 @@ func _build() -> void:
 	_add_check(pages["Survey"], "Cartographer mode (every triangle side must be measured)", SurveyMap.cartographer_mode,
 			SurveyMap.set_cartographer_mode, SurveyMap.cartographer_mode_changed)
 
-	_note(pages["Distance"], "Stakes and stones always fade out near 80 m, as far as the staff can sight.\nThe haze clears as the map is completed (try it with \"Test the sky at\" in\nthe Sky tab). Blank paper never takes it.")
+	_note(pages["Distance"], "Stakes and stones always fade out near 80 m, as far as the alidade can sight.\nThe haze clears as the map is completed (try it with \"Test the sky at\" in\nthe Sky tab). Blank paper never takes it.")
+
+	_backpack_page = pages["Backpack"]
 
 	_add_sky_test(pages["Sky"])
 	_note(pages["Sky"], "The sky shows from straight up down to 90° × (1 − map complete).\nTilt the camera all the way up to see it.")
@@ -215,6 +231,16 @@ func _build() -> void:
 	_body.add_child(_status)
 
 
+## Switches for the stand-in tools. Called by the scene once there's a pack to put them in.
+func add_stand_ins(kit: ToolKit) -> void:
+	for tool: StringName in ToolKit.TOOLS:
+		if ToolKit.TOOLS[tool]["stand_in"]:
+			var check := _add_check(_backpack_page, "Have the %s" % ToolKit.name_of(tool).to_lower(), kit.owns(tool),
+					func(on: bool) -> void: kit.set_stand_in(tool, on))
+			kit.changed.connect(func() -> void: check.set_pressed_no_signal(kit.owns(tool)))
+	_note(_backpack_page, "Stand-ins do nothing but take up room, to feel how tight the pack is.\nA tool that no longer fits goes to Grandfather's chest, and comes back\nif you make room again. What you have is part of the saved game.")
+
+
 func _note(page: Control, text: String, at_top: bool = false) -> void:
 	var note := Label.new()
 	note.text = text
@@ -231,7 +257,7 @@ func _add_setting_check(page: Control, text: String, property: String) -> void:
 
 
 ## A switch: starts at `on`, calls `set_value` when flipped, follows `changed` if given.
-func _add_check(page: Control, text: String, on: bool, set_value: Callable, changed: Signal = Signal()) -> void:
+func _add_check(page: Control, text: String, on: bool, set_value: Callable, changed: Signal = Signal()) -> CheckButton:
 	var check := CheckButton.new()
 	check.text = text
 	check.button_pressed = on
@@ -239,6 +265,7 @@ func _add_check(page: Control, text: String, on: bool, set_value: Callable, chan
 	if not changed.is_null():
 		changed.connect(check.set_pressed_no_signal)
 	page.add_child(check)
+	return check
 
 
 ## Testing the sky without mapping half the island: pretend the map is this complete.
@@ -303,12 +330,17 @@ func _add_slider(page: Control, spec: Dictionary) -> void:
 
 
 func _show_value(property: String, value: float, unit: String) -> void:
-	(_value_labels[property] as Label).text = ("%.3f%s" if property == "far_blur" else "%.2f%s") % [value, unit]
+	(_value_labels[property] as Label).text = ("%.0f%s" if typeof(SurveyMap.settings.get(property)) == TYPE_INT else "%.3f%s" if property == "far_blur" else "%.2f%s") % [value, unit]
 
 
 func open() -> void:
 	visible = true
 	_panel.reset_size()
+
+
+func show_tab(tab_name: String) -> void:
+	if TABS.has(tab_name):
+		_tabs.current_tab = TABS.keys().find(tab_name)
 
 
 func _on_save() -> void:

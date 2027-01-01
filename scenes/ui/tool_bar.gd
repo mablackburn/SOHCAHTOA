@@ -5,6 +5,7 @@ extends CanvasLayer
 
 var _prompt: Label
 var _help: Label
+var _notice: Label
 var _chain_prompt: String = ""
 var _staff_prompt: String = ""
 var _bag_prompt: String = ""
@@ -22,6 +23,13 @@ func setup(chain: MeasuringChain, bag: StakeBag, staff: SightingStaff) -> void:
 	bag.prompt_changed.connect(func(text: String) -> void:
 		_bag_prompt = text
 		_show_prompts())
+
+
+## A tool was found that there's no room for in the pack.
+func show_sent_home(tool: StringName) -> void:
+	_notice.text = "No room in your pack. The %s has gone to the chest by Grandfather, in the square." % ToolKit.name_of(tool).to_lower()
+	_notice.visible = true
+	get_tree().create_timer(8.0).timeout.connect(func() -> void: _notice.visible = false)
 
 
 ## What the "use" button would do with a person or thing in reach ("" for nothing). It
@@ -42,6 +50,16 @@ func _ready() -> void:
 	_prompt.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_style(_prompt, 20)
 	add_child(_prompt)
+
+	_notice = Label.new()
+	_notice.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_notice.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_notice.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_notice.offset_bottom = -150.0
+	_notice.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_notice.visible = false
+	_style(_notice, 18)
+	add_child(_notice)
 
 	_help = Label.new()
 	_help.text = "Move: WASD / left stick   •   Camera: mouse / right stick   •   Sprint: Shift / click left stick   •   Slowly: Ctrl / RB\nTab / View button: map and backpack   •   Q / Y: next tool   •   G / X: pull up a stake   •   Esc / Menu: game menu"

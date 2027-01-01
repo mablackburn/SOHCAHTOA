@@ -8,8 +8,8 @@ extends Node3D
 ##   --demo-hut            survey the west road to Grandfather's old hut (chain only)
 ##   --sight=<a>,<b>[,<off>]  look from station b back to a through the clinometer, aimed
 ##                         <off> degrees above the mark (0 if left out)
-##   --demo-river          map the west road to the river, then sight across it with the staff
-##   --staff[=<yaw>[,note]] unlock the staff and stand it where the player is, looking that way
+##   --demo-river          map the west road to the river, then sight across it with the alidade
+##   --staff[=<yaw>[,note]] unlock the alidade and stand it where the player is, looking that way
 ##                         (degrees, 0 = north), and write the line down if asked
 ##   --spoil=<slack|bent|slope|aim|hump>  as if a reading had just gone wrong that way
 ##   --sketch              visit Grandfather with the staff, so he draws how to use it
@@ -24,12 +24,15 @@ extends Node3D
 ##   --complete=<percent>  show the sky as if the map were this complete
 ##   --cartographer        start in Cartographer mode
 ##   --pull=<station>      pull that stake back up (its readings stay)
-##   --tune                open the tuning panel
+##   --tune[=<tab>]        open the tuning panel (on that tab)
 ##   --title               start on the title page (runs with any of these options skip it)
 ##   --menu                open the game menu
 ##   --map-all            the map page treats the whole island as mapped (testing the map)
 ##   --show-all           the world itself shows the whole island as mapped (testing its looks)
 ##   --zoom-map[=<factor>] zoom the map page (default 3×; below 1 zooms out) (with --open-map)
+##   --mount=<tool>        have that tool on the tripod (staff = the alidade, clinometer, groma, scope)
+##   --carry               carry the alidade in hand
+##   --stand-ins           have the stand-in tools too, if they fit in the pack
 ##   --heatmap             start with the coverage heat map on
 ##   --height-tool         start with the height tool unlocked
 ##   --chain               start with the measuring chain in hand
@@ -48,6 +51,7 @@ extends Node3D
 var _screenshot_wait: float = 0.0
 var _menu := GameMenu.new()
 var _fog := WhiteFog.new()
+var _kit := ToolKit.new()
 var _conversation := Conversation.new()
 
 @onready var _world: PlaceholderWorld = $World
@@ -82,6 +86,11 @@ func _ready() -> void:
 	_rig.snap_to_follow()
 	_capture_mouse(true)
 
+	add_child(_kit)
+	_kit.changed.connect(_show_tripod)
+	_kit.mounted_changed.connect(_on_mounted_changed)
+	_kit.sent_home.connect(_tool_bar.show_sent_home)
+	_chain.kit = _kit
 	_chain.player = _player
 	_chain.ground_height = _world.height_at
 	_sight.rig = _rig
@@ -99,7 +108,7 @@ func _ready() -> void:
 	_staff.stands_over.connect(func(station: int) -> void: $StationMarkers.hidden_station = station)
 	_bag.staff = _staff
 	_tool_bar.setup(_chain, _bag, _staff)
-	_journal.setup(_chain, _staff, _world.grandfather)
+	_journal.setup(_chain, _staff, _world.grandfather, _kit)
 	_journal.opened.connect(func() -> void: _tool_bar.visible = false)
 	_journal.closed.connect(func() -> void: _tool_bar.visible = true)
 
@@ -125,7 +134,6 @@ func _ready() -> void:
 	_world.clinometer.picked_up.connect(grandfather.on_tool_found)
 	_staff.sight_taken.connect(grandfather.on_staff_sighted)
 
-	SurveyMap.changed.connect(func() -> void: _player.pack.has_tripod = SurveyMap.staff or SurveyMap.height_tool)
 	SurveyMap.changed.connect(_update_sky)
 	SurveyMap.changed.connect(_update_light)
 	SurveyMap.changed.connect(_update_distance)
@@ -145,11 +153,13 @@ func _start_game() -> void:
 	var save := SaveGame.new()
 	save.path = SaveGame.path_for_this_run()
 	save.parts = {"clinometer": _world.clinometer, "farmer": _world.farmer,
-			"grandfather": _world.grandfather, "survey": SurveyMap, "player": _player, "fog": _fog, "camera": _rig, "scene": self}
+			"grandfather": _world.grandfather, "survey": SurveyMap, "tools": _kit, "player": _player, "fog": _fog, "camera": _rig, "scene": self}
 	add_child(save)
 	var tuning := get_node_or_null(^"RevealTuningPanel") as RevealTuningPanel
 	if tuning != null and tuning.is_queued_for_deletion():
 		tuning = null  # a released build
+	if tuning != null:
+		tuning.add_stand_ins(_kit)
 	add_child(_menu)
 	_menu.setup(save, tuning)
 	_menu.opened.connect(func() -> void: _tool_bar.visible = _menu.page == GameMenu.Page.TUNING)
@@ -178,7 +188,21 @@ func save_state() -> Dictionary:
 
 func load_state(state: Dictionary) -> void:
 	_chain.active = state.get("in_hand", "") == "chain"
-	_staff.active = state.get("in_hand", "") in ["staff", "groma"] and SurveyMap.staff
+	_staff.active = state.get("in_hand", "") in ["staff", "groma"] and _kit.mounted == &"staff"
+
+
+## The tripod is on the pack once the player has one, unless it's in their hands.
+func _show_tripod() -> void:
+	_player.pack.has_tripod = _kit.has_tripod() and not _staff.active
+
+
+## Something else is on the tripod now: a tool that was in use on it is put away.
+func _on_mounted_changed() -> void:
+	if _kit.mounted != &"staff":
+		_staff.active = false
+	if _kit.mounted != &"clinometer" and _chain.is_sighting():
+		_sight.close()
+	_show_tripod()
 
 
 ## The town's founding triangle: its three corner markers are stations 0, 1 and 2, the
@@ -295,11 +319,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
-## Empty hands, then the chain, then the staff (once there is one), then empty hands again.
+## Empty hands, then the chain, then the alidade (if that's what is on the tripod), then empty hands again.
+## The clinometer is used from the chain's end, with the chain still in hand.
 func _next_tool() -> void:
 	if _chain.active:
 		_chain.active = false
-		_staff.active = SurveyMap.staff
+		_staff.active = _kit.mounted == &"staff"
 	elif _staff.active:
 		_staff.active = false
 	else:
@@ -350,6 +375,7 @@ func _handle_test_args() -> void:
 			_add_demo_river_survey()
 		elif arg.begins_with("--staff"):
 			SurveyMap.set_staff(true)
+			_kit.mount(&"staff")
 			var options := arg.trim_prefix("--staff").trim_prefix("=").split(",")
 			await get_tree().process_frame
 			_staff.active = true
@@ -365,6 +391,7 @@ func _handle_test_args() -> void:
 		elif arg.begins_with("--sight="):
 			var parts := arg.trim_prefix("--sight=").split_floats(",")
 			SurveyMap.set_height_tool(true)
+			_kit.mount(&"clinometer")
 			_chain.active = true
 			_chain.hook(int(parts[0]))
 			var stand := SurveyMap.positions[int(parts[1])]
@@ -419,8 +446,9 @@ func _handle_test_args() -> void:
 			SurveyMap.set_completion_override(float(arg.trim_prefix("--complete=")) / 100.0)
 		elif arg.begins_with("--pull="):
 			SurveyMap.pull_up_stake(int(arg.trim_prefix("--pull=")))
-		elif arg == "--tune":
+		elif arg.begins_with("--tune"):
 			_menu.open_tuning.call_deferred()
+			($RevealTuningPanel as RevealTuningPanel).show_tab.call_deferred(arg.trim_prefix("--tune").trim_prefix("="))
 		elif arg == "--menu":
 			_menu.open_pause.call_deferred()
 		elif arg == "--map-all":
@@ -438,6 +466,21 @@ func _handle_test_args() -> void:
 			SurveyMap.settings_changed()
 		elif arg == "--gpu-time":
 			_print_gpu_time_and_quit()
+		elif arg == "--carry":
+			SurveyMap.set_staff(true)
+			_kit.mount(&"staff")
+			_staff.active = true
+		elif arg == "--stand-ins":
+			for tool: StringName in ToolKit.TOOLS:
+				if ToolKit.TOOLS[tool]["stand_in"]:
+					_kit.set_stand_in(tool, true)
+		elif arg.begins_with("--mount="):
+			var tool := StringName(arg.trim_prefix("--mount="))
+			if tool == &"staff":
+				SurveyMap.set_staff(true)
+			elif tool == &"clinometer":
+				SurveyMap.set_height_tool(true)
+			_kit.mount(tool)
 		elif arg == "--heatmap":
 			SurveyMap.set_heat_map(true)
 		elif arg.begins_with("--screenshot="):

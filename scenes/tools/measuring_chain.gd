@@ -54,6 +54,8 @@ var sight: ClinometerSight:
 		sight = value
 		sight.sighted.connect(_on_sighted)
 		sight.closed.connect(_on_sight_closed)
+## The player's tools: the slope can be sighted while the clinometer is on the tripod. Set by the scene.
+var kit: ToolKit
 ## Ground height at (x, z), so the dragging chain lies on the ground: (x, z) -> float.
 var ground_height: Callable
 ## Whether the chain is in the player's hand (taken out of the backpack).
@@ -201,7 +203,7 @@ func is_sighting() -> bool:
 
 ## Whether there's a chain laid out to sight along, and something to stand the clinometer at.
 func _can_sight() -> bool:
-	if not active or player == null or anchor < 0 or sight == null or is_sighting() or not SurveyMap.height_tool:
+	if not active or player == null or anchor < 0 or sight == null or is_sighting() or kit == null or kit.mounted != &"clinometer":
 		return false
 	var here := SurveyMap.nearest_station(player.global_position, STAKE_PICK_RADIUS)
 	return here != anchor and (here >= 0 or SurveyMap.stakes_in_hand() > 0)

@@ -100,8 +100,8 @@ func _build_bag() -> void:
 ## Over the shoulders, and back under the arms.
 func _build_straps() -> void:
 	for side: float in [-1.0, 1.0]:
-		var way := PackedVector3Array([Vector3(0.1, 0.17, -0.01), Vector3(0.115, 0.235, 0.05), Vector3(0.12, 0.215, 0.13),
-				Vector3(0.125, 0.12, 0.2), Vector3(0.13, 0.0, 0.2), Vector3(0.15, -0.1, 0.165), Vector3(0.165, -0.15, 0.1), Vector3(0.15, -0.17, -0.01)])
+		var way := PackedVector3Array([Vector3(0.1, 0.17, -0.01), Vector3(0.115, 0.235, 0.05), Vector3(0.12, 0.22, 0.135),
+				Vector3(0.125, 0.125, 0.225), Vector3(0.13, 0.0, 0.228), Vector3(0.15, -0.1, 0.185), Vector3(0.165, -0.15, 0.1), Vector3(0.15, -0.17, -0.01)])
 		for i: int in way.size() - 1:
 			var a := way[i] * Vector3(side, 1, 1)
 			var b := way[i + 1] * Vector3(side, 1, 1)

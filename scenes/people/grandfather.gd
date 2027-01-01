@@ -44,7 +44,7 @@ const HANGING_TRIANGLE: Array[String] = [
 const SLOPE_BESIDE: Array[String] = [
 	"That's a hill you're on! A chain laid up a slope measures the slope, and that's longer than the ground on a map. Ask me about hills. I know what you need.",
 	"Still the hill. That chain can't do it alone."]
-## What he calls out about the staff, by SurveyMath.SightFault: the first time, then later.
+## What he calls out about the alidade, by SurveyMath.SightFault: the first time, then later.
 const STAFF_REMARKS: Dictionary = {
 	SurveyMath.SightFault.MISSED: [
 		"A line wants two things on the thread, one behind the other! A stake you're sure of, and what you're after beyond it.",
@@ -66,18 +66,18 @@ const SLOPE_WITH_TOOL: Array[String] = [
 ## About his survey stones, whichever tools the player has.
 const STONES: String = "Carved, with brass caps, like the ones in the square. The white has them now, so you won't see one until you're nearly on top of it. I set them in pairs when I made the great map: along the [b]west[/b] road, at the river, and on the way to the farm. The two on the far bank are buried deep: you'll only see those once that land's on your map. Measure one in from two places you're sure of and it's yours for good. Then pull up all the stakes you like: you can start again from there."
 const HILLS: String = "For hills you want my clinometer. It tells you how steep the ground is, so you can take the extra back off. I left it at my old hut, out [b]west[/b], over the river. The bridge is still there, whether you can see it or not. Mapping your way across is another matter. The river's wider than your chain, and there's nothing on the far side to measure to until you walk over and put it there."
-## With the clinometer but not the farmer's staff.
-const FARMER_HAS_STAFF: String = "If you want to see further than twenty metres, the farmer has a staff for it. Their farm's [b]southeast[/b] of the square, if you'll see them home."
+## With the clinometer but not the farmer's alidade.
+const FARMER_HAS_STAFF: String = "If you want to see further than twenty metres, the farmer has an alidade for it. Their farm's [b]southeast[/b] of the square, if you'll see them home."
 const CHAIN: String = "That's only the old well chain, you know. It was made to drop straight down and find the water, which is what the brass tags are for. Nobody meant it for maps! But on flat ground it's honest, and it's what we have."
 const FIXING: String = "One distance only tells you how far. Measure to the same stake from two places you're sure of, and there's just one spot it can be. Then you're sure of that one too."
-const NEXT_TOOL: String = "Twenty metres at a time is slow going. The farmer has a staff that sees a straight line as far as you can. See them home first: their road runs [b]southeast[/b] from the square, flat all the way. The chain will get you there."
-const TRY_RIVER: String = "Take that staff [b]west[/b], to the river. There's nothing on the far side to measure to, so you must put it there. Go boldly! Over the bridge, into the white, and drive a stake. Then come back, and find a straight line to it from two places on this bank. Where the lines cross, there it stands."
+const NEXT_TOOL: String = "Twenty metres at a time is slow going. The farmer has an alidade, and that sees a straight line as far as you can. See them home first: their road runs [b]southeast[/b] from the square, flat all the way. The chain will get you there."
+const TRY_RIVER: String = "Take that alidade [b]west[/b], to the river. There's nothing on the far side to measure to, so you must put it there. Go boldly! Over the bridge, into the white, and drive a stake. Then come back, and find a straight line to it from two places on this bank. Where the lines cross, there it stands."
 ## Called out when the player first comes to the river, and when they've driven a stake over there.
 const AT_RIVER: String = "That's the river! There's nothing over there to measure to, not until you put it there. So go boldly: walk [b]west[/b] over the bridge, right out into the white, and drive a stake. The bridge will hold you, seen or not."
 const STAKED_FAR: String = "You did it! You walked where there's nothing to see, and now there's something. That's how every map begins. Come back to this bank and measure to that stake."
 const ABOUT_RIVER: Array[String] = [
 	"You can't measure to nothing. Somebody has to walk out there first and stand a stake in it. I was afraid every time, and I went every time.",
-	"Once your stake's over there, you've two ways. Sight it with the staff from two places on this bank. Or stake your way over the bridge, one short chain at a time."]
+	"Once your stake's over there, you've two ways. Sight it with the alidade from two places on this bank. Or stake your way over the bridge, one short chain at a time."]
 const WHOLE_ISLAND: String = "Now the hills are yours too. With that and the chain you could map this whole island, one leg at a time. Everything else you find just makes it quicker."
 ## What he says when there's nothing new.
 const GREETINGS: Array[String] = ["I could do with a walk, if you'll go slowly. What is it you want to know?", "Back again? Good. What is it you want to know?", "Sit a moment. How does the map look?", "Ah, my surveyor. What's the trouble?"]
@@ -88,7 +88,7 @@ const ABOUT_CHAIN: Array[String] = [
 	"It can't manage a hill by itself. Laid up a slope it measures the slope, and that's longer than the ground on a map."]
 const ABOUT_STAFF: Array[String] = [
 	"Look through the slit and shuffle until two things sit on the thread, the near one right in front of the far one. Then you're in line with both, however far off they are.",
-	"Fix that bar to a drawing table and it has a grand name: an alidade. On a pole it's a farmer's stick, and just as true.",
+	"The grand ones lie on a drawing table, all brass. Yours has ploughed fields, and it's just as true.",
 	"One line and one chain length will place a stake too. You don't always need two of the same."]
 const ABOUT_CLINOMETER: Array[String] = [
 	"Pull the chain tight, stand the clinometer at your stake, and look back at the white band on the other one. Read the slope, take off the extra, and a hill's no worse than a field.",
@@ -109,7 +109,7 @@ const STAKE_ALONE: String = "Nothing measured to that one yet. It's only a stick
 const STAKE_ADRIFT: String = "You've measured that one from stakes you're not sure of yourself. Start from ones you know, and work outward."
 const STAKE_ONE: String = "You've tied that one to just one place you're sure of. It could be anywhere along that. Measure to it from another."
 const STAKE_THIN: String = "Your measurements to that one all come from nearly the same side, so it can still slide about. Try from further round."
-const SKETCH: String = "There, that's the way of it. Keep the drawing, it's in your journal. Now take that staff [b]west[/b], to the river. And be bold: the first stake goes on the far side, out in the white!"
+const SKETCH: String = "There, that's the way of it. Keep the drawing, it's in your journal. Now take that alidade [b]west[/b], to the river. And be bold: the first stake goes on the far side, out in the white!"
 const FOUND_TOOL: String = "You found my clinometer! It stands on its three legs at your stake. Look back along the chain to the white band on the other stake, and the string shows you the slope. Try it on any hill you like!"
 
 ## How far away (metres) the player can still hear him: the town, both
@@ -230,7 +230,7 @@ func options() -> Array[Array]:
 	if _on_tools:
 		var tools: Array[Array] = [[&"chain", "The chain."]]
 		if SurveyMap.staff:
-			tools.append([&"staff", "The sighting staff."])
+			tools.append([&"staff", "The alidade."])
 		if SurveyMap.height_tool:
 			tools.append([&"clinometer", "The clinometer."])
 		else:
@@ -340,7 +340,7 @@ func notes(tool: StringName) -> Array[String]:
 			[_staff_counts.has(SurveyMath.SightFault.OFF_LINE), "Shuffle until the near one covers the far one."],
 			[_staff_counts.has(SurveyMath.SightFault.NARROW), "Go well to one side for the second line, so they cross clearly."],
 			[_staff_counts.has(SurveyMath.SightFault.TOO_FAR), "Past eighty metres or so, a stake is too small to make out."],
-			[told > 1, "On a drawing table it's called an alidade."],
+			[told > 1, "The grand ones are all brass. This one's just as true."],
 			[told > 2, "One line and one chain length will place a stake too."]]
 		&"clinometer": list = [
 			[told > 0, "Read the slope, take off the extra, and a hill's like a field."],

@@ -128,6 +128,14 @@ func hold_chain(how: ChainHold, to: Vector3 = Vector3.ZERO) -> void:
 			_arms.hold(paying, PULLING_FRONT_HAND * side)
 
 
+## Hold something upright in the right hand, at a place in the figure's space (zero = put it away).
+func hold_tool(at: Vector3) -> void:
+	if at == Vector3.ZERO:
+		_arms.let_go(ArmPose.Hand.RIGHT)
+	else:
+		_arms.hold(ArmPose.Hand.RIGHT, at)
+
+
 ## The hand the chain runs to, and the one with the rest of it in a coil.
 func chain_hand() -> ArmPose.Hand:
 	return ArmPose.Hand.RIGHT if _coil_hand == ArmPose.Hand.LEFT else ArmPose.Hand.LEFT

@@ -10,6 +10,7 @@ signal closed
 var _chain: MeasuringChain
 var _staff: SightingStaff
 var _grandfather: Grandfather
+var _kit: ToolKit
 var _root: Control
 var _tabs: TabContainer
 var _map: FieldMap
@@ -25,7 +26,8 @@ var _mouse_mode_before: Input.MouseMode = Input.MOUSE_MODE_VISIBLE
 
 ## Call once with the tools, so the backpack can hand them to the player, and with Grandfather, who
 ## the tools' pages come from.
-func setup(chain: MeasuringChain, staff: SightingStaff, grandfather: Grandfather) -> void:
+func setup(chain: MeasuringChain, staff: SightingStaff, grandfather: Grandfather, kit: ToolKit) -> void:
+	_kit = kit
 	_grandfather = grandfather
 	_chain = chain
 	_staff = staff
@@ -113,7 +115,7 @@ func _ready() -> void:
 
 	_add_tool_page(&"chain", "Chain", ChainSketch.new(),
 			"Q / Y  take it out      E / A  hook it, drive a stake, read it      Hold right mouse / RT  pull it tight      G / X  pull up a stake")
-	_add_tool_page(&"staff", "Sighting staff", StaffSketch.new(),
+	_add_tool_page(&"staff", "Alidade", StaffSketch.new(),
 			"Q / Y  take it out      E / A  stand it, then write down the line (a stake goes in there)      WASD / left stick  shuffle      R / LB  step back")
 	_add_tool_page(&"clinometer", "Clinometer", ClinometerSketch.new(),
 			"With the chain hooked, at the other stake:      R / LB  look back with it      Mouse / stick  aim      E / A  read the angle")
@@ -213,10 +215,10 @@ func _refresh_backpack() -> void:
 	_chain_button.text = "The old well chain (%d m)  —  %s" % [
 			roundi(SurveyMap.settings.chain_length), "in hand" if out else "packed away"]
 	var squaring := _staff != null and _staff.active
-	_staff_button.visible = SurveyMap.staff
-	_empty_slot.visible = not SurveyMap.staff
+	_staff_button.visible = _kit != null and _kit.mounted == &"staff"
+	_empty_slot.visible = not _staff_button.visible
 	_staff_button.set_pressed_no_signal(squaring)
-	_staff_button.text = "The farmer's sighting staff, for long straight lines  —  %s" % ("in hand" if squaring else "packed away")
+	_staff_button.text = "The farmer's alidade, for long straight lines  —  %s" % ("in hand" if squaring else "packed away")
 	_clinometer_label.text = "Grandfather's clinometer, for measuring on slopes" if SurveyMap.height_tool else "— empty —"
 	_clinometer_label.modulate.a = 1.0 if SurveyMap.height_tool else 0.45
 	_stakes_label.text = "Survey stakes, with red cloth  —  %d in the bag, %d in the ground (the bag holds %d)" % [

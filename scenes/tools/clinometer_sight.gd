@@ -1,6 +1,6 @@
 class_name ClinometerSight
 extends Node3D
-## Grandfather's clinometer in use: it stands on a tripod at one stake, and the player looks
+## Grandfather's clinometer in use: it stands on the tripod at one stake, and the player looks
 ## through it (first person) at the painted band on the stake the chain is hooked to.
 ##
 ## - The tripod is exactly as tall as the band (SurveyMap.MARK_HEIGHT), so the line of sight
@@ -22,10 +22,8 @@ const MAX_TILT_DEGREES: float = 40.0
 ## How far the view can turn to either side of the line between the stakes.
 const MAX_TURN_DEGREES: float = 20.0
 const SCALE_RADIUS: float = 0.085
-const TRIPOD_SPREAD: float = 0.5
 const BRASS := Color(0.8, 0.62, 0.27)
 const INK := Color(0.13, 0.1, 0.08)
-const WOOD := Color(0.5, 0.34, 0.19)
 
 ## Finer than the walking camera, for careful aiming. Degrees per pixel of mouse movement.
 @export var mouse_sensitivity: float = 0.04
@@ -44,7 +42,7 @@ var _line_yaw: float = 0.0  # radians
 var _ease: float = 0.0
 var _start := Transform3D.IDENTITY
 var _string_angle: float = 0.0
-var _legs: Array[MeshInstance3D] = []
+var _stand := Tripod.new()
 var _tube := MeshInstance3D.new()
 
 @onready var _camera: Camera3D = $Camera
@@ -154,36 +152,18 @@ func _place_camera() -> void:
 	_camera.fov = lerpf(rig.camera.fov, VIEW_FOV, t)
 
 
-## Three legs from just under the instrument down to the ground, wherever it is, and the
+## The tripod just under the instrument, its feet on the ground wherever that is, and the
 ## sighting tube on top, pointing along the line between the stakes.
 func _stand_tripod(ground: Callable) -> void:
-	var top := Vector3(0, -0.06, 0)
 	_tube.basis = Basis(Vector3.UP, _line_yaw) * Basis(Vector3.RIGHT, PI * 0.5)
-	for i: int in _legs.size():
-		var around := _line_yaw + TAU * (float(i) + 0.5) / _legs.size()
-		var foot := Vector3(sin(around), 0.0, cos(around)) * TRIPOD_SPREAD
-		foot.y = float(ground.call(global_position.x + foot.x, global_position.z + foot.z)) - global_position.y
-		var leg := _legs[i]
-		var along := top - foot
-		leg.transform = Transform3D(Basis(Quaternion(Vector3.UP, along.normalized())).scaled_local(Vector3(1, along.length(), 1)), (top + foot) * 0.5)
+	_stand.stand(_line_yaw, ground)
 
 
 ## What's in front of the player's eye: a brass ring with cross-wires, and beside it the
 ## scale with its weighted string, turned to face the reader.
 func _build_instrument() -> void:
-	var wood := StandardMaterial3D.new()
-	wood.albedo_color = WOOD
-	for i: int in 3:
-		var leg := MeshInstance3D.new()
-		var leg_mesh := CylinderMesh.new()
-		leg_mesh.top_radius = 0.02
-		leg_mesh.bottom_radius = 0.015
-		leg_mesh.height = 1.0
-		leg_mesh.radial_segments = 6
-		leg_mesh.material = wood
-		leg.mesh = leg_mesh
-		_tripod.add_child(leg)
-		_legs.append(leg)
+	_stand.position = Vector3(0, -0.06, 0)
+	_tripod.add_child(_stand)
 	var tube_mesh := CylinderMesh.new()
 	tube_mesh.top_radius = 0.035
 	tube_mesh.bottom_radius = 0.035

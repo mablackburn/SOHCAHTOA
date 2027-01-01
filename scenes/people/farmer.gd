@@ -4,7 +4,7 @@ extends Talker
 ## where they can see the way (DESIGN.md, "The islanders won't"), so the farmer waits in the
 ## square until the whole road home is visible, then walks it. If part of it disappears
 ## again on the way, they stop until it's back.
-## Home again, they hand over the sighting staff they plough straight with, which reaches much
+## Home again, they hand over the alidade they plough straight with, which reaches much
 ## further than the chain: across the river, for one.
 ## They can be talked to at any time, and always say which way the farm is.
 ## The origin is at the farmer's feet. People are always visible, so this uses normal
@@ -21,7 +21,7 @@ const WAITING_LINES: Array[String] = [
 	"Ask Grandfather if you get stuck. He's the one who knows maps. I only know wheat."]
 const WALKING_LINE: String = "I can see the road! Follow me, [b]southeast[/b] to the farm. I've something there for you."
 const HOME_AGAIN: String = "Home! I thought I'd never see it again. Come and see me at the farm: I've something for you that sees further than any chain."
-const GIFT: String = "Take my sighting staff! I plough straight by it. Look through the slit, and whatever sits on the thread is in one straight line with you, however far off. Show it to Grandfather, [b]northwest[/b] in the square: he'll draw you how it works. Then try it at the river, out [b]west[/b]."
+const GIFT: String = "Take my alidade! I plough straight by it. Look through the slit, and whatever sits on the thread is in one straight line with you, however far off. Show it to Grandfather, [b]northwest[/b] in the square: he'll draw you how it works. Then try it at the river, out [b]west[/b]."
 const AFTER_GIFT: Array[String] = [
 	"Straight lines, that's all it knows. It won't tell you how far.",
 	"The hamlet folk are stuck across the river, out [b]west[/b]. The bridge is sound, but nobody will cross a bridge they can't see. Somebody will have to be brave and go to them."]
@@ -76,7 +76,7 @@ func options() -> Array[Array]:
 		State.WAITING:
 			return [[&"way", "Which way is your farm?"], [&"help", "Who knows about maps here?"], [&"white", "What's it like, the white?"]]
 		State.HOME:
-			return [[&"staff", "How do you use the staff?"], [&"news", "Is anyone else stuck?"], [&"farm", "Is it good to be home?"]]
+			return [[&"staff", "How do you use the alidade?"], [&"news", "Is anyone else stuck?"], [&"farm", "Is it good to be home?"]]
 	return []  # on the road, with no time to stop
 
 

@@ -1,8 +1,8 @@
 class_name SightingStaff
 extends Node3D
-## The farmer's sighting staff: a straight bar on a pole, with an upright slit at the near end and an
-## upright thread at the far one. (On a surveyor's table the bar is called an alidade.) It
-## measures no distance and no angle. It shows whether things are in one straight line, as far
+## The farmer's alidade, on the tripod: a straight bar with an upright slit at the near end and an
+## upright thread at the far one. (In the code it's still "the staff", from when it stood on a pole, as it is
+## in saved games.) It measures no distance and no angle. It shows whether things are in one straight line, as far
 ## as the eye can see, so it reaches much further than the chain.
 ##
 ## Stand it at a stake, or on open ground, and look along it. Shuffle until two things sit on
@@ -24,7 +24,7 @@ const VIEW_FOV: float = 40.0
 const EASE_TIME: float = 0.4
 ## Looking a little down on a stake's top, so the bar never hides it.
 const EYE_HEIGHT: float = 1.3
-## The eye is this far behind the pole, and the slit and the thread this far each side of it.
+## The eye is this far behind the middle, and the slit and the thread this far each side of it.
 const EYE_DISTANCE: float = 0.9
 const BAR_HALF: float = 0.45
 const BAR_HEIGHT: float = 1.02
@@ -35,6 +35,9 @@ const MAX_PITCH_DEGREES: float = 35.0
 ## Something this close to the thread (degrees) is what the player means to sight.
 const PICK_DEGREES: float = 1.5
 const WOOD := Color(0.5, 0.34, 0.19)
+## Where it's carried, folded: its foot, in the player figure's space, with the right hand round it.
+const CARRIED_AT := Vector3(-0.3, 0.12, 0.3)
+const CARRYING_HAND := Vector3(-0.3, 0.98, 0.3)
 const THREAD := Color(0.13, 0.1, 0.08)
 const BRASS := Color(0.72, 0.56, 0.26)
 
@@ -65,11 +68,14 @@ var active: bool = false:
 		_state = State.IN_HAND if value else State.AWAY
 		if player != null:
 			player.careful = value
+			player.hold_tool(CARRYING_HAND if value else Vector3.ZERO)
+			player.pack.has_tripod = not value
 		visible = value
 		_update_prompt()
 
 var _state: State = State.AWAY
-var _stand := Vector3.ZERO  # on the ground, under the pole
+var _tripod := Tripod.new()
+var _stand := Vector3.ZERO  # on the ground, under its middle
 var _first_stand := Vector3.ZERO
 var _station: int = -1  # the stake it stands at, or -1 while it stands on open ground
 var _yaw: float = 0.0  # radians, where the player looks
@@ -309,10 +315,12 @@ func _station_of(thing: Dictionary) -> int:
 ## Put the staff where it stands (or in the player's hand) and the eye behind it.
 func _place() -> void:
 	if not is_open():
-		var hand := player.get_global_transform_interpolated().origin + player.facing() * 0.6 + player.facing().cross(Vector3.UP) * 0.5
-		_staff.global_transform = Transform3D(Basis(Vector3.UP, atan2(player.facing().x, player.facing().z)), hand + Vector3(0, 0.15, 0))
+		var turned := player.figure_basis()
+		_staff.global_transform = Transform3D(turned * Basis(Vector3.UP, PI), player.get_global_transform_interpolated().origin + turned * CARRIED_AT)
+		_tripod.fold()
 		return
 	_staff.global_transform = Transform3D(Basis(Vector3.UP, _yaw), _stand)
+	_tripod.stand(_yaw, ground_height)
 	var eye := _stand + Vector3(0, EYE_HEIGHT, 0) - _forward(_yaw) * EYE_DISTANCE
 	var view := Transform3D(Basis.from_euler(Vector3(deg_to_rad(_pitch), _yaw, 0.0)), eye)
 	var t := smoothstep(0.0, 1.0, _ease)
@@ -320,14 +328,11 @@ func _place() -> void:
 	_camera.fov = lerpf(rig.camera.fov, VIEW_FOV, t)
 
 
-## The pole and bar, the slit (two brass strips) at the near end, and the frame with its thread at
+## The tripod and bar, the slit (two brass strips) at the near end, and the frame with its thread at
 ## the far one. The gap in the slit is just wide enough to see the whole frame through.
 func _build() -> void:
-	var pole := CylinderMesh.new()
-	pole.top_radius = 0.016
-	pole.bottom_radius = 0.02
-	pole.height = BAR_HEIGHT
-	_add_part(pole, WOOD, Vector3(0, BAR_HEIGHT * 0.5, 0))
+	_tripod.position = Vector3(0, BAR_HEIGHT - 0.02, 0)
+	_staff.add_child(_tripod)
 	var bar := BoxMesh.new()
 	bar.size = Vector3(0.05, 0.02, BAR_HALF * 2.0 + 0.04)
 	_add_part(bar, WOOD, Vector3(0, BAR_HEIGHT, 0))
@@ -369,7 +374,7 @@ func _update_prompt() -> void:
 	var text := ""
 	if _state == State.IN_HAND and player != null:
 		var at_stake := SurveyMap.nearest_station(player.global_position, MeasuringChain.STAKE_PICK_RADIUS) >= 0
-		text = "[E / A]  Stand the staff %s" % ("at this stake" if at_stake else "here (sighting from it drives a stake)")
+		text = "[E / A]  Stand the alidade %s" % ("at this stake" if at_stake else "here (sighting from it drives a stake)")
 		if not _can_stand_here():
 			text = "No stakes left in your bag"
 	elif _state == State.LOOKING:
@@ -380,7 +385,7 @@ func _update_prompt() -> void:
 		if _noted_left > 0.0:
 			var noted := "Written in the field book"
 			if _drove_stake:
-				noted += ", and a stake driven where the staff stands"
+				noted += ", and a stake driven where the alidade stands"
 			text = noted + "\n" + text
 	if text != _prompt:
 		_prompt = text

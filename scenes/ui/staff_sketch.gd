@@ -1,6 +1,6 @@
 class_name StaffSketch
 extends ToolPage
-## The sighting staff's page: how to measure across a river with it.
+## The alidade's page: how to measure across a river with it.
 
 const WATER := Color(0.45, 0.6, 0.72, 0.55)
 
@@ -14,7 +14,7 @@ const RIGHT_STAKE := Vector2(180, 186)
 
 
 func tool_name() -> String:
-	return "The farmer's sighting staff"
+	return "The farmer's alidade"
 
 
 func heading() -> String:
@@ -24,7 +24,7 @@ func heading() -> String:
 func captions() -> Array[String]:
 	return [
 		"1.  Be bold! Walk over the bridge, out into the white, and drive a stake on the far side.",
-		"2.  Back here, stand the staff behind a stake you're sure of. Shuffle until the far one slides in behind it. Write it down: a stake goes in right where you stand.",
+		"2.  Back here, stand the alidade behind a stake you're sure of. Shuffle until the far one slides in behind it. Write it down: a stake goes in right where you stand.",
 		"3.  Step back, and there's your new stake. Chain from it to both of your stakes by the water.",
 		"4.  Now the same again behind the other stake, to the same far stake. Where the lines cross, there it stands!"]
 
@@ -148,9 +148,10 @@ func _draw_view(corner: Vector2, off: float) -> void:
 	for k: int in 4:
 		_hand_line(frame[k], frame[(k + 1) % 4], frame[k] + Vector2(k, 1), INK, 1.6, 4.0)
 
-## The staff by itself: a pole, and the bar with its two slits.
+## The alidade by itself: the tripod, and the bar with its two slits.
 func _draw_tool() -> void:
-	draw_rect(Rect2(-6, -60, 12, 240), WOOD)
+	for foot: float in [-90.0, 0.0, 90.0]:
+		draw_line(Vector2(foot * 0.08, -60), Vector2(foot, 180), WOOD, 10.0, true)
 	draw_rect(Rect2(-120, -72, 240, 14), WOOD)
 	for x: float in [-112.0, 112.0]:
 		draw_rect(Rect2(x - 9, -170, 18, 100), BRASS)

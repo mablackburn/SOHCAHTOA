@@ -21,6 +21,7 @@ func _init() -> void:
 	_test_distance_from_survey()
 	_test_haze()
 	_test_elbows()
+	_test_tool_grid()
 	print("%d checks, %d failed" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -46,6 +47,23 @@ func _test_haze() -> void:
 	_check(is_equal_approx(s.haze_now(1.0), 0.1), "the finished island keeps only a little")
 	s.haze_strength = 0.0
 	_check(s.haze_now(1.0) == 0.0, "mapping never adds haze")
+
+
+func _test_tool_grid() -> void:
+	var sizes := {&"bar": Vector2i(3, 1), &"square": Vector2i(2, 2), &"other_bar": Vector2i(3, 1), &"other_square": Vector2i(2, 2)}
+	var grid := ToolGrid.new(Vector2i(3, 3), func(tool: StringName) -> Vector2i: return sizes[tool])
+	_check(grid.place(&"bar", Vector2i(0, 1), false) and grid.tool_at(Vector2i(2, 1)) == &"bar", "a tool covers all its squares")
+	_check(not grid.place(&"square", Vector2i(0, 0), false) and not grid.has(&"square"), "two tools can't share a square")
+	_check(not grid.can_place(&"bar", Vector2i(1, 0), false), "a tool can't stick out of the pack")
+	_check(grid.can_place(&"bar", Vector2i(0, 0), true) and grid.block(&"bar", true) == Vector2i(1, 3), "turned on its side it fits the other way, over where it was")
+	_check(grid.in_the_way(&"square", Vector2i(0, 0), false) == ([&"bar"] as Array[StringName]), "what's in the way is known")
+	_check(grid.add(&"square") and grid.has(&"bar"), "things are shifted round when that makes room")
+	var before := grid.save_state()
+	_check(not grid.add(&"other_square") and grid.save_state() == before, "two squares and a bar won't go in three by three, and nothing moves")
+	grid.remove(&"square")
+	_check(grid.add(&"other_bar") and not grid.add(&"square"), "two bars leave no room for a square")
+	var chest := ToolGrid.new(Vector2i(2, 1), func(tool: StringName) -> Vector2i: return sizes[tool], true)
+	_check(chest.add(&"bar") and chest.add(&"square") and chest.add(&"other_bar") and chest.add(&"other_square"), "the chest grows, so it always has room")
 
 
 func _test_elbows() -> void:
