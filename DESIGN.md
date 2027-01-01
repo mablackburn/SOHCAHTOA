@@ -4,7 +4,7 @@
 
 ## The game in one paragraph
 
-A single-player 3D adventure, played with a controller or keyboard and mouse, on an island where the world can only be seen once it has been mapped. When an accident destroys the island's great map, everything outside the town square fades to blank white, and the islanders are trapped, unable to see the roads to their farms, markets and homes. The player's grandfather, the cartographer who made the original map, is too ill to remake it — so the player takes up his wooden, clockwork surveying instruments and re-measures the island piece by piece. Each properly surveyed area returns to sight and color, reopens roads for the people, and leads to new tools, new transport and new regions. Grandfather is always there to visit for advice and to explain a newly found tool, but never forces a lesson on anyone.
+A single-player 3D adventure, played with a controller or keyboard and mouse, on an island where the world can only be seen once it has been mapped. On the night the player arrives to take over from their grandfather, his house burns down and the island's great map with it. Everything outside the town square is gone, black by night and blank white by day, and the islanders are trapped, unable to see the roads to their farms, markets and homes. Their grandfather, who made the original map 60 years ago, is too old to do it again — so the player takes up his wooden, clockwork surveying instruments and re-measures the island piece by piece. Each properly surveyed area returns to sight and color, reopens roads for the people, and leads to new tools, new transport and new regions. Grandfather is always there to visit for advice and to explain a newly found tool, but never forces a lesson on anyone.
 
 The distinguishing idea: **it's an adventure first.** Fun comes first; learning trigonometry is a happy accident of becoming a good cartographer, never the point and never homework.
 
@@ -14,11 +14,11 @@ The distinguishing idea: **it's an adventure first.** Fun comes first; learning 
 - **Learning by accident.** Players pick up real surveying and trigonometry because it makes them better at the game. Nothing is graded.
 - **No tutorials: the whole game is one.** Playing it is learning how map making really goes. Each tool does an honest job until the land defeats it, and that opens just enough of the map to reach the tool that copes. Nothing stops the game to teach; Grandfather calls out advice near town, and explains more to anyone who visits.
 - **Every tool, never one tool.** The game should hold as many real map-making tools as possible, and the player uses whichever they like. Nothing forces a particular one: **the whole island can be mapped with just the chain and the clinometer.** Other tools make the work quicker, easier or more interesting. The aim is to get the player excited about exploring and mapping the whole island.
-- **Walk anywhere.** The whole world can be walked whether or not it's been surveyed; nothing is closed off because it isn't on the map yet. (Water waits for the boat.) An accurate measurement counts however the player made it.
+- **Walk anywhere.** The whole world can be walked whether or not it's been surveyed; nothing is closed off because it isn't on the map yet. (Water waits for the boat.) An accurate measurement counts however the player made it, except that a sighting needs a line that can really be seen (see "A sighting needs a clear view").
 - **Controller or keyboard and mouse.** Touch and mobile are no longer the focus.
 - **Authentic, diegetic tools.** No floating UI rings or always-on overlays. Information comes from the instruments themselves (a chain you can see go slack and tight, a stake in the ground, the map in the journal), not from heads-up graphics. Stakes in the world don't show what they're connected to or how far apart they are.
 - **Real cartography, unexplained.** Doing it wrong means the map doesn't come back; the game itself never says why. Only Grandfather does: he calls out while the player works near town, and explains more if visited.
-- **Looks:** Forward+ renderer (real lighting, shadows, ambient occlusion). Blank paper stays pure white.
+- **Looks:** Forward+ renderer (real lighting, shadows, ambient occlusion). Blank paper stays pure white by day (see "Day and night").
 - **Engine:** Godot for the prototype. **Open question:** whether the finished game moves to Unity or Unreal for its looks.
 - **Platforms:** PC and Mac first, Nintendo Switch later. Web, mobile and classroom versions are no longer goals (see "Ideas set aside").
 
@@ -38,6 +38,31 @@ In this world, places are only visible when they are recorded on the island's sp
 - **The player can go anywhere.** Nothing stops them walking into the blank world; if they know where to go, or explore boldly, they can reach almost any place. Vegetation, walls and fences they can't see make that hard on purpose.
 - **The islanders won't.** They are frightened of the blank world and only travel where they can see the way. A person is **rescued** when a visible, mapped route connects them to where they need to go.
 - So the player's job is not to unlock places for themself but to make places visible for others.
+
+### Day and night (decided, not built yet)
+
+Time passes, so the island never feels like something mapped in one afternoon.
+
+- **The sun moves,** and the shadows with it.
+- **The white follows the sky.** As the sun sets it passes through sunset colours, dims, and is black at night. At dawn it comes back to white.
+- **Black works exactly like white.** It's the same unmapped land under the same rules: what shows, what's hidden, how the player gets lost and how land comes back. Only its colour changes.
+- **Light belongs to the map.** At night the player needs a source of light, and light only works where the land is mapped:
+  - a lamp on unmapped land lights nothing, not even mapped land close by;
+  - a lamp on mapped land lights mapped land only, and its light stops where the map stops.
+- So mapping a lamp is what lights it, and the mapped island can be seen at night as pools of light.
+
+**Proposed:**
+- Mapped land at night is dark but never pure black, so it can always be told from unmapped land.
+- The length of a day is in the tuning panel. Time stops whenever the game is paused, and the time of day is saved.
+- The night sky comes back with the map as the day sky does, so the first stars are straight overhead.
+- The map page keeps one fixed light, so it reads the same at any hour. (The world's shadows then no longer match the page's all day.)
+
+**Open questions:**
+- How long is a day, and can the player skip the night (by sleeping, or sitting with Grandfather)? Nobody should have to stand and wait for morning.
+- Does the player carry a lantern? By the rule above it would only work on mapped land.
+- Which things can be sighted at night? Perhaps only lit ones, which would make lamps worth reaching, and worth sighting from far off.
+- People and the player's own stakes show in the white. How do they show in the black?
+- What do the islanders do at night?
 
 ### Surveying with the measuring chain
 
@@ -67,6 +92,15 @@ The game follows real cartography. **When the player does something wrong, the m
 - **Thin triangles don't count.** If the two lines meet at a very shallow or very wide angle (under 20°, or over 160°), the stake isn't fixed — just like a real surveyor's "weak geometry".
 - Bad readings stay in the field book as written; re-measuring the same pair replaces the old reading.
 
+### A sighting needs a clear view (decided)
+
+A guess never counts. If something solid stands between the instrument and what it's pointed at, the sighting is no good, even when the player guesses right that something is behind it. Houses, walls, hedges, trees and hills all block the view; water and people don't.
+
+- **The alidade already works this way:** what's hidden isn't written down.
+- **The clinometer doesn't yet.** The right angle counts even through a tree. To be fixed.
+- **The chain is different:** it's a real object that bends round things, so it isn't a matter of seeing.
+- Seeing past things is then a puzzle of its own (see "Puzzle and mission ideas").
+
 ### The map and the journal
 
 **Tab** (View button on a controller) brings up the journal, the map or the backpack, and pauses the game.
@@ -80,7 +114,7 @@ The game follows real cartography. **When the player does something wrong, the m
   - A north arrow and a scale bar (it picks a round number of metres as you zoom).
   - Mapped land is coloured like the world's ground, but softer (like a hand-coloured plot): grass green, rocky slopes grey-brown, the town square stone.
   - The page looks made by hand, all generated in code (no painted assets needed): aged paper with grain, fibres, stains, browned edges and fold creases; ink lines that wander slightly and overshoot their corners; a watercolour wash that's uneven and darker where it dried at its edges; scalloped tree symbols with shadows; and **hachures** — short strokes running downhill on steep ground, the way old maps showed hills. Hachures start at about the steepest slope the chain can measure, so they quietly mark where the chain won't work. All tunable on the panel's Map page tab.
-  - **The map paints the world (lore).** The island's colour comes from the map, which is why it must be drawn and painted accurately. So mapped land in the world takes the map page's own softened, watercolour palette (the same Paint softness and Watercolour settings), and **shadows come from the map too**: one light (bearing, height, shadow strength; no day and night for now) casts the shadows of buildings, walls, trees and towers on the map page, shades hills turned away from it, and sets the world's sun and its shadows.
+  - **The map paints the world (lore).** The island's colour comes from the map, which is why it must be drawn and painted accurately. So mapped land in the world takes the map page's own softened, watercolour palette (the same Paint softness and Watercolour settings), and **shadows come from the map too**: one light (bearing, height, shadow strength; fixed until day and night is built) casts the shadows of buildings, walls, trees and towers on the map page, shades hills turned away from it, and sets the world's sun and its shadows.
   - **Open question:** a hand-lettering font for labels (free open-licence fonts exist; needs a download).
   - **Explore mode only:** the real buildings (dark gray), walls, hedges, trees, paths and river, wherever the land is mapped (full color), and a "you are here" arrow for the player.
   - **Cartographer mode:** no "you are here" and no objects for free. Buildings, trees and other objects have to be surveyed before they appear (**Open question:** how — offsets from a chain line, as real chain surveyors did?).
@@ -170,6 +204,10 @@ The player picks how much of the paperwork they want to do. **The fieldwork is t
 - When he made the great map, Grandfather set **carved stones with brass caps**, like the founding markers, **in pairs** at places worth coming back to. The white hides them until the player comes close (or maps the land they stand on); a stone found stays found. The pair on the river's far bank only shows once its land is mapped. Grandfather says roughly where they are.
 - A stone starts out unknown. Once it's been measured in properly it's **known for good**: it can't be pulled up, and a bad reading later doesn't undo it. From a pair of known stones the player can start a new survey, so no one has to measure all the way from the founding triangle again.
 - So each pair works as a foothold, and reaching the next one is a natural goal. Now: along the west road, each side of the river, two pairs along the farm road, and at the farm. Every new region gets a pair.
+- **Some are lamps (decided, not built yet).** Some of these permanent markers carry a light, like a lamp post, and light the land round them at night once it's mapped (see "Day and night").
+  - **Never a solid post:** the player has to be able to stand an instrument on the exact spot and look out from it, and sight to it from elsewhere, so the middle stays open at eye height.
+  - **Proposed shape:** three slim legs, like a tall tripod, with the lamp hung from the top exactly over the brass cap and its red point. A leg can still be in the way from some directions, which is a small puzzle in itself.
+  - **Open question:** which ones are lamps? (Proposal: one of each pair.)
 - On the map page they're △, like the founding corners. Grandfather tells the player about them.
 
 ### Trapped by your tools
@@ -183,7 +221,7 @@ The player is limited by their abilities and instruments, not by locked doors.
 
 ## Setting: Renaissance mechanical fantasy
 
-A fictional world inspired by the Renaissance and by inventor-engineers such as Leonardo da Vinci, with clockpunk elements. Civilization advanced through mathematics, geometry, natural forces and mechanical engineering — **no combustion, electricity or steam**. Devices are incredibly precise but made mostly of wood, brass and canvas.
+A fictional world inspired by the Renaissance and by inventor-engineers such as Leonardo da Vinci, with clockpunk elements. Civilization advanced through mathematics, geometry, natural forces and mechanical engineering — **no combustion, electricity or steam** (no engines; lamps and hearths do burn, and so can a house). Devices are incredibly precise but made mostly of wood, brass and canvas.
 
 The world might feature:
 - Windmills and watermills, pulley-powered elevators, aqueducts and suspension bridges.
@@ -204,9 +242,9 @@ Every tool the player has gets a page in the journal, the chain from the start. 
 
 ### Grandfather
 
-The player's **grandfather** is the cartographer who made the island's great map. When the map is destroyed he is in poor health and can't survey the island himself.
+The player's **grandfather** is the cartographer who made the island's great map. He mapped it 60 years ago, and **keeping the map safe has been his main work ever since (decided).** Now he's getting old, and the player is coming to take over from him. When the map is destroyed he can't survey the island again himself.
 
-- He lives in town, and his house is home base: tools that don't fit in the pack are kept there (**Open question:** where — a workshop near the town hall? a house with a view over the square?).
+- **His house burns down on the first night (decided)**, so at the start he has none, and tools that don't fit in the pack are kept in a chest near him in the square. Once he has a house again it becomes home base (**Open question:** where — a workshop near the town hall? a house with a view over the square?).
 - **At the start he helps the player draw the Founding Triangle on their map**, which brings the town square back. Everything after that builds on its corners.
 - **He calls out while the player works near town.** When a reading is spoiled, a speech bubble appears on the side of the screen he's on, saying what went wrong: the chain is loose, it's caught round something, the ground slopes, the clinometer wasn't on the mark, or there's a hump between the stakes. When he's in view the bubble hangs by him. He says it in full the first time, then only now and then. It shows the player he's always there to teach. Far from town they're out of earshot and on their own.
 - **He knows where the next tool is,** and says so when visited. When the land beats the tool in hand, he calls the player over: "Come and see me. I know what you need."
@@ -217,25 +255,31 @@ The player's **grandfather** is the cartographer who made the island's great map
 - This replaces forced tutorials: experienced players can ignore him; anyone stuck knows where to go.
 - His health and spirits could improve as the island comes back to life.
 
-### Before the accident (opening)
+### The first night (opening, decided; not built yet)
 
-_To be written._ A short opening on the island while it is still fully mapped and alive: the town, the town hall where the great map is kept, the islanders, and Grandfather at work. It makes the loss felt, and teaches walking and the camera.
+1. **Arrival.** The player comes by boat, at night, to the fishing town on the coast. The whole island is still mapped, but in the dark they can't see much of it.
+2. **The dock.** Their grandfather meets them with the horse and buggy, to take them to his house for the night.
+3. **The ride.** They talk on the way. He asks his grandchild questions, and tells them about the island: how he mapped it 60 years ago, and how keeping the map safe is his main work. He's getting old, and the player has come to take over from him.
+4. **The fire.** As they pull up, his house is on fire. It burns down, and the map with it.
+5. **The dark.** The world goes dark around them as the map is lost, and he laments that they'll have to map the entire island once again.
 
-### The accident (inciting incident)
+What makes it work:
+- **The player never sees the island whole.** They only glimpse it by lamplight, so everything they bring back later is new to them too.
+- At night, lost land is black (see "Day and night"). **Proposed:** the player first sees the white when the sun comes up the next morning, and that's where play begins, with the founding triangle.
+- **Proposed:** the lamps along the road light the ride out, and go out one after another as the map burns.
+- **Proposed:** his questions are answered the way people are talked to everywhere else, by picking a reply, so the player says a little about who they are.
 
-The great map is destroyed by **an accident**, not a villain. Everything except the **main town square** fades to white.
-
-**Open question:** What happens? Some possibilities:
-- A storm blows in the town hall's windows and soaks the map; the ink runs.
-- A lamp or candle tips over and the map burns.
-- A mechanism in the town hall (a map-winding device or clock) fails and tears it.
-- The player causes it by accident — giving them a personal reason to put it right.
-
+**Open questions:**
+- What starts the fire? It's **an accident, not a villain** (decided).
+- Where is his house? The ride has to end close enough to the town square to walk there.
+- Where is the fishing town? It isn't the town with the square, so it's a region of its own to win back, and a good place for the boat.
+- What becomes of the horse and buggy, and the boat, after that night? They're meant to come later in the game.
+- How much is played and how much is watched? (Proposal: the player can look around all through the ride.)
 ### The quest
 
 The islanders are trapped where they are: without the map they can't see the roads to get food or travel, and they're too frightened to walk into the blank world. The player takes up Grandfather's tools and sets out to remap the island.
 
-**The player is a visitor (decided).** They have never been to the island before. They're visiting their grandfather for the first time when the disaster strikes and the map is erased, and he enlists his grandchild to help him make it again, because he can no longer do everything it takes. So nobody on the island knows them, and nothing should suggest they know the place. More story to come.
+**The player is a visitor (decided).** They have never been to the island before. They've come to take over from their grandfather as keeper of the map, and it's lost on the night they arrive (see "The first night"). He enlists his grandchild to help him make it again, because he can no longer do everything it takes. So nobody on the island knows them, and nothing should suggest they know the place. More story to come.
 
 **Open questions:**
 - Who is the player character (name, age)?
@@ -314,7 +358,7 @@ The island is large. Transport improves as the game progresses, but the island s
 | Boat | Coastline, rivers, other shores |
 | Pedal-powered airship (one-person) | Mountains, cliffs, hidden valleys |
 
-**The horse pulls a buggy (later).** It can take Grandfather out of the valley to help, if the player wants him, and carries more equipment: the backpack won't hold every tool.
+**The horse pulls a buggy (later).** The player rides in it on the first night. It can take Grandfather out of the valley to help, if the player wants him, and carries more equipment: the backpack won't hold every tool.
 
 The airship is the final and most advanced vehicle: a small balloon and propeller the player pedals like a bicycle and steers with mechanical surfaces. The player can upgrade and personalize it.
 
@@ -334,6 +378,8 @@ The math is never the point, but it is always real:
 - Get around a hedge or building that blocks the chain.
 - Height of a tower or cliff from a distance and an angle (tangent).
 - Width of a river without crossing it.
+- Find a place to stand where two things can be seen past whatever is in the way.
+- Work at night from one lit marker to the next.
 - Position of a distant island from two observation points.
 - Steepness of a mountain road.
 - Length of a proposed bridge.
@@ -358,6 +404,7 @@ The math is never the point, but it is always real:
 | The farm (southeast) | Well chain | Foot | A flat road through the hills. The farmer gives the sighting staff |
 | River and the hamlet (west) | Sighting staff, or the chain over the bridge | Foot, over the bridge | Flat. The clinometer is at Grandfather's old hut on the far bank |
 | The hills | Clinometer | Foot | Everywhere away from the roads |
+| The fishing town (on the coast) | **Open question** | **Open question** | Where the player lands on the first night |
 | | | | |
 
 ## Controls and camera
@@ -417,7 +464,7 @@ Tools for tuning the game while it is being made. They appear only in debug/test
 ## Saving
 
 - **Decided:** the game saves by itself, all the time, and carries on from there next time. No save points, and nothing on screen about it.
-- It keeps what the player did: stakes, field book, tools, who has said what, how far the farmer has got, and where the player stands. The chain comes back unhooked.
+- It keeps what the player did: stakes, field book, tools, who has said what, how far the farmer has got, and where the player stands (and the time of day, once there is one). The chain comes back unhooked.
 - What's mapped is worked out again on loading, so a saved game keeps up with changes to the island and the rules.
 - The game opens on a **title page**: Continue, New game, Quit. New game asks first, and sets the old game aside.
 - **Esc or the controller's Menu button** pauses, with Resume, Tuning (testing only), Save and go to title, Save and quit.
