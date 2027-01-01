@@ -1,22 +1,37 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://l2xxtkwvo45u"]
 
-[ext_resource type="Script" path="res://scenes/prototypes/reveal_test/reveal_test.gd" id="1_main"]
-[ext_resource type="Script" path="res://scenes/prototypes/reveal_test/placeholder_world.gd" id="2_world"]
-[ext_resource type="Script" path="res://scenes/prototypes/reveal_test/station_markers.gd" id="3_markers"]
-[ext_resource type="Script" path="res://scenes/camera/camera_rig.gd" id="4_rig"]
-[ext_resource type="Script" path="res://scenes/ui/reveal_tuning_panel.gd" id="5_panel"]
+[ext_resource type="Script" uid="uid://djt1xxpcs7l52" path="res://scenes/prototypes/reveal_test/reveal_test.gd" id="1_main"]
+[ext_resource type="Script" uid="uid://d0e0e0f0jffel" path="res://scenes/prototypes/reveal_test/placeholder_world.gd" id="2_world"]
+[ext_resource type="Script" uid="uid://bon17xt4hq77" path="res://scenes/prototypes/reveal_test/station_markers.gd" id="3_markers"]
+[ext_resource type="Script" uid="uid://ddoly60jxhfr8" path="res://scenes/camera/camera_rig.gd" id="4_rig"]
+[ext_resource type="Script" uid="uid://bhoifsafjaou6" path="res://scenes/ui/reveal_tuning_panel.gd" id="5_panel"]
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="6_player"]
-[ext_resource type="Script" path="res://scenes/tools/measuring_chain.gd" id="7_chain"]
-[ext_resource type="Script" path="res://scenes/ui/tool_bar.gd" id="8_toolbar"]
-[ext_resource type="Script" path="res://scenes/ui/journal.gd" id="9_journal"]
-[ext_resource type="Shader" path="res://scripts/mapping/reveal_sky.gdshader" id="10_sky"]
-[ext_resource type="Script" path="res://scenes/tools/stake_bag.gd" id="11_bag"]
-[ext_resource type="Script" path="res://scenes/ui/speech_bubble.gd" id="12_bubble"]
+[ext_resource type="Script" uid="uid://cleu2ogr4jpcw" path="res://scenes/tools/measuring_chain.gd" id="7_chain"]
+[ext_resource type="Script" uid="uid://c301u2l43nh7v" path="res://scenes/ui/tool_bar.gd" id="8_toolbar"]
+[ext_resource type="Script" uid="uid://bxa4n6ffigorf" path="res://scenes/ui/journal.gd" id="9_journal"]
+[ext_resource type="Shader" uid="uid://bshv38wk182dj" path="res://scripts/mapping/reveal_sky.gdshader" id="10_sky"]
+[ext_resource type="Script" uid="uid://bv21634ywa2yk" path="res://scenes/tools/stake_bag.gd" id="11_bag"]
+[ext_resource type="Script" uid="uid://d27x2jr3e4upe" path="res://scenes/ui/speech_bubble.gd" id="12_bubble"]
 [ext_resource type="PackedScene" path="res://scenes/tools/clinometer_sight.tscn" id="13_sight"]
 [ext_resource type="PackedScene" path="res://scenes/tools/sighting_staff.tscn" id="14_staff"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_sky"]
 shader = ExtResource("10_sky")
+shader_parameter/reveal_elevation = 1.5707963
+shader_parameter/edge_softness = 0.03
+shader_parameter/pencil_strength = 0.5
+shader_parameter/fade_power = 0.5
+shader_parameter/paper_color = Color(1, 1, 1, 1)
+shader_parameter/zenith_color = Color(0.3, 0.52, 0.85, 1)
+shader_parameter/horizon_color = Color(0.7, 0.82, 0.94, 1)
+shader_parameter/pencil_color = Color(0.55, 0.53, 0.5, 1)
+shader_parameter/dusk_zenith_color = Color(0.36, 0.38, 0.62, 1)
+shader_parameter/night_zenith_color = Color(0.05, 0.08, 0.2, 1)
+shader_parameter/night_horizon_color = Color(0.14, 0.18, 0.32, 1)
+shader_parameter/dusk = 0.0
+shader_parameter/night = 0.0
+shader_parameter/star_strength = 1.0
+shader_parameter/moon_up = 0.0
 
 [sub_resource type="Sky" id="Sky_reveal"]
 sky_material = SubResource("ShaderMaterial_sky")
@@ -27,62 +42,59 @@ background_mode = 2
 background_color = Color(1, 1, 1, 1)
 sky = SubResource("Sky_reveal")
 ambient_light_source = 2
-reflected_light_source = 1
 ambient_light_color = Color(0.86, 0.9, 1, 1)
 ambient_light_energy = 0.45
+reflected_light_source = 1
 ssao_enabled = true
-ssao_radius = 1.0
 ssao_intensity = 1.0
 glow_enabled = true
 glow_intensity = 0.4
-glow_bloom = 0.0
 glow_hdr_threshold = 1.3
 
-[node name="RevealTest" type="Node3D"]
+[node name="RevealTest" type="Node3D" unique_id=552167894]
 script = ExtResource("1_main")
 
-[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=764448746]
 environment = SubResource("Environment_sky")
 
-[node name="Sun" type="DirectionalLight3D" parent="."]
+[node name="Sun" type="DirectionalLight3D" parent="." unique_id=360289700]
 light_color = Color(1, 0.95, 0.86, 1)
-light_energy = 1.0
 shadow_enabled = true
 directional_shadow_max_distance = 120.0
 
-[node name="World" type="Node3D" parent="."]
+[node name="World" type="Node3D" parent="." unique_id=1226008858]
 script = ExtResource("2_world")
 
-[node name="StationMarkers" type="Node3D" parent="."]
+[node name="StationMarkers" type="Node3D" parent="." unique_id=1366765880]
 script = ExtResource("3_markers")
 
-[node name="Player" parent="." instance=ExtResource("6_player")]
+[node name="Player" parent="." unique_id=2024598453 instance=ExtResource("6_player")]
 
-[node name="MeasuringChain" type="Node3D" parent="."]
+[node name="MeasuringChain" type="Node3D" parent="." unique_id=809852349]
 script = ExtResource("7_chain")
 
-[node name="StakeBag" type="Node" parent="."]
+[node name="StakeBag" type="Node" parent="." unique_id=339676676]
 script = ExtResource("11_bag")
 
-[node name="CameraRig" type="Node3D" parent="."]
+[node name="CameraRig" type="Node3D" parent="." unique_id=1854013593]
 script = ExtResource("4_rig")
 
-[node name="Camera3D" type="Camera3D" parent="CameraRig"]
+[node name="Camera3D" type="Camera3D" parent="CameraRig" unique_id=105535288]
 fov = 50.0
 far = 1500.0
 
-[node name="ClinometerSight" parent="." instance=ExtResource("13_sight")]
+[node name="ClinometerSight" parent="." unique_id=669800059 instance=ExtResource("13_sight")]
 
-[node name="SightingStaff" parent="." instance=ExtResource("14_staff")]
+[node name="SightingStaff" parent="." unique_id=1012522311 instance=ExtResource("14_staff")]
 
-[node name="ToolBar" type="CanvasLayer" parent="."]
+[node name="ToolBar" type="CanvasLayer" parent="." unique_id=1484876528]
 script = ExtResource("8_toolbar")
 
-[node name="SpeechBubble" type="CanvasLayer" parent="."]
+[node name="SpeechBubble" type="CanvasLayer" parent="." unique_id=350558441]
 script = ExtResource("12_bubble")
 
-[node name="Journal" type="CanvasLayer" parent="."]
+[node name="Journal" type="CanvasLayer" parent="." unique_id=36340156]
 script = ExtResource("9_journal")
 
-[node name="RevealTuningPanel" type="CanvasLayer" parent="."]
+[node name="RevealTuningPanel" type="CanvasLayer" parent="." unique_id=420874044]
 script = ExtResource("5_panel")
