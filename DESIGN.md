@@ -258,8 +258,8 @@ Every part of real map making should have its own step in play, so the clinomete
 - A good sighting between two fixed points counts as a known side, so land can fill in across water nobody has crossed. A sighting that's off (more than 0.5°, tunable) keeps the land white, like a wrong reading.
 - **Grandfather draws it.** The first time the player visits him with the staff, he sketches the whole method in four small pictures. It opens at once and stays on the staff's page in the journal, to look at by the river.
 - In Explore mode an accurate sighting draws its line on the map page as soon as it's taken; an inaccurate one leaves nothing.
-- Grandfather explains: not two things on the thread, two things not in line, and lines that cross too thinly.
-- Its limits: no distances, no angles, and only as far as the eye can make out.
+- Grandfather explains: not two things on the thread, two things not in line, lines that cross too thinly, and something too far off to make out.
+- Its limits: no distances, no angles, and only as far as the eye can make out (**decided:** about 80 m). Through the staff, stakes and stones fade away as they near that, so nothing looks sharp that can't be sighted. The scope, found later, is what sees further.
 
 ### The river
 

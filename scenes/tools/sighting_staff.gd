@@ -44,7 +44,8 @@ const BRASS := Color(0.72, 0.56, 0.26)
 @export var aim_stick_speed: float = 40.0
 ## How far it can be shuffled from where it was first stood.
 @export var shuffle_range: float = 6.0
-## How far off the player can make out a stake or a stone.
+## How far off the player can make out a stake or a stone. Near it they fade (shows()), so that
+## nothing looks sharp that can't be sighted. Grandfather names this distance.
 @export var eye_range: float = 80.0
 
 ## Set by the scene.
@@ -212,9 +213,19 @@ static func _forward(yaw: float) -> Vector3:
 	return Vector3(-sin(yaw), 0.0, -cos(yaw))
 
 
+## Where it stands now, which shuffling moves while the player stays put.
+func stand() -> Vector3:
+	return _stand
+
+
+## How well the player can make something out from here by its distance, 0..1: only just at eye_range.
+func shows(at: Vector3) -> float:
+	return 1.0 - smoothstep(eye_range * 0.85, eye_range * 1.04, SurveyMath.ground_distance(at, _stand))
+
+
 ## Everything that could be sighted from here: {"station": index or -1, "spot": landmark or -1,
-## "at": its foot}. Only what's in range and not hidden behind something.
-func _sightable() -> Array[Dictionary]:
+## "at": its foot}. Only what's in `reach` and not hidden behind something.
+func _sightable(reach: float = eye_range) -> Array[Dictionary]:
 	var found: Array[Dictionary] = []
 	for i: int in SurveyMap.station_count():
 		if not SurveyMap.pulled[i] and not SurveyMap.landmark[i] and i != _station:
@@ -222,13 +233,13 @@ func _sightable() -> Array[Dictionary]:
 	for k: int in SurveyMap.landmark_spots.size():
 		if SurveyMap.is_landmark_shown(k):
 			found.append({"station": SurveyMap.existing_landmark_station(k), "spot": k, "at": SurveyMap.landmark_spots[k]})
-	return found.filter(_can_see)
+	return found.filter(_can_see.bind(reach))
 
 
-func _can_see(thing: Dictionary) -> bool:
+func _can_see(thing: Dictionary, reach: float) -> bool:
 	var at: Vector3 = thing["at"]
 	var distance := SurveyMath.ground_distance(at, _stand)
-	if distance > eye_range or distance < 0.5:
+	if distance > reach or distance < 0.5:
 		return false
 	if SurveyMap.seen_through_white(at, _stand) < 0.1:
 		return false
@@ -247,7 +258,10 @@ func take_sight() -> void:
 	near.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return SurveyMath.ground_distance(_stand, a["at"]) < SurveyMath.ground_distance(_stand, b["at"]))
 	if near.size() < 2:
-		sight_taken.emit(SurveyMath.SightFault.MISSED)
+		# Would it have been two, but for the distance?
+		var on_thread := _sightable(eye_range * 2.0).filter(func(thing: Dictionary) -> bool:
+			return _off_line(ahead, thing) <= deg_to_rad(PICK_DEGREES))
+		sight_taken.emit(SurveyMath.SightFault.TOO_FAR if on_thread.size() >= 2 else SurveyMath.SightFault.MISSED)
 		return
 	var tolerance := deg_to_rad(SurveyMap.settings.sight_tolerance_degrees)
 	var fault := SurveyMath.SightFault.OFF_LINE

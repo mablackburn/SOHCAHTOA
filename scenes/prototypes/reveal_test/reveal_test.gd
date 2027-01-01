@@ -99,6 +99,7 @@ func _ready() -> void:
 	_journal.closed.connect(func() -> void: _tool_bar.visible = true)
 
 	_fog.player = _player
+	_fog.staff = _staff
 	_fog.environment = ($WorldEnvironment as WorldEnvironment).environment
 	_fog.can_offer = func() -> bool: return not (_chain.is_sighting() or _staff.is_open() or _conversation.is_active())
 	_fog.went_back.connect(func() -> void:

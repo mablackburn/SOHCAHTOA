@@ -55,6 +55,9 @@ const STAFF_REMARKS: Dictionary = {
 	SurveyMath.SightFault.NARROW: [
 		"Good line! But your two lines run nearly the same way, so who can say where they cross? Go further to one side for the second one.",
 		"Those lines are too close together again. Further to one side."],
+	SurveyMath.SightFault.TOO_FAR: [
+		"That's too far for my eyes, and for yours! Eighty metres or so is as far as anyone can make out a stake. Go closer, or put another stake in between.",
+		"Too far off again. Go closer, or put a stake in between."],
 }
 ## What he says instead about slopes once the player has the clinometer.
 const SLOPE_WITH_TOOL: Array[String] = [
@@ -336,6 +339,7 @@ func notes(tool: StringName) -> Array[String]:
 			[_staff_counts.has(SurveyMath.SightFault.MISSED) or told > 0, "Two things on the thread, one behind the other."],
 			[_staff_counts.has(SurveyMath.SightFault.OFF_LINE), "Shuffle until the near one covers the far one."],
 			[_staff_counts.has(SurveyMath.SightFault.NARROW), "Go well to one side for the second line, so they cross clearly."],
+			[_staff_counts.has(SurveyMath.SightFault.TOO_FAR), "Past eighty metres or so, a stake is too small to make out."],
 			[told > 1, "On a drawing table it's called an alidade."],
 			[told > 2, "One line and one chain length will place a stake too."]]
 		&"clinometer": list = [
@@ -449,7 +453,7 @@ func know_everything() -> void:
 	_hanging_count = 1
 	for fault: int in [SurveyMath.ReadingFault.SLACK, SurveyMath.ReadingFault.BENT, SurveyMath.ReadingFault.SLOPE, SurveyMath.ReadingFault.AIM, SurveyMath.ReadingFault.HUMP]:
 		_fault_counts[fault] = 1
-	for fault: int in [SurveyMath.SightFault.MISSED, SurveyMath.SightFault.OFF_LINE, SurveyMath.SightFault.NARROW]:
+	for fault: int in [SurveyMath.SightFault.MISSED, SurveyMath.SightFault.OFF_LINE, SurveyMath.SightFault.NARROW, SurveyMath.SightFault.TOO_FAR]:
 		_staff_counts[fault] = 1
 
 

@@ -24,8 +24,9 @@ enum ReadingFault { NONE, SLACK, BENT, SLOPE, AIM, HUMP }
 ## What went wrong with the staff. MISSED: there weren't two things near the thread. OFF_LINE: there
 ## were, but not in one line. NARROW: the sightings are good, but the lines to that point cross too
 ## thinly to pin it down (this can come out only later, when a chain reading fixes one of the
-## stands). Saved games count them by number.
-enum SightFault { NONE = 0, MISSED = 2, OFF_LINE = 3, NARROW = 4 }
+## stands). TOO_FAR: there'd be two on the thread if the eye reached further. Saved games count them
+## by number.
+enum SightFault { NONE = 0, MISSED = 2, OFF_LINE = 3, NARROW = 4, TOO_FAR = 5 }
 
 ## In place of a sighted angle, when the clinometer wasn't used.
 const NOT_SIGHTED: float = NAN

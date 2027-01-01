@@ -20,6 +20,7 @@ const FADE_SECONDS: float = 0.6
 ## Set by the scene.
 var player: Player
 var environment: Environment
+var staff: SightingStaff
 ## Whether going back can be offered now (no tool being looked through, nobody being talked to).
 var can_offer: Callable
 
@@ -123,7 +124,8 @@ func _process(delta: float) -> void:
 	environment.fog_depth_begin = behind + s.white_fog_distance * 0.2
 	environment.fog_depth_end = behind + s.white_fog_distance
 
-	var eye := player.global_position
+	var sighting := staff != null and staff.is_open()
+	var eye := staff.stand() if sighting else player.global_position
 	for thing: Node in get_tree().get_nodes_in_group(FADES):
 		var at := (thing as Node3D).global_position
 		var known: Array = _on_shown_land.get(thing.get_instance_id(), [])
@@ -132,6 +134,8 @@ func _process(delta: float) -> void:
 			if known[1]:
 				# The fog hides things on mapped land, all but the people, who sink away by distance.
 				amount = maxf(amount, 1.0 - _thickness) if thing.is_in_group(THROUGH_FOG) else 1.0
+			if sighting and not thing.is_in_group(THROUGH_FOG):
+				amount = minf(amount, staff.shows(at))  # stakes and stones too far off to sight
 			_show(thing, amount)
 
 
