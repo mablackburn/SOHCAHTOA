@@ -19,6 +19,7 @@ func _init() -> void:
 	_test_connectivity()
 	_test_bands()
 	_test_distance_from_survey()
+	_test_haze()
 	print("%d checks, %d failed" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -30,6 +31,20 @@ func _check(condition: bool, description: String) -> void:
 	else:
 		_failures += 1
 		printerr("  FAIL ", description)
+
+
+func _test_haze() -> void:
+	var s := RevealSettings.new()
+	s.haze_start = 30.0
+	s.haze_end = 200.0
+	s.haze_strength = 0.6
+	s.haze_when_mapped = 0.1
+	_check(s.haze_at(30.0, 0.0) == 0.0, "nothing near is hazy")
+	_check(is_equal_approx(s.haze_at(500.0, 0.0), 0.6), "far off, the haze is at full strength before anything is mapped")
+	_check(is_equal_approx(s.haze_now(0.5), 0.35), "half the island mapped clears half of it")
+	_check(is_equal_approx(s.haze_now(1.0), 0.1), "the finished island keeps only a little")
+	s.haze_strength = 0.0
+	_check(s.haze_now(1.0) == 0.0, "mapping never adds haze")
 
 
 func _test_distances() -> void:

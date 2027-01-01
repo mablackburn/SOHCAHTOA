@@ -922,3 +922,19 @@ reveal_watercolour={
 "type": "float",
 "value": 0.6
 }
+reveal_haze_start={
+"type": "float",
+"value": 30.0
+}
+reveal_haze_end={
+"type": "float",
+"value": 220.0
+}
+reveal_haze_strength={
+"type": "float",
+"value": 0.65
+}
+reveal_haze_color={
+"type": "color",
+"value": Color(0.84, 0.89, 0.93, 1)
+}

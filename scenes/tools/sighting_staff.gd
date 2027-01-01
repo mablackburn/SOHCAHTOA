@@ -218,9 +218,10 @@ func stand() -> Vector3:
 	return _stand
 
 
-## How well the player can make something out from here by its distance, 0..1: only just at eye_range.
-func shows(at: Vector3) -> float:
-	return 1.0 - smoothstep(eye_range * 0.85, eye_range * 1.04, SurveyMath.ground_distance(at, _stand))
+## How well the player can make a stake or a stone out from `eye` by its distance, 0..1: only just at
+## eye_range. The same whether they look along the staff or just walk about (WhiteFog).
+func shows(at: Vector3, eye: Vector3) -> float:
+	return 1.0 - smoothstep(eye_range * 0.85, eye_range * 1.04, SurveyMath.ground_distance(at, eye))
 
 
 ## Everything that could be sighted from here: {"station": index or -1, "spot": landmark or -1,

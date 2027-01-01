@@ -43,6 +43,22 @@ extends Resource
 ## Height between contour lines on sketched terrain (shown once the height tool is unlocked).
 @export_range(0.25, 6.0, 0.25) var contour_spacing: float = 2.0
 
+@export_group("Distance")
+## Far land, buildings and trees pale toward a soft blue-grey, as in a watercolour. It starts this far
+## from the eye (metres)...
+@export_range(0.0, 200.0, 5.0) var haze_start: float = 30.0
+## ...and is at its palest here.
+@export_range(20.0, 500.0, 5.0) var haze_end: float = 220.0
+## How pale that is before anything is mapped (0 = no haze, 1 = nothing left but the haze). It clears as
+## the map is completed, like the sky...
+@export_range(0.0, 1.0, 0.05) var haze_strength: float = 0.65
+## ...down to this once the whole island is done, so the far hills still look far off.
+@export_range(0.0, 1.0, 0.05) var haze_when_mapped: float = 0.15
+## Light blur of the far distance (0 = off). Costs more than the haze does.
+@export_range(0.0, 0.2, 0.005) var far_blur: float = 0.04
+## Where the blur starts (metres). Kept past the staff's 80 m, it never softens what can be sighted.
+@export_range(20.0, 300.0, 5.0) var far_blur_start: float = 85.0
+
 @export_group("Sky")
 ## Degrees over which the revealed sky blends into the blank paper at its edge.
 @export_range(0.0, 30.0, 0.5) var sky_edge_blend: float = 1.5
@@ -166,6 +182,18 @@ func apply_shader_globals() -> void:
 	RenderingServer.global_shader_parameter_set(&"reveal_sun_dir", sun_direction())
 	RenderingServer.global_shader_parameter_set(&"reveal_paint_softness", map_land_softness)
 	RenderingServer.global_shader_parameter_set(&"reveal_watercolour", map_watercolour)
+	RenderingServer.global_shader_parameter_set(&"reveal_haze_start", haze_start)
+	RenderingServer.global_shader_parameter_set(&"reveal_haze_end", haze_end)
+
+
+## How strong the haze is with this much of the island mapped (0..1). Mapping never adds to it.
+func haze_now(completion: float) -> float:
+	return lerpf(haze_strength, minf(haze_when_mapped, haze_strength), clampf(completion, 0.0, 1.0))
+
+
+## How much haze lies between the eye and something this far off, 0..1. As in reveal_common.gdshaderinc.
+func haze_at(distance: float, completion: float) -> float:
+	return haze_now(completion) * smoothstep(haze_start, maxf(haze_end, haze_start + 1.0), distance)
 
 
 ## The direction toward the light, in the world (y up, north = -z, east = +x).

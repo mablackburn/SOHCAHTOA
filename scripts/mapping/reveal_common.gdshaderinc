@@ -19,6 +19,12 @@ global uniform int reveal_debug_view;
 global uniform float reveal_paint_softness;
 global uniform vec4 reveal_paint_paper;
 global uniform float reveal_watercolour;
+// Distance: painted land pales toward the haze colour between these distances (metres) from
+// the eye, by at most the strength (RevealSettings, "Distance"). Paper never does.
+global uniform float reveal_haze_start;
+global uniform float reveal_haze_end;
+global uniform float reveal_haze_strength;
+global uniform vec4 reveal_haze_color;
 
 // The survey network, set by RevealMaterials. Sizes must match RevealMaterials.MAX_*.
 // A negative last value means "not connected to the town": that piece can only sketch.
@@ -99,6 +105,11 @@ void reveal_effective_distances(vec3 world_pos, out float eff_any, out float eff
 // 1 within `reach` of mapped land, fading to 0 over `softness` metres beyond it.
 float reveal_band_weight(float eff, float reach) {
 	return 1.0 - smoothstep(reach, reach + max(reveal_softness, 0.001), eff);
+}
+
+// How much haze lies between the eye and something this far off, 0..1.
+float reveal_haze(float eye_distance) {
+	return reveal_haze_strength * smoothstep(reveal_haze_start, max(reveal_haze_end, reveal_haze_start + 1.0), eye_distance);
 }
 
 float reveal_luminance(vec3 c) {

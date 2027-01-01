@@ -27,6 +27,7 @@ extends Node3D
 ##   --title               start on the title page (runs with any of these options skip it)
 ##   --menu                open the game menu
 ##   --map-all            the map page treats the whole island as mapped (testing the map)
+##   --show-all           the world itself shows the whole island as mapped (testing its looks)
 ##   --zoom-map[=<factor>] zoom the map page (default 3×; below 1 zooms out) (with --open-map)
 ##   --heatmap             start with the coverage heat map on
 ##   --height-tool         start with the height tool unlocked
@@ -34,6 +35,8 @@ extends Node3D
 ##   --player-at=<x>,<z>   start the player at this spot
 ##   --distance=<metres>   start with the camera this far away
 ##   --yaw=<deg> --pitch=<deg>   start with the camera at this angle
+##   --set=<setting>:<value>  change one of the tuning panel's numbers (RevealSettings) for this run
+##   --gpu-time            print how long the graphics card takes for a frame, then quit
 ##   --screenshot=<file>   save a PNG after a moment, then quit
 ##   --save-file=<path>    load and save the game there. Without it, runs with any of these options
 ##                         never load or save, so they can't touch the real saved game (SaveGame)
@@ -69,6 +72,7 @@ func _enter_tree() -> void:
 
 func _ready() -> void:
 	_update_light()
+	_update_distance()
 	_player.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
 	_player.place(Vector3(2, 0.5, 4))
 	_player.view = _rig
@@ -122,6 +126,7 @@ func _ready() -> void:
 
 	SurveyMap.changed.connect(_update_sky)
 	SurveyMap.changed.connect(_update_light)
+	SurveyMap.changed.connect(_update_distance)
 	SurveyMap.reset()
 	# Wait for the island's collision to be registered before checking lines of sight.
 	await get_tree().physics_frame
@@ -200,6 +205,25 @@ func _update_light() -> void:
 	_sun.look_at_from_position(s.sun_direction() * 10.0, Vector3.ZERO, Vector3.UP if s.sun_height < 89.0 else Vector3.FORWARD)
 	_sun.shadow_opacity = s.shadow_strength
 	_sun.shadow_enabled = s.shadow_strength > 0.0
+
+
+## The light blur of the far distance, in every view (RevealSettings "Distance"), and how much of the
+## haze is left: like the sky, it clears as the map is completed. The reveal shaders draw it.
+func _update_distance() -> void:
+	var s := SurveyMap.settings
+	RenderingServer.global_shader_parameter_set(&"reveal_haze_strength", s.haze_now(SurveyMap.sky_completion()))
+	var world := $WorldEnvironment as WorldEnvironment
+	if s.far_blur <= 0.0:
+		world.camera_attributes = null
+		return
+	var eye := world.camera_attributes as CameraAttributesPractical
+	if eye == null:
+		eye = CameraAttributesPractical.new()
+		world.camera_attributes = eye
+	eye.dof_blur_far_enabled = true
+	eye.dof_blur_far_distance = s.far_blur_start
+	eye.dof_blur_far_transition = 60.0
+	eye.dof_blur_amount = s.far_blur
 
 
 func _physics_process(_delta: float) -> void:
@@ -396,11 +420,19 @@ func _handle_test_args() -> void:
 			_menu.open_pause.call_deferred()
 		elif arg == "--map-all":
 			SurveyMap.set_debug_map_all(true)
+		elif arg == "--show-all":
+			SurveyMap.set_debug_show_all(true)
 		elif arg == "--cartographer":
 			SurveyMap.set_cartographer_mode(true)
 		elif arg.begins_with("--zoom-map"):
 			var factor := float(arg.trim_prefix("--zoom-map=")) if arg.contains("=") else 3.0
 			_journal.zoom_map.call_deferred(factor)
+		elif arg.begins_with("--set="):
+			var parts := arg.trim_prefix("--set=").split(":")
+			SurveyMap.settings.set(parts[0], float(parts[1]))
+			SurveyMap.settings_changed()
+		elif arg == "--gpu-time":
+			_print_gpu_time_and_quit()
 		elif arg == "--heatmap":
 			SurveyMap.set_heat_map(true)
 		elif arg.begins_with("--screenshot="):
@@ -560,6 +592,20 @@ func _demo_length(a: Vector3, b: Vector3) -> float:
 		angle = SurveyMath.elevation_angle(b, a)
 	var path := SurveyMath.drape_over_ground(PackedVector3Array([a + up, b + up]), _world.height_at, MeasuringChain.GROUND_CLEARANCE)
 	return SurveyMath.flat_distance(SurveyMath.chain_length_along(path, true, 0.0), angle)
+
+## The average over 300 frames, once things have settled.
+func _print_gpu_time_and_quit() -> void:
+	var view := get_viewport().get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(view, true)
+	for i: int in 120:
+		await get_tree().process_frame
+	var total := 0.0
+	for i: int in 300:
+		await get_tree().process_frame
+		total += RenderingServer.viewport_get_measured_render_time_gpu(view)
+	print("GPU time: %.2f ms a frame at %s" % [total / 300.0, get_window().size])
+	get_tree().quit()
+
 
 func _save_screenshot_and_quit(path: String) -> void:
 	if _screenshot_wait > 0.0:

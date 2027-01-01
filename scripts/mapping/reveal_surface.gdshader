@@ -4,7 +4,8 @@
 // Full colour is the map's paint: softened and uneven like the map page (map_paint).
 // Lighting: the mapped part (faded and full) is lit normally by the scene's lights,
 // shadows and ambient occlusion. The paper part (blank and sketched) is drawn as flat
-// emission, so blank paper stays pure white whatever the lighting.
+// emission, so blank paper stays pure white whatever the lighting. Distance haze only ever
+// touches the mapped part.
 shader_type spatial;
 render_mode cull_back, depth_draw_opaque, diffuse_burley, specular_schlick_ggx;
 
@@ -86,9 +87,11 @@ void fragment() {
 		float u;
 		reveal_weights(eff_any, eff_connected, eff_full, s, f, u);
 		float paper_part = (1.0 - f) * (1.0 - u);
-		EMISSION = mix(reveal_paper_color.rgb, sketched_c, s) * paper_part;
-		ALBEDO = faded_albedo * f * (1.0 - u) + map_paint(base, world_pos) * u;
-		SPECULAR = 0.4 * (1.0 - paper_part);
+		// Haze replaces the lit paint, shadows and all, and leaves the paper as it is.
+		float haze = reveal_haze(length(VERTEX));
+		EMISSION = mix(reveal_paper_color.rgb, sketched_c, s) * paper_part + reveal_haze_color.rgb * haze * (1.0 - paper_part);
+		ALBEDO = (faded_albedo * f * (1.0 - u) + map_paint(base, world_pos) * u) * (1.0 - haze);
+		SPECULAR = 0.4 * (1.0 - paper_part) * (1.0 - haze);
 	}
 	ROUGHNESS = roughness;
 }

@@ -1,7 +1,7 @@
 class_name RevealTuningPanel
 extends CanvasLayer
 ## Testing-only panel for tuning the game while playing, in tabs by category:
-## Movement (walking and the camera), Reveal (how mapped land looks), White (unmapped land and its fog), Talking, Survey (the chain and the rules), Sky, Map page, Testing.
+## Movement (walking and the camera), Reveal (how mapped land looks), Distance (haze and blur), White (unmapped land and its fog), Talking, Survey (the chain and the rules), Sky, Map page, Testing.
 ## "Save as defaults" saves every slider to res://config/reveal_defaults.tres.
 ## The game menu opens it (GameMenu). It removes itself from release builds (OS.is_debug_build() is false there).
 
@@ -28,6 +28,14 @@ const TABS: Dictionary = {
 		{"property": "softness", "label": "Fade-out width", "min": 0.0, "max": 15.0, "step": 0.5, "unit": " m"},
 		{"property": "link_reach_scale", "label": "Single measurement reach ×", "min": 0.0, "max": 3.0, "step": 0.05, "unit": ""},
 		{"property": "contour_spacing", "label": "Contour spacing", "min": 0.25, "max": 6.0, "step": 0.25, "unit": " m"},
+	],
+	"Distance": [
+		{"property": "haze_strength", "label": "Haze before mapping (0 = none)", "min": 0.0, "max": 1.0, "step": 0.05, "unit": ""},
+		{"property": "haze_when_mapped", "label": "Haze left at 100% mapped", "min": 0.0, "max": 1.0, "step": 0.05, "unit": ""},
+		{"property": "haze_start", "label": "Haze starts at", "min": 0.0, "max": 200.0, "step": 5.0, "unit": " m"},
+		{"property": "haze_end", "label": "Haze at its palest by", "min": 20.0, "max": 500.0, "step": 5.0, "unit": " m"},
+		{"property": "far_blur", "label": "Far blur (0 = off)", "min": 0.0, "max": 0.2, "step": 0.005, "unit": ""},
+		{"property": "far_blur_start", "label": "Blur starts at", "min": 20.0, "max": 300.0, "step": 5.0, "unit": " m"},
 	],
 	"White": [
 		{"property": "white_see_distance", "label": "See people and stakes from", "min": 10.0, "max": 200.0, "step": 1.0, "unit": " m"},
@@ -164,6 +172,8 @@ func _build() -> void:
 	_add_check(pages["Survey"], "Cartographer mode (every triangle side must be measured)", SurveyMap.cartographer_mode,
 			SurveyMap.set_cartographer_mode, SurveyMap.cartographer_mode_changed)
 
+	_note(pages["Distance"], "Stakes and stones always fade out near 80 m, as far as the staff can sight.\nThe haze clears as the map is completed (try it with \"Test the sky at\" in\nthe Sky tab). Blank paper never takes it.")
+
 	_add_sky_test(pages["Sky"])
 	_note(pages["Sky"], "The sky shows from straight up down to 90° × (1 − map complete).\nTilt the camera all the way up to see it.")
 
@@ -175,6 +185,8 @@ func _build() -> void:
 			SurveyMap.set_debug_truth, SurveyMap.debug_truth_changed)
 	_add_check(pages["Testing"], "Map page shows the whole island as mapped", SurveyMap.debug_map_all,
 			SurveyMap.set_debug_map_all)
+	_add_check(pages["Testing"], "World shows the whole island as mapped", SurveyMap.debug_show_all,
+			SurveyMap.set_debug_show_all)
 	var clear := Button.new()
 	clear.text = "Clear stations"
 	clear.custom_minimum_size = Vector2(0, 36)
@@ -291,7 +303,7 @@ func _add_slider(page: Control, spec: Dictionary) -> void:
 
 
 func _show_value(property: String, value: float, unit: String) -> void:
-	(_value_labels[property] as Label).text = "%.2f%s" % [value, unit]
+	(_value_labels[property] as Label).text = ("%.3f%s" if property == "far_blur" else "%.2f%s") % [value, unit]
 
 
 func open() -> void:

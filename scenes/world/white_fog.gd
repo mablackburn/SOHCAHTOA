@@ -3,6 +3,8 @@ extends CanvasLayer
 ## What the white does to people out in it (DESIGN.md, "Lost in the white"):
 ## - In unmapped land only people, animals and the player's stakes show, and they sink into the
 ##   white with distance (group FADES).
+## - Stakes and stones fade out near the distance the eye can make them out at, on any land and in
+##   every view (SightingStaff.shows), so one that can be seen can be sighted.
 ## - Away from mapped land a white fog closes in, until even mapped land is out of sight.
 ## - After a while out there, the player is offered the way back to where they last stood on land
 ##   that shows. It's only an offer: walking out by themselves works too.
@@ -124,8 +126,7 @@ func _process(delta: float) -> void:
 	environment.fog_depth_begin = behind + s.white_fog_distance * 0.2
 	environment.fog_depth_end = behind + s.white_fog_distance
 
-	var sighting := staff != null and staff.is_open()
-	var eye := staff.stand() if sighting else player.global_position
+	var eye := staff.stand() if staff != null and staff.is_open() else player.global_position
 	for thing: Node in get_tree().get_nodes_in_group(FADES):
 		var at := (thing as Node3D).global_position
 		var known: Array = _on_shown_land.get(thing.get_instance_id(), [])
@@ -134,8 +135,12 @@ func _process(delta: float) -> void:
 			if known[1]:
 				# The fog hides things on mapped land, all but the people, who sink away by distance.
 				amount = maxf(amount, 1.0 - _thickness) if thing.is_in_group(THROUGH_FOG) else 1.0
-			if sighting and not thing.is_in_group(THROUGH_FOG):
-				amount = minf(amount, staff.shows(at))  # stakes and stones too far off to sight
+			if staff != null and not thing.is_in_group(THROUGH_FOG):
+				amount = minf(amount, staff.shows(at, eye))  # stakes and stones too far off to make out
+			elif known[1]:
+				# People on land that shows take the haze as the land does. In steps, as each one is slow.
+				var clear := maxf(1.0 - snappedf(s.haze_at(at.distance_to(eye), SurveyMap.sky_completion()), 0.05), 0.25)
+				amount = minf(amount, clear)
 			_show(thing, amount)
 
 

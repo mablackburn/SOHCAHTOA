@@ -34,5 +34,5 @@ void fragment() {
 	if (w <= mix(0.4, 0.6, noise)) {
 		discard;
 	}
-	ALBEDO = reveal_ink_color.rgb;
+	ALBEDO = mix(reveal_ink_color.rgb, reveal_haze_color.rgb, reveal_haze(length(VERTEX)));
 }

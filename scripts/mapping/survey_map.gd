@@ -112,6 +112,8 @@ var debug_truth: bool = false
 ## Testing tool: the map page treats the whole island as mapped (the world and the sky
 ## don't change), to check how the map draws land and objects.
 var debug_map_all: bool = false
+## Testing tool: the world itself shows the whole island as mapped, to judge its looks from afar.
+var debug_show_all: bool = false
 ## Testing tool: clicking the ground places or removes stations.
 var tap_places_stations: bool = false
 
@@ -334,6 +336,11 @@ func set_completion_override(value: float) -> void:
 
 func set_debug_map_all(on: bool) -> void:
 	debug_map_all = on
+	_rebuild()
+
+
+func set_debug_show_all(on: bool) -> void:
+	debug_show_all = on
 	_rebuild()
 
 
@@ -685,7 +692,7 @@ func _rebuild() -> void:
 			found_stones[spot] = true
 	var island_area := island_bounds.get_area()
 	completion = SurveyMath.covered_area(triangle_outlines, island_bounds) / island_area if island_area > 0.0 else 0.0
-	if debug_map_all:
+	if debug_map_all or debug_show_all:
 		var b := island_bounds
 		triangle_outlines.append(PackedVector2Array([b.position, Vector2(b.end.x, b.position.y), b.end]))
 		triangle_outlines.append(PackedVector2Array([b.position, b.end, Vector2(b.position.x, b.end.y)]))
@@ -727,5 +734,10 @@ func _send_to_shaders() -> void:
 		var c := positions[tri.z]
 		tri_ab.append(Vector4(a.x, a.z, b.x, b.z))
 		tri_extra.append(Vector4(c.x, c.z, 1.0, 0.0))
+
+	if debug_show_all:
+		var b := island_bounds
+		tri_ab = PackedVector4Array([Vector4(b.position.x, b.position.y, b.end.x, b.position.y), Vector4(b.position.x, b.position.y, b.end.x, b.end.y)])
+		tri_extra = PackedVector4Array([Vector4(b.end.x, b.end.y, 1.0, 0.0), Vector4(b.position.x, b.end.y, 1.0, 0.0)])
 
 	RevealMaterials.set_network(points, link_ends, link_scales, tri_ab, tri_extra)

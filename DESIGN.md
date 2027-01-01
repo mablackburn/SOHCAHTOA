@@ -259,7 +259,7 @@ Every part of real map making should have its own step in play, so the clinomete
 - **Grandfather draws it.** The first time the player visits him with the staff, he sketches the whole method in four small pictures. It opens at once and stays on the staff's page in the journal, to look at by the river.
 - In Explore mode an accurate sighting draws its line on the map page as soon as it's taken; an inaccurate one leaves nothing.
 - Grandfather explains: not two things on the thread, two things not in line, lines that cross too thinly, and something too far off to make out.
-- Its limits: no distances, no angles, and only as far as the eye can make out (**decided:** about 80 m). Through the staff, stakes and stones fade away as they near that, so nothing looks sharp that can't be sighted. The scope, found later, is what sees further.
+- Its limits: no distances, no angles, and only as far as the eye can make out (**decided:** about 80 m). Stakes and stones fade away as they near that, walking about as well as through the staff (**decided**), so what can be seen can be sighted. The scope, found later, is what sees further.
 
 ### The river
 
@@ -367,6 +367,7 @@ Controller or keyboard and mouse.
 
 - Stylized, bright, low-poly 3D, seen from a third-person orbiting camera.
 - Wood, brass and canvas; warm Renaissance colors in mapped areas against the stark white of unmapped ones.
+- **Distance looks soft (decided):** far land, buildings, trees and people pale gently toward a soft blue-grey, like the far washes of a watercolour. Nearby things stay clear, and blank paper stays pure white however far off. **The haze clears as the island is mapped (decided),** by the same completion as the sky, so the finished island is seen clear to its far hills, with just a little left to keep them far off. A very light blur of the far distance goes with it and stays. All tunable.
 - The inking-in moment is the signature visual and deserves the most polish.
 - Original characters and art throughout.
 - **The player's own pictures (later):** a "screenshot" is the character painting what they're looking at, as a watercolour in the same style as the map, not a photo. How to do it is still to be worked out.
