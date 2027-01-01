@@ -34,5 +34,8 @@ void fragment() {
 	if (w <= mix(0.4, 0.6, noise)) {
 		discard;
 	}
-	ALBEDO = mix(reveal_ink_color.rgb, reveal_haze_color.rgb, reveal_haze(length(VERTEX)));
+	// Pale ink on dark paper at night, but always dark round things in mapped land.
+	float mapped = max(reveal_band_weight(eff_connected, reveal_faded_reach), reveal_band_weight(eff_full, reveal_full_reach));
+	vec3 ink = mix(reveal_sketch_ink.rgb, reveal_ink_color.rgb, mapped);
+	ALBEDO = mix(ink, reveal_haze_color.rgb, reveal_haze(length(VERTEX)));
 }

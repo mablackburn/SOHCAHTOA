@@ -24,6 +24,8 @@ extends Node3D
 ##   --press=<a>,<b>,...   press these one after another: keys by name (Tab, Q, Space), joy<button>,
 ##                         click<x>x<y> or wheel<x>x<y> (in the window), or wait for a moment. With
 ##                         film: in front, what it does is saved as pictures: <screenshot>-0.png and on. Goes through the Input Map, as if the player did it
+##   --hour=<0-24>         what time it is. Time stands still in runs with any of these options (at 13:00)...
+##   --time-runs[=<x>]     ...unless this is given (x times faster)
 ##   --before-founding     start before the founding triangle is drawn (nothing revealed)
 ##   --complete=<percent>  show the sky as if the map were this complete
 ##   --cartographer        start in Cartographer mode
@@ -56,6 +58,7 @@ var _screenshot_wait: float = 0.0
 var _menu := GameMenu.new()
 var _fog := WhiteFog.new()
 var _kit := ToolKit.new()
+var _day := DayNight.new()
 var _conversation := Conversation.new()
 
 @onready var _world: PlaceholderWorld = $World
@@ -80,7 +83,6 @@ func _enter_tree() -> void:
 
 
 func _ready() -> void:
-	_update_light()
 	_update_distance()
 	_player.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
 	_player.place(Vector3(2, 0.5, 4))
@@ -130,6 +132,13 @@ func _ready() -> void:
 		_chain.unhook()
 		_rig.snap_to_follow.call_deferred())
 	add_child(_fog)
+	_day.light = _sun
+	_day.environment = _fog.environment
+	_day.fog = _fog
+	if not OS.get_cmdline_user_args().is_empty():
+		_day.held = true
+		_day.hour = 13.0
+	add_child(_day)
 	_conversation.bubble = _bubble
 	_conversation.player = _player
 	add_child(_conversation)
@@ -145,7 +154,6 @@ func _ready() -> void:
 	_staff.sight_taken.connect(grandfather.on_staff_sighted)
 
 	SurveyMap.changed.connect(_update_sky)
-	SurveyMap.changed.connect(_update_light)
 	SurveyMap.changed.connect(_update_distance)
 	SurveyMap.reset()
 	# Wait for the island's collision to be registered before checking lines of sight.
@@ -163,13 +171,14 @@ func _start_game() -> void:
 	var save := SaveGame.new()
 	save.path = SaveGame.path_for_this_run()
 	save.parts = {"clinometer": _world.clinometer, "farmer": _world.farmer,
-			"grandfather": _world.grandfather, "survey": SurveyMap, "tools": _kit, "player": _player, "fog": _fog, "camera": _rig, "scene": self}
+			"grandfather": _world.grandfather, "survey": SurveyMap, "tools": _kit, "player": _player, "fog": _fog, "camera": _rig, "day": _day, "scene": self}
 	add_child(save)
 	var tuning := get_node_or_null(^"RevealTuningPanel") as RevealTuningPanel
 	if tuning != null and tuning.is_queued_for_deletion():
 		tuning = null  # a released build
 	if tuning != null:
 		tuning.add_stand_ins(_kit)
+		tuning.add_clock(_day)
 	add_child(_menu)
 	_menu.setup(save, tuning)
 	_menu.opened.connect(func() -> void: _tool_bar.visible = _menu.page == GameMenu.Page.TUNING)
@@ -241,15 +250,6 @@ func _update_sky() -> void:
 		material.set_shader_parameter(&"edge_softness", deg_to_rad(maxf(s.sky_edge_blend, 0.1)))
 		material.set_shader_parameter(&"pencil_strength", s.sky_pencil_line)
 		material.set_shader_parameter(&"fade_power", s.sky_fade)
-
-
-## The world's light comes from the map (RevealSettings "Light and shadow"): the same
-## direction and shadow strength the map page draws its shadows with.
-func _update_light() -> void:
-	var s := SurveyMap.settings
-	_sun.look_at_from_position(s.sun_direction() * 10.0, Vector3.ZERO, Vector3.UP if s.sun_height < 89.0 else Vector3.FORWARD)
-	_sun.shadow_opacity = s.shadow_strength
-	_sun.shadow_enabled = s.shadow_strength > 0.0
 
 
 ## The light blur of the far distance, in every view (RevealSettings "Distance"), and how much of the
@@ -440,6 +440,11 @@ func _handle_test_args() -> void:
 		elif arg == "--pulling":
 			# Every tick, as a window losing focus lets go of everything.
 			get_tree().physics_frame.connect(func() -> void: Input.action_press(&"chain_pull"))
+		elif arg.begins_with("--hour="):
+			_day.hour = float(arg.trim_prefix("--hour="))
+		elif arg.begins_with("--time-runs"):
+			_day.held = false
+			_day.speed = maxf(float(arg.trim_prefix("--time-runs").trim_prefix("=")), 1.0)
 		elif arg == "--before-founding":
 			SurveyMap.set_founding_drawn(false)
 		elif arg == "--open-map":

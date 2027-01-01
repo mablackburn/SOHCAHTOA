@@ -69,8 +69,8 @@ extends Resource
 @export_range(0.1, 3.0, 0.05) var sky_fade: float = 0.5
 
 @export_group("Light and shadow")
-## The map's light (there's no day and night yet). In the story the map paints the world,
-## shadows included, so this one light sets the shadows on the map page AND in the world.
+## The light the map page is drawn by, for its shadows (map_shadows). It never moves; the world's does
+## ("Day and night").
 ## Compass bearing the light comes from, in degrees (0 = north, 90 = east, 180 = south).
 @export_range(0.0, 360.0, 1.0) var sun_bearing: float = 127.0
 ## How high the light is above the horizon, in degrees (low = long shadows).
@@ -78,8 +78,25 @@ extends Resource
 ## How dark shadows are, on the map and in the world (0 = none).
 @export_range(0.0, 1.0, 0.05) var shadow_strength: float = 0.75
 
-@export_group("Map page")
-## How much mapped land's colour is softened toward the paper (0 = the world's colours,
+@export_group("Day and night")
+## Minutes of play each part of the day takes: full daylight, a sunset (and a sunrise), and the night.
+@export_range(1.0, 120.0, 0.5) var day_minutes: float = 16.0
+@export_range(0.25, 30.0, 0.25) var twilight_minutes: float = 2.0
+@export_range(0.5, 60.0, 0.5) var night_minutes: float = 4.0
+## How high the sun and the moon climb (degrees; low = long shadows all day).
+@export_range(15.0, 89.0, 1.0) var noon_height: float = 62.0
+## How bright the sun is, the moon, and what the moon leaves in shade. They only ever light mapped land.
+@export_range(0.0, 2.0, 0.05) var sunlight: float = 1.0
+@export_range(0.0, 1.0, 0.01) var moonlight: float = 0.2
+@export_range(0.0, 1.0, 0.01) var night_shade: float = 0.12
+@export_range(0.0, 2.0, 0.05) var star_strength: float = 1.0
+## The colours unmapped land goes through as the sun sets, and what it is at night.
+@export var sunset_early := Color(1.0, 0.9, 0.7)
+@export var sunset_middle := Color(0.97, 0.64, 0.47)
+@export var sunset_late := Color(0.43, 0.34, 0.5)
+@export var night_paper := Color(0.13, 0.13, 0.15)
+
+@export_group("Map page")## How much mapped land's colour is softened toward the paper (0 = the world's colours,
 ## 1 = plain paper). The world's mapped land is painted the same way: the map colours it.
 @export_range(0.0, 1.0, 0.05) var map_land_softness: float = 0.4
 ## How finely the land colour follows the ground (metres between colour samples).
@@ -193,7 +210,6 @@ func apply_shader_globals() -> void:
 	RenderingServer.global_shader_parameter_set(&"reveal_sketch_reach", sketch_reach)
 	RenderingServer.global_shader_parameter_set(&"reveal_softness", softness)
 	RenderingServer.global_shader_parameter_set(&"reveal_contour_spacing", contour_spacing)
-	RenderingServer.global_shader_parameter_set(&"reveal_sun_dir", sun_direction())
 	RenderingServer.global_shader_parameter_set(&"reveal_paint_softness", map_land_softness)
 	RenderingServer.global_shader_parameter_set(&"reveal_watercolour", map_watercolour)
 	RenderingServer.global_shader_parameter_set(&"reveal_haze_start", haze_start)
@@ -210,7 +226,7 @@ func haze_at(distance: float, completion: float) -> float:
 	return haze_now(completion) * smoothstep(haze_start, maxf(haze_end, haze_start + 1.0), distance)
 
 
-## The direction toward the light, in the world (y up, north = -z, east = +x).
+## The direction toward the map page's light (y up, north = -z, east = +x). The world's is DayMath's.
 func sun_direction() -> Vector3:
 	var bearing := deg_to_rad(sun_bearing)
 	var height := deg_to_rad(sun_height)

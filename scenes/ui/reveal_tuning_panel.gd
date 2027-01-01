@@ -1,7 +1,7 @@
 class_name RevealTuningPanel
 extends CanvasLayer
 ## Testing-only panel for tuning the game while playing, in tabs by category:
-## Movement (walking and the camera), Backpack (its squares and what each tool takes up), Reveal (how mapped land looks), Distance (haze and blur), White (unmapped land and its fog), Talking, Survey (the chain and the rules), Sky, Map page, Testing.
+## Movement (walking and the camera), Backpack (its squares and what each tool takes up), Reveal (how mapped land looks), Distance (haze and blur), White (unmapped land and its fog), Talking, Survey (the chain and the rules), Sky, Day and night (the clock, and how each hour looks), Map page, Testing.
 ## "Save as defaults" saves every slider to res://config/reveal_defaults.tres.
 ## The game menu opens it (GameMenu). It removes itself from release builds (OS.is_debug_build() is false there).
 
@@ -76,9 +76,18 @@ const TABS: Dictionary = {
 		{"property": "sky_pencil_line", "label": "Edge pencil line", "min": 0.0, "max": 1.0, "step": 0.05, "unit": ""},
 		{"property": "sky_fade", "label": "Paling to horizon", "min": 0.1, "max": 3.0, "step": 0.05, "unit": ""},
 	],
-	"Map page": [
-		{"property": "sun_bearing", "label": "Light comes from (bearing)", "min": 0.0, "max": 360.0, "step": 1.0, "unit": "°"},
-		{"property": "sun_height", "label": "Light height (low = long shadows)", "min": 10.0, "max": 89.0, "step": 1.0, "unit": "°"},
+	"Day and night": [
+		{"property": "day_minutes", "label": "Daylight lasts", "min": 1.0, "max": 120.0, "step": 0.5, "unit": " min"},
+		{"property": "twilight_minutes", "label": "Sunset lasts (and sunrise)", "min": 0.25, "max": 30.0, "step": 0.25, "unit": " min"},
+		{"property": "night_minutes", "label": "Night lasts", "min": 0.5, "max": 60.0, "step": 0.5, "unit": " min"},
+		{"property": "noon_height", "label": "Sun and moon climb to", "min": 15.0, "max": 89.0, "step": 1.0, "unit": "°"},
+		{"property": "sunlight", "label": "Sunlight", "min": 0.0, "max": 2.0, "step": 0.05, "unit": ""},
+		{"property": "moonlight", "label": "Moonlight", "min": 0.0, "max": 1.0, "step": 0.01, "unit": ""},
+		{"property": "night_shade", "label": "Light in the shade at night", "min": 0.0, "max": 1.0, "step": 0.01, "unit": ""},
+		{"property": "star_strength", "label": "Stars", "min": 0.0, "max": 2.0, "step": 0.05, "unit": ""},
+	],
+	"Map page": [		{"property": "sun_bearing", "label": "Its light comes from (bearing)", "min": 0.0, "max": 360.0, "step": 1.0, "unit": "°"},
+		{"property": "sun_height", "label": "Its light's height (low = long shadows)", "min": 10.0, "max": 89.0, "step": 1.0, "unit": "°"},
 		{"property": "shadow_strength", "label": "Shadows (map and world)", "min": 0.0, "max": 1.0, "step": 0.05, "unit": ""},
 		{"property": "map_land_softness", "label": "Paint softness (map and world)", "min": 0.0, "max": 1.0, "step": 0.05, "unit": ""},
 		{"property": "map_land_detail", "label": "Land colour detail", "min": 0.5, "max": 8.0, "step": 0.5, "unit": " m"},
@@ -105,6 +114,7 @@ var _panel: PanelContainer
 var _body: VBoxContainer
 var _tabs := TabContainer.new()
 var _backpack_page: Control
+var _day_page: Control
 var _info: Label
 var _status: Label
 var _value_labels: Dictionary = {}  # property -> Label
@@ -190,10 +200,14 @@ func _build() -> void:
 
 	_backpack_page = pages["Backpack"]
 
+	_day_page = pages["Day and night"]
+	for colour: Array in [["Unmapped land: sunset begins", "sunset_early"], ["Sun on the horizon", "sunset_middle"],
+			["Last of the light", "sunset_late"], ["At night", "night_paper"]]:
+		_add_colour(_day_page, colour[0], colour[1])
 	_add_sky_test(pages["Sky"])
 	_note(pages["Sky"], "The sky shows from straight up down to 90° × (1 − map complete).\nTilt the camera all the way up to see it.")
 
-	_note(pages["Map page"], "The map paints the world: light, shadows, paint softness and the\nwash change both. Buildings and the arrow show in Explore mode only.", true)
+	_note(pages["Map page"], "The map paints the world: shadow strength, paint softness and the\nwash change both. Buildings and the arrow show in Explore mode only.", true)
 
 	_add_check(pages["Testing"], "Click the ground to place stations (while the cursor is free)", SurveyMap.tap_places_stations,
 			func(on: bool) -> void: SurveyMap.tap_places_stations = on)
@@ -239,6 +253,61 @@ func add_stand_ins(kit: ToolKit) -> void:
 					func(on: bool) -> void: kit.set_stand_in(tool, on))
 			kit.changed.connect(func() -> void: check.set_pressed_no_signal(kit.owns(tool)))
 	_note(_backpack_page, "Stand-ins do nothing but take up room, to feel how tight the pack is.\nA tool that no longer fits goes to Grandfather's chest, and comes back\nif you make room again. What you have is part of the saved game.")
+
+
+## What time it is, and stopping or hurrying it. Called by the scene. None of it is saved as a default.
+func add_clock(day: DayNight) -> void:
+	var row := HBoxContainer.new()
+	var label := Label.new()
+	label.custom_minimum_size = Vector2(250, 0)
+	label.add_theme_font_size_override("font_size", 14)
+	row.add_child(label)
+	var slider := HSlider.new()
+	slider.max_value = 24.0
+	slider.step = 0.05
+	slider.custom_minimum_size = Vector2(242, 32)
+	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(slider)
+	slider.value_changed.connect(func(value: float) -> void: day.hour = value)
+	var buttons := HBoxContainer.new()
+	for time: Array in [["Sunrise", 6.0], ["Morning", 9.0], ["Noon", 13.0], ["Sunset", 20.0], ["Night", 23.0]]:
+		var button := Button.new()
+		button.text = time[0]
+		button.custom_minimum_size = Vector2(0, 32)
+		button.pressed.connect(func() -> void: day.hour = time[1])
+		buttons.add_child(button)
+	_day_page.add_child(row)
+	_day_page.add_child(buttons)
+	_day_page.move_child(row, 0)
+	_day_page.move_child(buttons, 1)
+	var hold := _add_check(_day_page, "Hold the time still", day.held, func(on: bool) -> void: day.held = on)
+	var hurry := _add_check(_day_page, "Run time 30 times faster", day.speed > 1.0, func(on: bool) -> void: day.speed = 30.0 if on else 1.0)
+	_day_page.move_child(hold, 2)
+	_day_page.move_child(hurry, 3)
+	_note(_day_page, "Time stops while this panel is open: pick an hour to see it, close the\npanel to let it run. The hour is part of the saved game.")
+	get_tree().process_frame.connect(func() -> void:
+		if visible:
+			label.text = "The time is %s" % DayMath.as_clock(day.hour)
+			slider.set_value_no_signal(day.hour))
+
+
+## A colour, saved with the sliders.
+func _add_colour(page: Control, text: String, property: String) -> void:
+	var row := HBoxContainer.new()
+	page.add_child(row)
+	var label := Label.new()
+	label.text = text
+	label.custom_minimum_size = Vector2(250, 0)
+	label.add_theme_font_size_override("font_size", 14)
+	row.add_child(label)
+	var pick := ColorPickerButton.new()
+	pick.color = SurveyMap.settings.get(property)
+	pick.edit_alpha = false
+	pick.custom_minimum_size = Vector2(170, 32)
+	pick.color_changed.connect(func(colour: Color) -> void:
+		SurveyMap.settings.set(property, colour)
+		SurveyMap.settings_changed())
+	row.add_child(pick)
 
 
 func _note(page: Control, text: String, at_top: bool = false) -> void:

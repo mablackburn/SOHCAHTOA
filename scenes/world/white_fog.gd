@@ -63,11 +63,15 @@ func _ready() -> void:
 		_on_shown_land.clear()
 		_check_in = 0.0)
 	environment.fog_mode = Environment.FOG_MODE_DEPTH
-	environment.fog_light_color = Color.WHITE
 	environment.fog_light_energy = 1.0
 	environment.fog_sun_scatter = 0.0
 	environment.fog_aerial_perspective = 0.0
 	environment.fog_depth_curve = 1.0
+
+
+## The colour blank paper is now (DayNight, which colours the fog itself to match).
+func set_colour(colour: Color) -> void:
+	_sheet.color = Color(colour, _sheet.color.a)
 
 
 ## For SaveGame.

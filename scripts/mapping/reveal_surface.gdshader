@@ -4,7 +4,8 @@
 // Full colour is the map's paint: softened and uneven like the map page (map_paint).
 // Lighting: the mapped part (faded and full) is lit normally by the scene's lights,
 // shadows and ambient occlusion. The paper part (blank and sketched) is drawn as flat
-// emission, so blank paper stays pure white whatever the lighting. Distance haze only ever
+// emission, so blank paper stays one flat colour whatever the lighting: white by day, and whatever
+// the hour makes it (DayNight). Lamps can't light it either. Distance haze only ever
 // touches the mapped part.
 shader_type spatial;
 render_mode cull_back, depth_draw_opaque, diffuse_burley, specular_schlick_ggx;
@@ -71,14 +72,14 @@ void fragment() {
 		}
 		vec3 faded_albedo = vec3(reveal_luminance(base)) * 0.55 + 0.4;
 		vec3 paper_c = reveal_sketch_paper(n);
-		vec3 sketched_c = mix(paper_c, vec3(reveal_luminance(base)), sketch_tint);
+		vec3 sketched_c = mix(paper_c, reveal_paper_color.rgb * reveal_luminance(base), sketch_tint);
 
 		if (contour_lines && reveal_show_contours) {
 			// Lines halfway between multiples of the spacing, so flat ground at height 0 has none.
 			float h = world_pos.y / max(reveal_contour_spacing, 0.01);
 			float dist_to_line = abs(fract(h) - 0.5);
 			float line = 1.0 - clamp(dist_to_line / max(fwidth(h), 0.0001), 0.0, 1.0);
-			sketched_c = mix(sketched_c, reveal_ink_color.rgb, line * 0.8);
+			sketched_c = mix(sketched_c, reveal_sketch_ink.rgb, line * 0.8);
 			faded_albedo = mix(faded_albedo, reveal_ink_color.rgb, line * 0.3);
 		}
 

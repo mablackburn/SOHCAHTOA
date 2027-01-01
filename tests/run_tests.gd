@@ -26,6 +26,20 @@ func _init() -> void:
 	quit(1 if _failures > 0 else 0)
 
 
+func _test_day() -> void:
+	_check(is_equal_approx(DayMath.later(8.0, 60.0, 12.0, 2.0, 4.0), 9.0), "twelve hours of daylight in twelve minutes: one an hour")
+	_check(is_equal_approx(DayMath.later(18.0, 120.0, 12.0, 2.0, 4.0), 20.0), "...and on into the sunset at its own pace")
+	_check(absf(DayMath.later(8.0, 20.0 * 60.0, 12.0, 2.0, 4.0) - 8.0) < 0.001, "a whole day and night comes back to the same hour")
+	_check(DayMath.later(23.0, 90.0, 12.0, 2.0, 4.0) < 5.0, "the night runs on past midnight")
+	_check(DayMath.darkness(12.0) == 0.0 and DayMath.darkness(0.0) == 1.0 and is_equal_approx(DayMath.darkness(20.0), 0.5) and is_equal_approx(DayMath.darkness(6.0), 0.5), "light by day, dark by night, halfway as the sun crosses the horizon")
+	for hour: float in [6.0, 20.0]:
+		_check(absf(DayMath.light_direction(hour, 60.0).y) < 0.001, "the sun or the moon is on the horizon at %d" % int(hour))
+	_check(DayMath.light_direction(8.0, 60.0).x > 0.0 and DayMath.light_direction(18.0, 60.0).x < 0.0, "it comes up in the east and goes down in the west")
+	_check(absf(rad_to_deg(asin(DayMath.light_direction(13.0, 60.0).y)) - 60.0) < 0.01 and DayMath.light_direction(13.0, 60.0).z > 0.0, "highest in the south, as high as it's told")
+	_check(DayMath.light_direction(1.0, 60.0).y > 0.8, "the moon is high in the middle of the night")
+	_check(DayMath.as_clock(13.25) == "13:15", "the time in hours and minutes")
+
+
 func _check(condition: bool, description: String) -> void:
 	_checks += 1
 	if condition:
@@ -265,6 +279,7 @@ func _test_enclosed() -> void:
 			grid_sides.append(Vector2i(i, i + 3))
 	_check(Survey.enclosed_triangles(grid, grid_fixed, grid_sides).size() == 8, "Explore: a ring round land that's already filled adds nothing")
 	_test_completion()
+	_test_day()
 
 
 ## Map completion: covered area, and how much sky it opens.

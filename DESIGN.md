@@ -39,31 +39,23 @@ In this world, places are only visible when they are recorded on the island's sp
 - **The islanders won't.** They are frightened of the blank world and only travel where they can see the way. A person is **rescued** when a visible, mapped route connects them to where they need to go.
 - So the player's job is not to unlock places for themself but to make places visible for others.
 
-### Day and night (decided, not built yet)
+### Day and night
 
-Time passes, so the island never feels like something mapped in one afternoon.
+Time passes, so the island never feels like something mapped in one afternoon. All of this is decided; the numbers are in the tuning panel's Day and night tab.
 
-- **The sun moves,** and the shadows with it.
-- **The white follows the sky.** As the sun sets it passes through sunset colours, dims, and is black at night. At dawn it comes back to white.
-- **Black works exactly like white.** It's the same unmapped land under the same rules: what shows, what's hidden, how the player gets lost and how land comes back. Only its colour changes.
-- **Light belongs to the map.** At night the player needs a source of light, and light only works where the land is mapped:
-  - a lamp on unmapped land lights nothing, not even mapped land close by;
-  - a lamp on mapped land lights mapped land only, and its light stops where the map stops.
-- So mapping a lamp is what lights it, and the mapped island can be seen at night as pools of light.
-
-**Proposed:**
-- Mapped land at night is dark but never pure black, so it can always be told from unmapped land.
-- The length of a day is in the tuning panel. Time stops whenever the game is paused, and the time of day is saved.
+- **The sun moves,** and the shadows with it. A day is about 24 minutes of play to start with: 16 of daylight, 2 each for sunset and sunrise, 4 of night. Time stops when the game is paused.
+- **The white follows the sky.** As the sun sets it goes through sunset colours, and at night it's a **very dark grey**, never pitch black. At dawn it comes back to white.
+- **Dark works exactly like white.** It's the same unmapped land under the same rules: what shows, what's hidden, how the player gets lost and how land comes back. Only its colour changes.
+- **Every night has a full moon.** Mapped land is softly lit by it, and so are people and the player's stakes.
 - The night sky comes back with the map as the day sky does, so the first stars are straight overhead.
-- The map page keeps one fixed light, so it reads the same at any hour. (The world's shadows then no longer match the page's all day.)
+- **Light belongs to the map.** Lamps and torches only work where the land is mapped: one on unmapped land stays dark, and light from one on mapped land stops where the map stops.
+- **Seeing at night:** something lit by a lamp or a torch can be made out, and sighted, from up to 50 m. Anything else only as far as the chain is long. The chain itself works as it does by day, since it isn't a matter of seeing.
+- **The player's walking stick is also a torch.** It's always with them and never takes up room in the pack.
+- **Later:** a brighter lantern for the pack, to be set down where it's wanted and give much more light.
+- **Nobody has to wait for morning (decided):** the player can rest until sunrise by a lit lamp, or with Grandfather.
+- **The map page keeps one fixed light.** Its shadows are off; a switch in the tuning panel brings them back.
 
-**Open questions:**
-- How long is a day, and can the player skip the night (by sleeping, or sitting with Grandfather)? Nobody should have to stand and wait for morning.
-- Does the player carry a lantern? By the rule above it would only work on mapped land.
-- Which things can be sighted at night? Perhaps only lit ones, which would make lamps worth reaching, and worth sighting from far off.
-- People and the player's own stakes show in the white. How do they show in the black?
-- What do the islanders do at night?
-
+**Open question:** what do the islanders do at night? For now, the same as by day.
 ### Surveying with the measuring chain
 
 The first tool is a **20 m chain** (metal links, a brass tally tag every 2 m). **It was never meant for map making.** It's the town's old well chain, made to drop straight down and find how deep the water is; in the emergency it does the job, but only on flat ground. (**Decided:** an improvised tool. **Proposed:** the well chain.) It works like a real surveyor's chain:
@@ -114,7 +106,7 @@ A guess never counts. If something solid stands between the instrument and what 
   - A north arrow and a scale bar (it picks a round number of metres as you zoom).
   - Mapped land is coloured like the world's ground, but softer (like a hand-coloured plot): grass green, rocky slopes grey-brown, the town square stone.
   - The page looks made by hand, all generated in code (no painted assets needed): aged paper with grain, fibres, stains, browned edges and fold creases; ink lines that wander slightly and overshoot their corners; a watercolour wash that's uneven and darker where it dried at its edges; scalloped tree symbols with shadows; and **hachures** — short strokes running downhill on steep ground, the way old maps showed hills. Hachures start at about the steepest slope the chain can measure, so they quietly mark where the chain won't work. All tunable on the panel's Map page tab.
-  - **The map paints the world (lore).** The island's colour comes from the map, which is why it must be drawn and painted accurately. So mapped land in the world takes the map page's own softened, watercolour palette (the same Paint softness and Watercolour settings), and **shadows come from the map too**: one light (bearing, height, shadow strength; fixed until day and night is built) casts the shadows of buildings, walls, trees and towers on the map page, shades hills turned away from it, and sets the world's sun and its shadows.
+  - **The map paints the world (lore).** The island's colour comes from the map, which is why it must be drawn and painted accurately. So mapped land in the world takes the map page's own softened, watercolour palette (the same Paint softness and Watercolour settings), the two share one colour for everything. The world's light follows the sun and the moon. The page can draw shadows by a fixed light of its own, but they're **off (decided)**, so they never disagree with the world's.
   - **Open question:** a hand-lettering font for labels (free open-licence fonts exist; needs a download).
   - **Explore mode only:** the real buildings (dark gray), walls, hedges, trees, paths and river, wherever the land is mapped (full color), and a "you are here" arrow for the player.
   - **Cartographer mode:** no "you are here" and no objects for free. Buildings, trees and other objects have to be surveyed before they appear (**Open question:** how — offsets from a chain line, as real chain surveyors did?).
@@ -207,7 +199,7 @@ The player picks how much of the paperwork they want to do. **The fieldwork is t
 - **Some are lamps (decided, not built yet).** Some of these permanent markers carry a light, like a lamp post, and light the land round them at night once it's mapped (see "Day and night").
   - **Never a solid post:** the player has to be able to stand an instrument on the exact spot and look out from it, and sight to it from elsewhere, so the middle stays open at eye height.
   - **Proposed shape:** three slim legs, like a tall tripod, with the lamp hung from the top exactly over the brass cap and its red point. A leg can still be in the way from some directions, which is a small puzzle in itself.
-  - **Open question:** which ones are lamps? (Proposal: one of each pair.)
+  - One of each pair is a lamp. **Other lamps, which aren't markers, light the roads and villages (decided).**
 - On the map page they're △, like the founding corners. Grandfather tells the player about them.
 
 ### Trapped by your tools
@@ -464,7 +456,7 @@ Tools for tuning the game while it is being made. They appear only in debug/test
 ## Saving
 
 - **Decided:** the game saves by itself, all the time, and carries on from there next time. No save points, and nothing on screen about it.
-- It keeps what the player did: stakes, field book, tools, who has said what, how far the farmer has got, and where the player stands (and the time of day, once there is one). The chain comes back unhooked.
+- It keeps what the player did: stakes, field book, tools, who has said what, how far the farmer has got, and where the player stands (and the time of day). The chain comes back unhooked.
 - What's mapped is worked out again on loading, so a saved game keeps up with changes to the island and the rules.
 - The game opens on a **title page**: Continue, New game, Quit. New game asks first, and sets the old game aside.
 - **Esc or the controller's Menu button** pauses, with Resume, Tuning (testing only), Save and go to title, Save and quit.

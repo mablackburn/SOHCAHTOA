@@ -10,8 +10,10 @@ global uniform float reveal_contour_spacing;
 // Contour lines only appear once the player has a height-measuring tool.
 global uniform bool reveal_show_contours;
 global uniform vec3 reveal_sun_dir;
+// The hour changes the paper's colour, and the ink's in sketched land so it shows on it (DayNight).
 global uniform vec4 reveal_paper_color;
 global uniform vec4 reveal_ink_color;
+global uniform vec4 reveal_sketch_ink;
 // 0 = normal, 1 = coverage heat map (testing tool).
 global uniform int reveal_debug_view;
 // The map paints the world: mapped land takes the map page's softened colours

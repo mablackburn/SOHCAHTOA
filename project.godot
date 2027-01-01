@@ -926,6 +926,10 @@ reveal_ink_color={
 "type": "color",
 "value": Color(0.13, 0.13, 0.18, 1)
 }
+reveal_sketch_ink={
+"type": "color",
+"value": Color(0.13, 0.13, 0.18, 1)
+}
 reveal_debug_view={
 "type": "int",
 "value": 0
