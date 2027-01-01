@@ -59,13 +59,17 @@ var _conversation := Conversation.new()
 @onready var _bubble: SpeechBubble = $SpeechBubble
 
 
+## The player moves in steps with the physics; showing them in between keeps the view smooth on fast
+## screens. Nothing else needs it. Switched on before the world is made: turned on after, in the same
+## frame, Godot 4.8 draws everything just placed in a pile at the world's origin.
+func _enter_tree() -> void:
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	get_tree().physics_interpolation = true
+
+
 func _ready() -> void:
 	_update_light()
-	# The player moves in steps with the physics; showing them in between keeps the view smooth
-	# on fast screens. Nothing else needs it.
-	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_player.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
-	get_tree().physics_interpolation = true
 	_player.place(Vector3(2, 0.5, 4))
 	_player.view = _rig
 	_player.face(PI)  # facing north across the square, away from the camera
