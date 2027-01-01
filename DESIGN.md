@@ -85,7 +85,27 @@ Pressing **Tab** (View button on a controller) opens the journal and pauses the 
   - **Explore mode only:** the real buildings (dark gray), walls, hedges, trees, paths and river, wherever the land is mapped (full color), and a "you are here" arrow for the player.
   - **Cartographer mode:** no "you are here" and no objects for free. Buildings, trees and other objects have to be surveyed before they appear (**Open question:** how — offsets from a chain line, as real chain surveyors did?).
   - Zoom with the mouse wheel or D-pad; move the page by dragging, WASD or the left stick; middle click or R3 puts it back.
-- **Backpack page:** what the player carries — the chain, survey stakes, the field book, and empty slots for tools still to be found. Take tools out or put them away here.
+- **Backpack page:** to be replaced by the real backpack (see "The backpack" and "Map, journal and backpack in the player's hands").
+
+### Map, journal and backpack in the player's hands (decided, not built yet)
+
+Nothing opens as a flat menu. **Tab** brings the camera in close on something the player really has:
+
+- **Journal:** held in the player's hands. **A / D** turn its pages: what Grandfather has drawn about each tool, and later the player's own pictures (see "Art and audio direction").
+- **Map:** also in their hands. Going between journal and map, the camera stays still: one goes down and the other comes up.
+- **Backpack:** the camera moves round to the pack on the player's back, and its grid shows in the pack itself.
+- **Q / E** go round the three. **Tab** again goes back out to the normal view, and the next Tab returns to whichever was used last. The very first time, it's the journal.
+
+### The backpack (decided, not built yet)
+
+Choosing what to take is part of the puzzle, so space is tight on purpose. Not physics-based, and our own design.
+
+- A modern-style pack on the player's back, always visible.
+- **Things with their own place, which never use up space:** stakes in a side pocket, as many showing as are left; the tripod on the other side; the chain, hung on the outside when it isn't in the player's hands.
+- **Everything else goes in a grid,** 3 x 3 to start. The grid's size and how much room each tool takes are in the tuning panel, to be settled by playing.
+- **One tripod for every tool.** Each tool is separate and goes on the same tripod; the open pack is where the player picks which. The tripod comes with the first tool found. Nobody explains that it fits them all, unless playtesting shows it's needed.
+- **A tool that doesn't fit goes home,** most likely to Grandfather's house, where tools can be swapped. Nothing is ever lost.
+- Later the horse and buggy, then the airship, have storage of their own for more tools, working the same way.
 
 ### Levels of "finished"
 
@@ -186,7 +206,7 @@ Every tool the player has gets a page in the journal, the chain from the start. 
 
 The player's **grandfather** is the cartographer who made the island's great map. When the map is destroyed he is in poor health and can't survey the island himself.
 
-- He lives in town (**Open question:** where — a workshop near the town hall? a house with a view over the square?).
+- He lives in town, and his house is home base: tools that don't fit in the pack are kept there (**Open question:** where — a workshop near the town hall? a house with a view over the square?).
 - **At the start he helps the player draw the Founding Triangle on their map**, which brings the town square back. Everything after that builds on its corners.
 - **He calls out while the player works near town.** When a reading is spoiled, a speech bubble appears on the side of the screen he's on, saying what went wrong: the chain is loose, it's caught round something, the ground slopes, the clinometer wasn't on the mark, or there's a hump between the stakes. When he's in view the bubble hangs by him. He says it in full the first time, then only now and then. It shows the player he's always there to teach. Far from town they're out of earshot and on their own.
 - **He knows where the next tool is,** and says so when visited. When the land beats the tool in hand, he calls the player over: "Come and see me. I know what you need."
@@ -215,8 +235,10 @@ The great map is destroyed by **an accident**, not a villain. Everything except 
 
 The islanders are trapped where they are: without the map they can't see the roads to get food or travel, and they're too frightened to walk into the blank world. The player takes up Grandfather's tools and sets out to remap the island.
 
+**The player is a visitor (decided).** They have never been to the island before. They're visiting their grandfather for the first time when the disaster strikes and the map is erased, and he enlists his grandchild to help him make it again, because he can no longer do everything it takes. So nobody on the island knows them, and nothing should suggest they know the place. More story to come.
+
 **Open questions:**
-- Who is the player character (name, age, relationship to the town)?
+- Who is the player character (name, age)?
 - How does the story end — the whole island remapped, the great map redrawn, Grandfather recovered?
 
 ## The player's tools
@@ -255,6 +277,7 @@ Every part of real map making should have its own step in play, so the clinomete
 
 - **Decided:** a very simple tool with one direction only, found before the clinometer. It replaced a groma, which was too complicated this early and only ever used for one line. The groma (or cross-staff) can come later, for right angles, as something you plant and walk away from. A **scope** is a separate tool, found later somewhere on the island.
 - The farmer gives it to the player once they're home (they plough straight by it).
+- **It becomes an alidade (decided, not built yet):** the same bar, slit and thread, but off its pole and onto the tripod like every other tool. It's the first tool found, so the tripod comes with it.
 - It's a real kind of instrument: a bar with a slit at one end and a thread at the other, which surveyors call an alidade when it lies on a drawing table. Here it's on a pole. It measures nothing: it shows whether things are in one straight line, as far as the eye can see.
 - In play (first person): stand it at a stake or on open ground, and shuffle until two things sit on the thread, one behind the other. Write it down. That drives a stake where the staff stands, and the prompt says so.
 - **The map only cares whether it's accurate, not how it was done.** Every reading or sighting is a line the point must be on: a chain reading is a circle, a sighting is a straight line. Where any two cross at 20° or more, the point is fixed. So a stake in line with the far one from two places, or a line and one chain reading, both work.
