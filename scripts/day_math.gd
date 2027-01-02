@@ -71,6 +71,15 @@ static func light_direction(hour: float, highest: float) -> Vector3:
 	return Vector3(cos(turn), sin(turn) * sin(tilt), sin(turn) * cos(tilt))
 
 
+## The light a page is read by, to multiply its colours with: white by day. In the dark it's moonlight, as
+## bright as `moon`; `by_flame` (0..1) is how much of a torch's or lamp's light falls on it, as bright as `flame`
+## and as orange as `warmth` (0..1).
+static func page_light(dark: float, by_flame: float, moon: float, flame: float, warmth: float) -> Color:
+	var moonlit := Color(0.8, 0.88, 1.0) * moon
+	var firelit := Color.WHITE.lerp(Color(1.0, 0.78, 0.5), warmth) * maxf(flame, moon)
+	return Color(Color.WHITE.lerp(moonlit.lerp(firelit, by_flame), dark), 1.0)
+
+
 ## The colour some of the way along a row of colours: `at` 0..1, with a place on that line for each.
 static func along_colours(colours: Array[Color], places: Array[float], at: float) -> Color:
 	for i: int in range(1, colours.size()):

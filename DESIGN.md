@@ -54,7 +54,7 @@ Time passes, so the island never feels like something mapped in one afternoon. A
 - **Later:** a brighter lantern for the pack, to be set down where it's wanted and give much more light.
 - **Nobody has to wait for morning (decided):** the player can rest until sunrise by a lit lamp, or with Grandfather.
 - **The map page keeps one fixed light.** Its shadows are off; a switch in the tuning panel brings them back.
-- **To do next:** the map and the journal look as bright at night as by day. At night they should look as if they're being read in the dark, and brighter and warmer with the torch lit. With sliders for it on the tuning window's Map page.
+- **The map and the journal are read by what light there is (decided):** dim and bluish by moonlight, brighter and warm by the lit torch or a lamp, and plain by day. The torch can be lit with the map open. Sliders are on the tuning window's Map page ("At night").
 
 **Open question:** what do the islanders do at night? For now, the same as by day.
 ### Surveying with the measuring chain

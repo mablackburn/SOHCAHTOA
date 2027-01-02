@@ -136,6 +136,8 @@ func _ready() -> void:
 	_journal.setup(_chain, _staff, _world.grandfather, _kit)
 	_journal.play_camera = _play_camera
 	_journal.night = _day.night
+	_journal.page_light = _page_light
+	_journal.torch_wanted.connect(_torch.toggle)
 	_journal.talking = _conversation.is_active
 	_journal.opened.connect(func() -> void:
 		_scope.close()  # before the camera sets off
@@ -262,6 +264,16 @@ func _play_camera() -> Camera3D:
 	if _staff.is_open():
 		return _staff.get_node(^"Camera") as Camera3D
 	return _sight.get_node(^"Camera") as Camera3D if _chain.is_sighting() else _rig.camera
+
+
+## What the map and the journal are read by: daylight, moonlight, or the torch or a lamp.
+func _page_light() -> Color:
+	var by_flame := _torch.burning()
+	for lamp: Lamp in _world.lamps:
+		if lamp.lights(_player.global_position):
+			by_flame = 1.0
+	var s := SurveyMap.settings
+	return DayMath.page_light(_day.night(), by_flame, s.page_moonlight, s.page_torchlight, s.page_torch_warmth)
 
 
 ## The tripod is on the pack once the player has one, unless it's in their hands.

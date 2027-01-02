@@ -12,6 +12,8 @@ extends CanvasLayer
 
 signal opened
 signal closed
+## The player wants the torch lit, or out, while they look at something.
+signal torch_wanted
 
 enum View { JOURNAL, MAP, PACK }
 
@@ -42,6 +44,8 @@ var play_camera: Callable
 var talking: Callable
 ## How dark the night is now, 0..1: func() -> float. Set by the scene.
 var night: Callable
+## The light the player reads by now: func() -> Color. Set by the scene.
+var page_light: Callable
 
 var _chain: MeasuringChain
 var _staff: SightingStaff
@@ -286,6 +290,8 @@ func _figure() -> Transform3D:
 func _process(delta: float) -> void:
 	_moved = minf(_moved + delta / (OUT_SECONDS if _leaving else MOVE_SECONDS), 1.0)
 	_place_camera()
+	if page_light.is_valid():
+		_held.set_light(page_light.call())
 	var in_pack := _moved if _view == View.PACK and not _leaving else 0.0
 	_pack_light.light_energy = 0.9 * in_pack * (float(night.call()) if night.is_valid() else 0.0)
 	_pack_light.visible = _pack_light.light_energy > 0.01
@@ -397,6 +403,8 @@ func _update_labels() -> void:
 				hint = "[Click / Space / A]  %s      [R / X]  Turn it" % ("Put it down" if _kit.held != &"" else "Pick it up")
 				if _pack_view.tool_here() != &"scope" and _kit.has_tripod():
 					hint += "      [F / Y]  Put it on the tripod"
+	if _view == View.MAP and night.is_valid() and night.call() > 0.3:
+		hint += "      [T / D-pad right]  Torch"
 	var ways_out := "[I / B]  Close      [Tab / View]  %s" % TITLES[_last_page] if _view == View.PACK else "[Tab / View]  Close"
 	_hint.text = "%s      %s" % [hint, ways_out] if not hint.is_empty() else ways_out
 
@@ -425,7 +433,10 @@ func _input(event: InputEvent) -> void:
 		return
 	if not _open or _leaving:
 		return
-	if _view != View.PACK and (event.is_action_pressed(&"view_prev") or event.is_action_pressed(&"view_next")):
+	# On a controller its button turns the journal's pages and moves about in the pack.
+	if event.is_action_pressed(&"torch") and (_view == View.MAP or not event is InputEventJoypadButton):
+		torch_wanted.emit()
+	elif _view != View.PACK and (event.is_action_pressed(&"view_prev") or event.is_action_pressed(&"view_next")):
 		_go_to(View.MAP if _view == View.JOURNAL else View.JOURNAL)
 	elif event.is_action_pressed(&"ui_cancel"):
 		close()

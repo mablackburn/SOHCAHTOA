@@ -60,6 +60,15 @@ func _test_camera() -> void:
 	_check(fine.x > 2.0 and fine.x < 2.5, "most of the way after the time it's given, and never past")
 
 
+func _test_page_light() -> void:
+	_check(DayMath.page_light(0.0, 1.0, 0.4, 0.9, 0.6).is_equal_approx(Color.WHITE), "by day a page is plain, torch or not")
+	var moon := DayMath.page_light(1.0, 0.0, 0.4, 0.9, 0.6)
+	var flame := DayMath.page_light(1.0, 1.0, 0.4, 0.9, 0.6)
+	_check(moon.get_luminance() < 0.45 and moon.b > moon.r, "by moonlight it's dark and bluish")
+	_check(flame.get_luminance() > moon.get_luminance() and flame.r > flame.b, "by the torch it's brighter and warm")
+	_check(DayMath.page_light(1.0, 1.0, 0.8, 0.3, 0.0).get_luminance() >= 0.75, "a torch never makes it darker")
+
+
 func _test_seeing_range() -> void:
 	_check(is_equal_approx(SurveyMath.seeing_range(0.0, 0.0, 80.0, 50.0, 20.0), 80.0), "by day, stakes show out to 80 m")
 	_check(is_equal_approx(SurveyMath.seeing_range(1.0, 1.0, 80.0, 50.0, 20.0), 50.0), "at night by a light, out to 50 m")
@@ -314,6 +323,7 @@ func _test_enclosed() -> void:
 	_test_completion()
 	_test_day()
 	_test_seeing_range()
+	_test_page_light()
 
 
 ## Map completion: covered area, and how much sky it opens.

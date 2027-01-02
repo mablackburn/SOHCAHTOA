@@ -38,6 +38,7 @@ var _light := OmniLight3D.new()
 
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS  # it goes on burning while the player reads by it
 	add_child(_stick)
 	_rod(RADIUS, LENGTH, WOOD, Vector3(0, LENGTH * 0.5 - HAND_UP, 0))
 	_rod(0.032, 0.13, WRAP, Vector3(0, LENGTH - HAND_UP - 0.03, 0))

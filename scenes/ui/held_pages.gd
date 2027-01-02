@@ -30,6 +30,7 @@ render_mode unshaded, cull_disabled, shadows_disabled;
 uniform sampler2D page : source_color, filter_linear;
 uniform float turned = 0.0;  // 0 = lying flat, 1 = turned right over its left edge
 uniform float width = 0.56;
+uniform vec3 light : source_color = vec3(1.0);  // what it's read by
 varying float facing;
 void vertex() {
 	float along = UV.x * width;
@@ -45,7 +46,7 @@ void vertex() {
 }
 void fragment() {
 	vec3 colour = FRONT_FACING ? texture(page, UV).rgb : vec3(0.72, 0.65, 0.5);
-	ALBEDO = colour * mix(0.72, 1.0, facing);
+	ALBEDO = colour * light * mix(0.72, 1.0, facing);
 }
 "
 
@@ -96,6 +97,12 @@ func add_page(page: Control, is_map: bool = false) -> void:
 	if is_map:
 		_map = page
 		_put_on(_faces[Item.MAP], page)
+
+
+## The light the pages are read by (DayMath.page_light).
+func set_light(light: Color) -> void:
+	for paper: MeshInstance3D in [_faces[0], _faces[1], _leaf]:
+		(paper.material_override as ShaderMaterial).set_shader_parameter(&"light", light)
 
 
 ## Hold this up, and put down whatever else was held; -1 for nothing.

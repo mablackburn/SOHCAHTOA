@@ -149,6 +149,11 @@ extends Resource
 @export_range(0.0, 1.0, 0.05) var map_hachures: float = 0.7
 ## Metres between hachure strokes.
 @export_range(1.0, 10.0, 0.5) var map_hachure_spacing: float = 3.0
+## How bright the map and the journal look at night, by moonlight (1 = as by day).
+@export_range(0.1, 1.0, 0.01) var page_moonlight: float = 0.5
+## The same by the lit torch or a lamp, and how orange that light is (0 = white).
+@export_range(0.1, 1.0, 0.01) var page_torchlight: float = 0.88
+@export_range(0.0, 1.0, 0.05) var page_torch_warmth: float = 0.6
 
 
 @export_group("White")
