@@ -9,6 +9,7 @@ signal changed
 signal heat_map_changed(on: bool)
 signal height_tool_changed(on: bool)
 signal staff_changed(on: bool)
+signal scope_changed(on: bool)
 signal debug_truth_changed(on: bool)
 signal founding_drawn_changed(on: bool)
 signal cartographer_mode_changed(on: bool)
@@ -106,6 +107,8 @@ var ground_height_at: Callable
 var height_tool: bool = false
 ## Tool unlock: the staff, for straight lines (SightingStaff).
 var staff: bool = false
+## Tool unlock: the scope, for seeing further (Scope).
+var scope: bool = false
 ## Testing tool: show coverage as a heat map instead of the normal look.
 var heat_map: bool = false
 ## Testing tool: show every measurement as a line (green = good, red = bad).
@@ -423,6 +426,7 @@ func new_game() -> void:
 	found_stones.clear()
 	set_height_tool(false)
 	set_staff(false)
+	set_scope(false)
 
 
 ## For SaveGame. Only what the player did: whether a reading is good is judged again on loading.
@@ -439,7 +443,7 @@ func save_state() -> Dictionary:
 	for s: Dictionary in sightings:
 		sights.append({"stand": s["stand"], "reference": s["reference"], "target": s["target"], "turns": s["turns"]})
 	return {"stations": stations, "measurements": readings, "sightings": sights, "height_tool": height_tool,
-			"staff": staff, "established": established.keys(), "found_stones": found_stones.keys(), "founding_drawn": founding_drawn, "cartographer_mode": cartographer_mode}
+			"staff": staff, "scope": scope, "established": established.keys(), "found_stones": found_stones.keys(), "founding_drawn": founding_drawn, "cartographer_mode": cartographer_mode}
 
 
 ## Call once the world is there and the town's own corners are in. Those, and landmarks, stay
@@ -492,6 +496,8 @@ func load_state(state: Dictionary) -> void:
 	founding_drawn_changed.emit(founding_drawn)
 	cartographer_mode_changed.emit(cartographer_mode)
 	staff_changed.emit(staff)
+	scope = state.get("scope", false)
+	scope_changed.emit(scope)
 	set_height_tool(state.get("height_tool", false))  # rebuilds
 
 
@@ -582,6 +588,12 @@ func narrow_crossings() -> Dictionary:
 func set_staff(on: bool) -> void:
 	staff = on
 	staff_changed.emit(on)
+	changed.emit()
+
+
+func set_scope(on: bool) -> void:
+	scope = on
+	scope_changed.emit(on)
 	changed.emit()
 
 

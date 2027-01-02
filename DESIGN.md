@@ -54,7 +54,7 @@ Time passes, so the island never feels like something mapped in one afternoon. A
 - **Later:** a brighter lantern for the pack, to be set down where it's wanted and give much more light.
 - **Nobody has to wait for morning (decided):** the player can rest until sunrise by a lit lamp, or with Grandfather.
 - **The map page keeps one fixed light.** Its shadows are off; a switch in the tuning panel brings them back.
-- **To do, after the scope:** the map and the journal look as bright at night as by day. At night they should look as if they're being read in the dark, and brighter and warmer with the torch lit. With sliders for it on the tuning window's Map page.
+- **To do next:** the map and the journal look as bright at night as by day. At night they should look as if they're being read in the dark, and brighter and warmer with the torch lit. With sliders for it on the tuning window's Map page.
 
 **Open question:** what do the islanders do at night? For now, the same as by day.
 ### Surveying with the measuring chain
@@ -294,7 +294,7 @@ Grandfather's instruments, found as new areas are surveyed and opened. Each open
 | The old well chain (20 m) | Measure distances between points on gentle ground | Distance, scale, triangulation by distances |
 | The farmer's sighting staff | Straight lines, by eye, far further than the chain | Straight lines crossing at a point |
 | Groma or cross-staff (later) | Right angles; plant it and walk away from it | Perpendiculars, congruent triangles |
-| Scope (next to be built; see "The scope") | See further, and sight further with the alidade | Magnification, small angles |
+| Scope (built, not yet on the island; see "The scope") | See further, and sight further with the alidade | Magnification, small angles |
 | Compass | Shows which way is north; take bearings. How it works in play is still to be figured out (see "The compass") | Direction and bearings |
 | Angle finder | Measure angles between landmarks | Angles and degrees |
 | Height tool (clinometer / surveying telescope) | Measure across slopes; reveals contours | Angles of elevation, cosine, tangent |
@@ -303,13 +303,21 @@ Grandfather's instruments, found as new areas are surveyed and opened. Each open
 
 **Open question:** Where is each tool found, and in what order?
 
-### The scope (next to be built)
+### The scope
 
 **Decided:**
 - Used by itself, it lets the player look further into the distance. It gets a D-pad button of its own: D-pad down is the one still free (the compass was going to have it, so that needs another way in).
 - With the scope and the alidade both in the backpack, the alidade can map **twice as far** (160 m rather than 80 m by day).
 
-**To settle when it's built:** where it's found, its key on the keyboard, how much room it takes in the pack, whether it also doubles how far can be sighted at night, and that stakes and stones then have to be drawn out to 160 m.
+**Built (Jan 2027), to be judged in play:**
+- V or D-pad down raises it to the player's eye and lowers it again. They stand still and look round through a round brass-rimmed view, 4 times bigger. It's held in the hand, so it never takes the tripod, and it works with the chain hooked.
+- Through it, stakes, stones and people show twice as far off, in the haze and the white too. By eye alone nothing changes: seeing further takes looking through something.
+- With both in the pack the alidade's own view is twice as big, so a stake at 160 m looks as one at 80 m did. It's twice as far at night too: 100 m by a lamp or the torch, and two chains' lengths without.
+- It does nothing from Grandfather's chest, and says where it is.
+- It takes 2 x 1 squares, so alidade, clinometer and scope just fill the pack.
+- Grandfather has his own words for "too far" when the scope is on the alidade.
+
+**Open questions:** where it's found, and when. Until then it's switched on in the tuning window's Backpack page. Its page in the journal, with Grandfather's drawing, waits for that.
 
 ### The compass (to be figured out)
 
@@ -343,7 +351,7 @@ Every part of real map making should have its own step in play, so the clinomete
 - **Grandfather draws it.** The first time the player visits him with the staff, he sketches the whole method in four small pictures. It opens at once and stays on the staff's page in the journal, to look at by the river.
 - In Explore mode an accurate sighting draws its line on the map page as soon as it's taken; an inaccurate one leaves nothing.
 - Grandfather explains: not two things on the thread, two things not in line, lines that cross too thinly, and something too far off to make out.
-- Its limits: no distances, no angles, and only as far as the eye can make out (**decided:** about 80 m). Stakes and stones fade away as they near that, walking about as well as through the staff (**decided**), so what can be seen can be sighted. The scope, found later, is what sees further.
+- Its limits: no distances, no angles, and only as far as the eye can make out (**decided:** about 80 m). Stakes and stones fade away as they near that, walking about as well as through the staff (**decided**), so what can be seen can be sighted. The scope, found later, is what sees further (see "The scope").
 
 ### The river
 

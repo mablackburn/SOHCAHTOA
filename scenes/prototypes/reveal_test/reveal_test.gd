@@ -39,7 +39,9 @@ extends Node3D
 ##   --map-all            the map page treats the whole island as mapped (testing the map)
 ##   --show-all           the world itself shows the whole island as mapped (testing its looks)
 ##   --zoom-map[=<factor>] zoom the map page (default 3×; below 1 zooms out) (with --open-map)
-##   --mount=<tool>        have that tool on the tripod (staff = the alidade, clinometer, groma, scope)
+##   --mount=<tool>        have that tool on the tripod (staff = the alidade, clinometer, groma)
+##   --has-scope           have the scope in the pack
+##   --scope[=<yaw>[,<tilt>]]  have it and look through it, that way (degrees, 0 = north)
 ##   --carry               carry the alidade in hand
 ##   --stand-ins           have the stand-in tools too, if they fit in the pack
 ##   --heatmap             start with the coverage heat map on
@@ -63,6 +65,7 @@ var _fog := WhiteFog.new()
 var _kit := ToolKit.new()
 var _day := DayNight.new()
 var _torch := Torch.new()
+var _scope := Scope.new()
 var _moves := AutoMoves.new()
 var _conversation := Conversation.new()
 
@@ -117,16 +120,25 @@ func _ready() -> void:
 	_torch.player = _player
 	add_child(_torch)
 	_staff.torch = _torch
+	_staff.kit = _kit
+	_scope.player = _player
+	_scope.rig = _rig
+	_scope.kit = _kit
+	_scope.can_open = _can_look_far
+	_scope.opened.connect(_set_rig_active.bind(false))
+	_scope.closed.connect(_set_rig_active.bind(true))
+	add_child(_scope)
 	_staff.opened.connect(_set_rig_active.bind(false))
 	_staff.closed.connect(_set_rig_active.bind(true))
 	_staff.stands_over.connect(func(station: int) -> void: $StationMarkers.hidden_station = station)
 	_bag.staff = _staff
-	_tool_bar.setup(_chain, _bag, _staff)
+	_tool_bar.setup(_chain, _bag, _staff, _scope)
 	_journal.setup(_chain, _staff, _world.grandfather, _kit)
 	_journal.play_camera = _play_camera
 	_journal.night = _day.night
 	_journal.talking = _conversation.is_active
 	_journal.opened.connect(func() -> void:
+		_scope.close()  # before the camera sets off
 		_tool_bar.visible = false
 		_bubble.offset = Vector2(0, 100000))  # whatever is being said waits out of sight
 	_journal.closed.connect(func() -> void:
@@ -136,8 +148,9 @@ func _ready() -> void:
 
 	_fog.player = _player
 	_fog.staff = _staff
+	_fog.scope = _scope
 	_fog.environment = ($WorldEnvironment as WorldEnvironment).environment
-	_fog.can_offer = func() -> bool: return not (_chain.is_sighting() or _staff.is_open() or _conversation.is_active())
+	_fog.can_offer = func() -> bool: return not (_chain.is_sighting() or _staff.is_open() or _scope.is_open() or _conversation.is_active())
 	_fog.went_back.connect(func() -> void:
 		_chain.unhook()
 		_rig.snap_to_follow.call_deferred())
@@ -163,6 +176,7 @@ func _ready() -> void:
 	_world.clinometer.picked_up.connect(grandfather.on_tool_found)
 	_staff.sight_taken.connect(grandfather.on_staff_sighted)
 	_torch.went_dark.connect(grandfather.on_torch_dark)
+	grandfather.has_scope_on = func() -> bool: return _staff.power() > 1.0
 	grandfather.can_rest = _day.can_rest
 	grandfather.rest_wanted.connect(_rest_by.bind(grandfather))
 	for lamp: Lamp in _world.lamps:
@@ -217,6 +231,12 @@ func _start_game() -> void:
 ## Whether AutoMoves can walk the player about: not while they're in the middle of something.
 func _can_be_led() -> bool:
 	return _rig.is_processing() and _chain.anchor < 0 and not (_chain.is_sighting() or _staff.is_open() or _conversation.is_active() or _fog.is_fading())
+
+
+## Whether the player can raise the scope: with the chain or the alidade in hand too, but not while looking
+## through something else.
+func _can_look_far() -> bool:
+	return _rig.is_processing() and not (_player.led or _chain.is_sighting() or _staff.is_open() or _conversation.is_active() or _fog.is_fading())
 
 
 func _starts_on_title() -> bool:
@@ -315,7 +335,7 @@ func _set_rig_active(on: bool) -> void:
 ## The nearest person or thing the "use" button would act on, or null. With the
 ## chain hooked up and a stake or marker underfoot, the button belongs to the chain.
 func _interactable_in_reach() -> Interactable:
-	if _chain.is_sighting() or _staff.is_open() or _conversation.is_active() or _fog.is_fading():
+	if _chain.is_sighting() or _staff.is_open() or _scope.is_open() or _conversation.is_active() or _fog.is_fading():
 		return null
 	var here := _player.global_position
 	if _chain.anchor >= 0 and SurveyMap.nearest_station(here, MeasuringChain.STAKE_PICK_RADIUS) >= 0:
@@ -348,6 +368,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif _fog.is_fading():
 		return
+	elif event.is_action_pressed(&"look_far"):
+		if _kit.home.has(&"scope"):
+			_tool_bar.show_left_home(&"scope")
+		_scope.open()
+		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed(&"tool_toggle"):
 		_next_tool()
 		get_viewport().set_input_as_handled()
@@ -548,6 +573,11 @@ func _handle_test_args() -> void:
 			SurveyMap.settings_changed()
 		elif arg == "--gpu-time":
 			_print_gpu_time_and_quit()
+		elif arg == "--has-scope":
+			SurveyMap.set_scope(true)
+		elif arg.begins_with("--scope"):
+			SurveyMap.set_scope(true)
+			_look_far.call_deferred(arg.trim_prefix("--scope").trim_prefix("=").split_floats(","))
 		elif arg == "--carry":
 			SurveyMap.set_staff(true)
 			_kit.mount(&"staff")
@@ -567,6 +597,11 @@ func _handle_test_args() -> void:
 			SurveyMap.set_heat_map(true)
 		elif arg.begins_with("--screenshot="):
 			_save_screenshot_and_quit(arg.trim_prefix("--screenshot="))
+
+
+func _look_far(way: PackedFloat64Array) -> void:
+	_scope.open()
+	_scope.look(rad_to_deg(wrapf(_scope._yaw - deg_to_rad(-way[0]), -PI, PI)), way[1] if way.size() > 1 else 0.0)
 
 
 ## Six pictures of what happens next, 0.08 s apart.

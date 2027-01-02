@@ -393,8 +393,10 @@ func _update_labels() -> void:
 				hint = ""
 		View.PACK:
 			_about.text = _about_pack()
-			if _kit.has_tripod():
-				hint = "[Click / Space / A]  %s      [R / X]  Turn it      [F / Y]  Put it on the tripod" % ("Put it down" if _kit.held != &"" else "Pick it up")
+			if not _kit.is_empty():
+				hint = "[Click / Space / A]  %s      [R / X]  Turn it" % ("Put it down" if _kit.held != &"" else "Pick it up")
+				if _pack_view.tool_here() != &"scope" and _kit.has_tripod():
+					hint += "      [F / Y]  Put it on the tripod"
 	var ways_out := "[I / B]  Close      [Tab / View]  %s" % TITLES[_last_page] if _view == View.PACK else "[Tab / View]  Close"
 	_hint.text = "%s      %s" % [hint, ways_out] if not hint.is_empty() else ways_out
 
@@ -406,7 +408,7 @@ func _about_pack() -> String:
 			SurveyMap.stakes_in_hand(), SurveyMap.settings.stake_capacity, SurveyMap.stakes_in_ground()]
 	if tool == &"":
 		return stakes
-	return "%s%s      •      %s" % [ToolKit.name_of(tool), ", on the tripod" if tool == _kit.mounted else "", stakes]
+	return "%s%s      •      %s" % [ToolKit.name_of(tool), ", on the tripod" if tool == _kit.mounted else ", to look through: V / D-pad down" if tool == &"scope" else "", stakes]
 
 
 # --- Input ------------------------------------------------------------------------------

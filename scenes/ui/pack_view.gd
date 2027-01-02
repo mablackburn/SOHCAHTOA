@@ -160,7 +160,7 @@ func turn() -> void:
 ## Put the tool here on the tripod.
 func mount() -> void:
 	var tool := tool_here()
-	if tool != &"" and kit.held == &"" and not _on_chest:
+	if kit.held == &"" and not _on_chest and ToolKit.goes_on_tripod(tool):
 		kit.mount(tool)
 	elif tool != &"":
 		_nudge = 1.0

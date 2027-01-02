@@ -37,6 +37,18 @@ enum SightFault { NONE = 0, MISSED = 2, OFF_LINE = 3, NARROW = 4, TOO_FAR = 5, D
 static func seeing_range(darkness: float, by_light: float, day: float, lit: float, unlit: float) -> float:
 	return lerpf(day, minf(lerpf(minf(unlit, lit), lit, by_light), day), darkness)
 
+
+## Where the eye would have to be to make something out as well without a scope that brings it `power` times
+## closer: that much nearer to it.
+static func brought_closer(at: Vector3, eye: Vector3, power: float) -> Vector3:
+	return at + (eye - at) / maxf(power, 1.0)
+
+
+## The field of view (degrees, top to bottom) that makes things look `times` as big as in one of `fov`.
+static func magnified_fov(fov: float, times: float) -> float:
+	return rad_to_deg(2.0 * atan(tan(deg_to_rad(fov) * 0.5) / maxf(times, 1.0)))
+
+
 ## In place of a sighted angle, when the clinometer wasn't used.
 const NOT_SIGHTED: float = NAN
 

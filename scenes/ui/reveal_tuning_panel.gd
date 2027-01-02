@@ -40,8 +40,10 @@ const TABS: Dictionary = {
 		{"property": "clinometer_rows", "label": "Clinometer: down", "min": 1.0, "max": 5.0, "step": 1.0, "unit": ""},
 		{"property": "groma_columns", "label": "Groma (stand-in): across", "min": 1.0, "max": 5.0, "step": 1.0, "unit": ""},
 		{"property": "groma_rows", "label": "Groma (stand-in): down", "min": 1.0, "max": 5.0, "step": 1.0, "unit": ""},
-		{"property": "scope_columns", "label": "Scope (stand-in): across", "min": 1.0, "max": 5.0, "step": 1.0, "unit": ""},
-		{"property": "scope_rows", "label": "Scope (stand-in): down", "min": 1.0, "max": 5.0, "step": 1.0, "unit": ""},
+		{"property": "scope_columns", "label": "Scope: across", "min": 1.0, "max": 5.0, "step": 1.0, "unit": ""},
+		{"property": "scope_rows", "label": "Scope: down", "min": 1.0, "max": 5.0, "step": 1.0, "unit": ""},
+		{"property": "scope_zoom", "label": "Scope: makes things look bigger", "min": 1.5, "max": 10.0, "step": 0.5, "unit": " x"},
+		{"property": "scope_reach", "label": "Scope: stakes show (and sight) further", "min": 1.0, "max": 4.0, "step": 0.25, "unit": " x"},
 	],
 	"Reveal": [
 		{"property": "full_reach", "label": "Full color past edge", "min": 0.0, "max": 20.0, "step": 0.5, "unit": " m"},
@@ -275,6 +277,8 @@ func _build() -> void:
 
 ## Switches for the stand-in tools. Called by the scene once there's a pack to put them in.
 func add_stand_ins(kit: ToolKit) -> void:
+	var scope := _add_check(_backpack_page, "Have the scope (nowhere to find it yet)", kit.owns(&"scope"), SurveyMap.set_scope)
+	kit.changed.connect(func() -> void: scope.set_pressed_no_signal(kit.owns(&"scope")))
 	for tool: StringName in ToolKit.TOOLS:
 		if ToolKit.TOOLS[tool]["stand_in"]:
 			var check := _add_check(_backpack_page, "Have the %s" % ToolKit.name_of(tool).to_lower(), kit.owns(tool),

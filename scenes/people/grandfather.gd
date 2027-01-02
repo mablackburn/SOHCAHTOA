@@ -67,6 +67,10 @@ const STAFF_REMARKS: Dictionary = {
 		"It's there, but who could see it in this dark? Light your torch and the white band will shine back at you, fifty metres off. Or work toward a lamp.",
 		"Too dark to see that one. Light your torch, or wait for morning."],
 }
+## What he says instead when it's too far off even with the scope.
+const TOO_FAR_WITH_SCOPE: Array[String] = [
+	"That's too far, even with the scope on the alidade! It doubles what your eyes can do, and there it ends. Go closer, or put another stake in between.",
+	"Too far off again, scope or no scope. Put a stake in between."]
 ## What he says instead about slopes once the player has the clinometer.
 const SLOPE_WITH_TOOL: Array[String] = [
 	"That's a slope, and you only read the chain! Look back with the clinometer, and the extra comes off.",
@@ -151,6 +155,8 @@ var is_over_river: Callable
 var is_at_river: Callable
 ## func() -> bool: whether it's a time to rest until morning.
 var can_rest: Callable
+## func() -> bool: whether the alidade sees further because the scope is in the pack too.
+var has_scope_on: Callable
 
 var _fault_counts: Dictionary = {}  # SurveyMath.ReadingFault -> int
 var _hanging_count: int = 0
@@ -367,6 +373,7 @@ func notes(tool: StringName) -> Array[String]:
 			[_staff_counts.has(SurveyMath.SightFault.OFF_LINE), "Shuffle until the near one covers the far one."],
 			[_staff_counts.has(SurveyMath.SightFault.NARROW), "Go well to one side for the second line, so they cross clearly."],
 			[_staff_counts.has(SurveyMath.SightFault.TOO_FAR), "Past eighty metres or so, a stake is too small to make out."],
+			[_told.has(&"scope"), "With the scope in my pack, twice that."],
 			[_staff_counts.has(SurveyMath.SightFault.DARK), "At night: light the torch, and the bands show fifty metres off."],
 			[told > 1, "The grand ones are all brass. This one's just as true."],
 			[told > 2, "One line and one chain length will place a stake too."]]
@@ -424,6 +431,11 @@ func on_staff_sighted(fault: SurveyMath.SightFault) -> void:
 		return
 	var count: int = _staff_counts.get(fault, 0)
 	_staff_counts[fault] = count + 1
+	if fault == SurveyMath.SightFault.TOO_FAR and has_scope_on.is_valid() and has_scope_on.call():
+		# The first time it's the scope, he says so, whatever he has said about plain eyes.
+		_remark(TOO_FAR_WITH_SCOPE, _told.get(&"scope", 0))
+		_told[&"scope"] = _told.get(&"scope", 0) + 1
+		return
 	_remark(STAFF_REMARKS[fault], count)
 
 

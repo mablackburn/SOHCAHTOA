@@ -1,10 +1,10 @@
 class_name ToolKit
 extends Node
 ## Which tools the player has with them, and which are at Grandfather's (DESIGN.md, "The backpack").
-## Every tool goes on the same tripod, which comes with the first one found; `mounted` is the one on it
-## now. Stakes, tripod and chain have their own places on the pack and take up no room, so they aren't here.
+## Every tool but the scope, which is held in the hand, goes on the same tripod, which comes with the first
+## one found; `mounted` is the one on it now. Stakes, tripod and chain have their own places on the pack and take up no room, so they aren't here.
 ##
-## SurveyMap.staff and SurveyMap.height_tool say whether a tool has been found. A found tool goes in the pack
+## SurveyMap.staff, SurveyMap.height_tool and SurveyMap.scope say whether a tool has been found. A found tool goes in the pack
 ## if there's any way to fit it, and otherwise in the chest at Grandfather's. None is ever lost.
 ## The tool on the tripod keeps its squares in the pack.
 
@@ -16,10 +16,10 @@ signal sent_home(tool: StringName)
 ## Every tool there is. "size": the names of the settings for its columns and rows. Stand-ins do nothing:
 ## they're switched on in the tuning panel, to feel how tight the pack is with more tools than there are yet.
 const TOOLS: Dictionary = {
-	&"staff": {"name": "Alidade", "size": ["alidade_columns", "alidade_rows"], "stand_in": false},
-	&"clinometer": {"name": "Clinometer", "size": ["clinometer_columns", "clinometer_rows"], "stand_in": false},
-	&"groma": {"name": "Groma (stand-in)", "size": ["groma_columns", "groma_rows"], "stand_in": true},
-	&"scope": {"name": "Scope (stand-in)", "size": ["scope_columns", "scope_rows"], "stand_in": true},
+	&"staff": {"name": "Alidade", "size": ["alidade_columns", "alidade_rows"], "stand_in": false, "tripod": true},
+	&"clinometer": {"name": "Clinometer", "size": ["clinometer_columns", "clinometer_rows"], "stand_in": false, "tripod": true},
+	&"groma": {"name": "Groma (stand-in)", "size": ["groma_columns", "groma_rows"], "stand_in": true, "tripod": true},
+	&"scope": {"name": "Scope", "size": ["scope_columns", "scope_rows"], "stand_in": false, "tripod": false},
 }
 const CHEST_SIZE := Vector2i(5, 4)
 
@@ -48,9 +48,11 @@ func _ready() -> void:
 	_sizes = _all_sizes()
 	SurveyMap.staff_changed.connect(_set_found.bind(&"staff"))
 	SurveyMap.height_tool_changed.connect(func(on: bool) -> void: _set_found(on, &"clinometer"))
+	SurveyMap.scope_changed.connect(_set_found.bind(&"scope"))
 	SurveyMap.changed.connect(_on_survey_changed)
 	_set_found(SurveyMap.staff, &"staff")
 	_set_found(SurveyMap.height_tool, &"clinometer")
+	_set_found(SurveyMap.scope, &"scope")
 
 
 static func size_of(tool: StringName) -> Vector2i:
@@ -66,14 +68,27 @@ func owns(tool: StringName) -> bool:
 	return pack.has(tool) or home.has(tool) or tool == held
 
 
-## The tripod came with the first tool.
+## Whether the player has it with them, in the pack.
+func carries(tool: StringName) -> bool:
+	return pack.has(tool) or tool == held
+
+
+func is_empty() -> bool:
+	return pack.places.is_empty() and home.places.is_empty() and held == &""
+
+
+static func goes_on_tripod(tool: StringName) -> bool:
+	return TOOLS.has(tool) and TOOLS[tool]["tripod"]
+
+
+## The tripod came with the first tool that goes on it.
 func has_tripod() -> bool:
-	return not (pack.places.is_empty() and home.places.is_empty() and held == &"")
+	return TOOLS.keys().any(func(tool: StringName) -> bool: return goes_on_tripod(tool) and owns(tool))
 
 
 ## Put a tool that's in the pack on the tripod.
 func mount(tool: StringName) -> void:
-	if pack.has(tool) and tool != mounted:
+	if pack.has(tool) and goes_on_tripod(tool) and tool != mounted:
 		mounted = tool
 		mounted_changed.emit()
 		changed.emit()
@@ -115,8 +130,9 @@ func _tell_sent() -> void:
 ## The tripod always has something on it if there's anything in the pack for it.
 func _settle() -> void:
 	var before := mounted
-	if not pack.has(mounted) and mounted != held or mounted == &"":
-		mounted = pack.tools()[0] if not pack.places.is_empty() else &""
+	if not goes_on_tripod(mounted) or not carries(mounted):
+		var fitting := pack.tools().filter(goes_on_tripod)
+		mounted = fitting[0] if not fitting.is_empty() else &""
 	if mounted != before:
 		mounted_changed.emit()
 	changed.emit()
@@ -169,6 +185,10 @@ func save_state() -> Dictionary:
 ## A game saved before there was a pack has nothing here: what was found is in the pack already, put there
 ## when the survey loaded.
 func load_state(state: Dictionary) -> void:
+	# A game saved while the scope was only a stand-in: it's a real one now.
+	if (state.get("pack", {}) as Dictionary).has(&"scope") or (state.get("home", {}) as Dictionary).has(&"scope") or state.get("held", &"") == &"scope":
+		if not SurveyMap.scope:
+			SurveyMap.set_scope(true)
 	_just_sent.clear()
 	if state.is_empty():
 		return

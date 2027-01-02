@@ -7,7 +7,8 @@ extends Node3D
 ##
 ## Stand it at a stake, or on open ground, and look along it. Shuffle until two things sit on
 ## the thread together, one behind the other, and "use" writes the line down (driving a stake
-## where the staff stands, if there's none). There's no scope: the player judges by eye. Nothing
+## where the staff stands, if there's none). With the scope in the pack as well, it sees twice as far
+## (power()). Either way the player judges by eye. Nothing
 ## here says whether a sighting is right; the land coming back does (and Grandfather explains).
 
 signal prompt_changed(text: String)
@@ -59,6 +60,7 @@ var rig: CameraRig
 ## Ground height at (x, z).
 var ground_height: Callable
 var torch: Torch
+var kit: ToolKit
 
 ## Whether it's in the player's hands (taken out of the backpack).
 var active: bool = false:
@@ -88,6 +90,7 @@ var aside: bool = false:
 var _state: State = State.AWAY
 var _tripod := Tripod.new()
 var _thread: StandardMaterial3D
+var _clear_eye := CameraAttributesPractical.new()  # without the far blur
 var _stand := Vector3.ZERO  # on the ground, under its middle
 var _first_stand := Vector3.ZERO
 var _station: int = -1  # the stake it stands at, or -1 while it stands on open ground
@@ -189,7 +192,7 @@ func _process(delta: float) -> void:
 		_ease = minf(_ease + delta / EASE_TIME, 1.0)
 		_thread.albedo_color = THREAD.lerp(NIGHT_THREAD, DayNight.darkness_now)
 		var stick := Input.get_vector(&"camera_left", &"camera_right", &"camera_up", &"camera_down")
-		stick *= stick.length() * aim_stick_speed * delta
+		stick *= stick.length() * aim_stick_speed * delta / power()
 		look(stick.x, -stick.y * _vertical_sign())
 		if _noted_left > 0.0:
 			_noted_left -= delta
@@ -203,7 +206,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	var motion := event as InputEventMouseMotion
 	if motion != null and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		look(motion.screen_relative.x * aim_sensitivity, -motion.screen_relative.y * aim_sensitivity * _vertical_sign())
+		var by := motion.screen_relative * aim_sensitivity / power()
+		look(by.x, -by.y * _vertical_sign())
 		return
 	# With the cursor free, a click belongs to the game (it captures the mouse again).
 	if event is InputEventMouseButton and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
@@ -238,7 +242,15 @@ func stand() -> Vector3:
 	return _stand
 
 
-## How far off a stake or a stone in this place can be made out now. At night that takes a lamp by it, or the
+## How many times closer things are through it: settings.scope_reach with the scope in the pack too, else 1.
+## All distances for making things out are then that much shorter (SurveyMath.brought_closer).
+func power() -> float:
+	if kit != null and kit.carries(&"scope") and kit.carries(&"staff"):
+		return maxf(SurveyMap.settings.scope_reach, 1.0)
+	return 1.0
+
+
+## How far off a stake or a stone in this place can be made out now by eye. At night that takes a lamp by it, or the
 ## player's torch, which its painted band throws back.
 func sees_to(at: Vector3) -> float:
 	var dark := DayNight.darkness_now
@@ -261,7 +273,8 @@ func shows(at: Vector3, eye: Vector3) -> float:
 
 
 ## Everything that could be sighted from here: {"station": index or -1, "spot": landmark or -1,
-## "at": its foot}. Only what's in `reach` (0 = as far as can be made out now) and not hidden behind something.
+## "at": its foot}. Only what's in `reach` by eye, which power() multiplies (0 = as far as can be made out
+## now), and not hidden behind something.
 func _sightable(reach: float = 0.0) -> Array[Dictionary]:
 	var found: Array[Dictionary] = []
 	for i: int in SurveyMap.station_count():
@@ -276,9 +289,9 @@ func _sightable(reach: float = 0.0) -> Array[Dictionary]:
 func _can_see(thing: Dictionary, reach: float) -> bool:
 	var at: Vector3 = thing["at"]
 	var distance := SurveyMath.ground_distance(at, _stand)
-	if distance < 0.5 or distance > (reach if reach > 0.0 else sees_to(at)):
+	if distance < 0.5 or distance / power() > (reach if reach > 0.0 else sees_to(at)):
 		return false
-	if SurveyMap.seen_through_white(at, _stand) < 0.1:
+	if SurveyMap.seen_through_white(at, SurveyMath.brought_closer(at, _stand, power())) < 0.1:
 		return false
 	var query := PhysicsRayQueryParameters3D.create(_stand + Vector3(0, EYE_HEIGHT, 0), at + Vector3(0, SurveyMap.MARK_HEIGHT, 0), 1 | Lamp.SIGHT_LAYER)
 	return get_world_3d().direct_space_state.intersect_ray(query).is_empty()
@@ -363,7 +376,9 @@ func _place() -> void:
 	var view := Transform3D(Basis.from_euler(Vector3(deg_to_rad(_pitch), _yaw, 0.0)), eye)
 	var t := smoothstep(0.0, 1.0, _ease)
 	_camera.global_transform = _start.interpolate_with(view, t)
-	_camera.fov = lerpf(rig.camera.fov, VIEW_FOV, t)
+	# With the scope, what's twice as far off looks as big as it would without, and isn't blurred.
+	_camera.fov = lerpf(rig.camera.fov, SurveyMath.magnified_fov(VIEW_FOV, power()), t)
+	_camera.attributes = _clear_eye if power() > 1.0 else null
 
 
 ## The tripod and bar, the slit (two brass strips) at the near end, and the frame with its thread at

@@ -23,6 +23,7 @@ const FADE_SECONDS: float = 0.6
 var player: Player
 var environment: Environment
 var staff: SightingStaff
+var scope: Scope
 ## Whether going back can be offered now (no tool being looked through, nobody being talked to).
 var can_offer: Callable
 
@@ -34,6 +35,7 @@ var _lost_for: float = 0.0
 var _held: float = 0.0
 var _going: bool = false
 var _check_in: float = 0.0
+var _power: float = 1.0  # of the scope, last frame
 ## For each thing in FADES, by instance id: [where it was, whether that's land that shows].
 var _on_shown_land: Dictionary = {}
 var _sheet := ColorRect.new()
@@ -133,14 +135,22 @@ func _process(delta: float) -> void:
 	environment.fog_enabled = _thickness > 0.005
 	environment.fog_density = _thickness
 	environment.fog_sky_affect = _thickness
+	# Through the scope, or the alidade with it, everything is made out as if it were that much nearer.
+	var looking := scope != null and scope.is_open()
+	var power := scope.power() if looking else staff.power() if staff != null and staff.is_open() else 1.0
+	if power > 1.0 or _power > 1.0:
+		RenderingServer.global_shader_parameter_set(&"reveal_haze_start", s.haze_start * power)
+		RenderingServer.global_shader_parameter_set(&"reveal_haze_end", s.haze_end * power)
+	_power = power
 	# Measured from the camera, so the player never sinks into it themselves.
-	var behind := player.view.camera.global_position.distance_to(player.global_position) if player.view != null else 0.0
-	environment.fog_depth_begin = behind + s.white_fog_distance * 0.2
-	environment.fog_depth_end = behind + s.white_fog_distance
+	var behind := 0.0 if looking else player.view.camera.global_position.distance_to(player.global_position) if player.view != null else 0.0
+	environment.fog_depth_begin = behind + s.white_fog_distance * 0.2 * power
+	environment.fog_depth_end = behind + s.white_fog_distance * power
 
-	var eye := staff.stand() if staff != null and staff.is_open() else player.global_position
+	var here := staff.stand() if staff != null and staff.is_open() else player.global_position
 	for thing: Node in get_tree().get_nodes_in_group(FADES):
 		var at := (thing as Node3D).global_position
+		var eye := SurveyMath.brought_closer(at, here, power)
 		var known: Array = _on_shown_land.get(thing.get_instance_id(), [])
 		if not known.is_empty():
 			var amount := SurveyMap.fades_to(at, eye)

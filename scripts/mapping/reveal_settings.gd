@@ -189,6 +189,11 @@ extends Resource
 @export_range(1, 5, 1) var groma_rows: int = 2
 @export_range(1, 5, 1) var scope_columns: int = 3
 @export_range(1, 5, 1) var scope_rows: int = 1
+## How many times bigger things look through the scope.
+@export_range(1.5, 10.0, 0.5) var scope_zoom: float = 4.0
+## How many times as far off stakes, stones and people can be made out through it, and sighted with the alidade
+## when both are in the pack.
+@export_range(1.0, 4.0, 0.25) var scope_reach: float = 2.0
 
 @export_group("Movement")
 ## Metres per second: walking normally, holding "sprint", and holding "walk slowly" (a stick

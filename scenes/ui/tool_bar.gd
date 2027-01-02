@@ -10,10 +10,14 @@ var _chain_prompt: String = ""
 var _staff_prompt: String = ""
 var _bag_prompt: String = ""
 var _interaction: String = ""
+var _scope_prompt: String = ""  # while it's raised, the only one
 
 
 ## Call once with the tools and the stake bag.
-func setup(chain: MeasuringChain, bag: StakeBag, staff: SightingStaff) -> void:
+func setup(chain: MeasuringChain, bag: StakeBag, staff: SightingStaff, scope: Scope) -> void:
+	scope.prompt_changed.connect(func(text: String) -> void:
+		_scope_prompt = text
+		_show_prompts())
 	staff.prompt_changed.connect(func(text: String) -> void:
 		_staff_prompt = text
 		_show_prompts())
@@ -27,9 +31,20 @@ func setup(chain: MeasuringChain, bag: StakeBag, staff: SightingStaff) -> void:
 
 ## A tool was found that there's no room for in the pack.
 func show_sent_home(tool: StringName) -> void:
-	_notice.text = "No room in your pack. The %s has gone to the chest by Grandfather, in the square." % ToolKit.name_of(tool).to_lower()
+	_notify("No room in your pack. The %s has gone to the chest by Grandfather, in the square." % ToolKit.name_of(tool).to_lower())
+
+
+## The player wants to use a tool they left behind.
+func show_left_home(tool: StringName) -> void:
+	_notify("Your %s is in the chest by Grandfather, in the square." % ToolKit.name_of(tool).to_lower())
+
+
+func _notify(text: String) -> void:
+	_notice.text = text
 	_notice.visible = true
-	get_tree().create_timer(8.0).timeout.connect(func() -> void: _notice.visible = false)
+	get_tree().create_timer(8.0).timeout.connect(func() -> void:
+		if _notice.text == text:
+			_notice.visible = false)
 
 
 ## What the "use" button would do with a person or thing in reach ("" for nothing). It
@@ -62,7 +77,11 @@ func _ready() -> void:
 	add_child(_notice)
 
 	_help = Label.new()
-	_help.text = "Move: WASD / left stick   •   Camera: mouse / right stick   •   Sprint: Shift / click left stick   •   Slowly: Ctrl / RB\nTab / View button: map, journal   •   I / D-pad up: backpack   •   Q / Y: next tool   •   G / X: pull up a stake   •   T / D-pad right: torch   •   Esc / Menu: game menu"
+	_help.text = "Move: WASD / left stick   •   Camera: mouse / right stick   •   Sprint: Shift / click left stick   •   Slowly: Ctrl / RB\nTab / View button: map, journal   •   I / D-pad up: backpack   •   Q / Y: next tool   •   G / X: pull up a stake   •   T / D-pad right: torch%s   •   Esc / Menu: game menu"
+	var all_help := _help.text
+	var show_help := func(has_scope: bool) -> void: _help.text = all_help % ("   •   V / D-pad down: scope" if has_scope else "")
+	show_help.call(SurveyMap.scope)
+	SurveyMap.scope_changed.connect(show_help)
 	_help.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	_help.offset_left = 12.0
 	_help.offset_top = 10.0
@@ -79,6 +98,9 @@ func _style(label: Label, size: int) -> void:
 
 
 func _show_prompts() -> void:
+	if not _scope_prompt.is_empty():
+		_prompt.text = _scope_prompt
+		return
 	var lines: PackedStringArray = []
 	var tool_prompt := _chain_prompt if _staff_prompt.is_empty() else _staff_prompt
 	var use_prompt := tool_prompt if _interaction.is_empty() else "[E / A]  %s" % _interaction

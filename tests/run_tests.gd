@@ -66,6 +66,11 @@ func _test_seeing_range() -> void:
 	_check(is_equal_approx(SurveyMath.seeing_range(1.0, 0.0, 80.0, 50.0, 20.0), 20.0), "at night without one, a chain's length")
 	_check(SurveyMath.seeing_range(0.5, 0.0, 80.0, 50.0, 20.0) < 80.0, "at dusk, less than by day")
 	_check(is_equal_approx(SurveyMath.seeing_range(1.0, 1.0, 40.0, 50.0, 20.0), 40.0), "a light never beats daylight")
+	var near := SurveyMath.brought_closer(Vector3(160, 2, 0), Vector3.ZERO, 2.0)
+	_check(near.is_equal_approx(Vector3(80, 1, 0)), "a scope of 2 makes 160 m count as 80 m")
+	_check(SurveyMath.brought_closer(Vector3(160, 2, 0), Vector3(5, 0, 0), 1.0).is_equal_approx(Vector3(5, 0, 0)), "no scope leaves the eye where it is")
+	var half := tan(deg_to_rad(SurveyMath.magnified_fov(40.0, 2.0)) * 0.5)
+	_check(is_equal_approx(half * 2.0, tan(deg_to_rad(20.0))), "twice as big shows half as much")
 
 
 func _check(condition: bool, description: String) -> void:
