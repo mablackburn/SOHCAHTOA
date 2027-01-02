@@ -208,6 +208,8 @@ func _show(thing: Node, amount: float) -> void:
 func go_back() -> void:
 	if not _last_shown.is_finite():
 		return
+	if SurveyMap.distance_from_shown_land(_last_shown) > 0.0:
+		_last_shown = home  # that land doesn't show any more
 	fade_through(func() -> void:
 		went_back.emit()  # puts the tools away before the player goes
 		player.clear_leash()
