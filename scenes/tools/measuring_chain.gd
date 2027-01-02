@@ -8,10 +8,11 @@ extends Node3D
 ## - Use it at a stake or town landmark to hook one end there.
 ## - Walk away: the chain pays out behind you and drags on the ground. You can't walk
 ##   farther than its length from where it's hooked.
-## - It hooks to a ring on the stake or marker and hangs between there and your hand.
+## - Its end ring goes over the red point on top of the stake or marker, and it hangs between there and your hand.
 ## - It catches on trees, walls and buildings: walk round one and the chain wraps round
 ##   it (walk back the way you came to unwrap it).
-## - Hold "pull" to pull it tight (you stop walking while you pull).
+## - Hold "pull" to pull it tight (you stop walking while you pull). In Explore mode it's always tight
+##   (SurveyMap.chain_keeps_tight), and there's no pulling.
 ## - Use it again to read the chain: at another stake, or on open ground to drive a new
 ##   stake (if there's one left in the StakeBag). The reading goes into the field book, and the chain stays hooked at the stake
 ##   you just reached, ready for the next leg. Use it at the hooked stake to unhook.
@@ -91,6 +92,7 @@ var _bend_normals: Array[Vector3] = []
 var _links := MultiMeshInstance3D.new()
 var _tags := MultiMeshInstance3D.new()
 var _loops := MultiMeshInstance3D.new()
+var _ring := MeshInstance3D.new()  # on its end, over the red point
 var _prompt: String = ""
 ## While sighting: the stake the clinometer stands at, and whether the chain was tight.
 var _sight_target: int = -1
@@ -132,6 +134,16 @@ func _ready() -> void:
 	_loops.multimesh = _make_multimesh(loop_mesh, 16)
 	add_child(_loops)
 
+	var ring_mesh := TorusMesh.new()
+	ring_mesh.inner_radius = 0.03
+	ring_mesh.outer_radius = 0.05
+	ring_mesh.rings = 16
+	ring_mesh.ring_segments = 6
+	ring_mesh.material = iron
+	_ring.mesh = ring_mesh
+	_ring.visible = false
+	add_child(_ring)
+
 	SurveyMap.changed.connect(_on_survey_changed)
 
 
@@ -162,6 +174,7 @@ func unhook() -> void:
 	if player != null:
 		player.clear_leash()
 		player.can_move = true
+	_ring.visible = false
 	_links.multimesh.visible_instance_count = 0
 	_tags.multimesh.visible_instance_count = 0
 	_update_prompt()
@@ -260,9 +273,9 @@ func _record(target: int, tight: bool, sight_angle: float) -> void:
 		hanging_triangle_closed.emit()
 
 
-## Tight if the player is pulling, or has walked out the chain's whole length.
+## Tight if the player is pulling, or has walked out the chain's whole length. Always, in Explore mode.
 func is_tight() -> bool:
-	return pulling or _remaining_slack() < 0.1
+	return SurveyMap.chain_keeps_tight() or pulling or _remaining_slack() < 0.1
 
 
 func _physics_process(_delta: float) -> void:
@@ -278,7 +291,7 @@ func _physics_process(_delta: float) -> void:
 		_loops.multimesh.visible_instance_count = 0
 		_draw_chain(SurveyMap.positions[_sight_target] + Vector3(0, SurveyMap.HOOK_HEIGHT, 0), _sight_tight)
 		return
-	pulling = Input.is_action_pressed(&"chain_pull")
+	pulling = Input.is_action_pressed(&"chain_pull") and not SurveyMap.chain_keeps_tight()
 	player.can_move = not pulling
 
 	var hand := player.hand_position()
@@ -322,8 +335,7 @@ func _on_survey_changed() -> void:
 		unhook()
 
 
-## The ring on the stake or marker that the chain hooks on.
-
+## The red point on the stake or marker, which the chain's end ring goes over.
 func _hook_point(station: int) -> Vector3:
 	return SurveyMap.positions[station] + Vector3(0, SurveyMap.HOOK_HEIGHT, 0)
 
@@ -396,6 +408,8 @@ func _is_clear(from: Vector3, to: Vector3) -> bool:
 ## from; pulled tight it runs nearly straight. It never drops below GROUND_CLEARANCE.
 ## other_hand: where it goes on to after the first hand, if it's held in both.
 func _draw_chain(hand: Vector3, tight: bool, other_hand: Vector3 = Vector3.INF) -> void:
+	_ring.visible = true
+	_ring.position = _hook_point(anchor)
 	var points := PackedVector3Array([_hook_point(anchor)])
 	points.append_array(PackedVector3Array(_bends))
 	points.append(hand)
@@ -466,7 +480,9 @@ func _update_prompt() -> void:
 			var action := "[E / A]  Read the chain at this stake"
 			if here < 0:
 				action = "[E / A]  Drive a stake and read the chain" if have_stake else "No stakes left to drive"
-			text = "%s      [Hold right mouse / RT]  Pull tight" % action
+			text = action
+			if not SurveyMap.chain_keeps_tight():
+				text += "      [Hold right mouse / RT]  Pull tight"
 			if _can_sight():
 				text += "      [R / LB]  Look back with the clinometer"
 	if text != _prompt:

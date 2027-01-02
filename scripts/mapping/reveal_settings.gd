@@ -24,6 +24,9 @@ extends Resource
 @export_range(0.0, 3.0, 0.05) var link_reach_scale: float = 1.0
 ## The measuring chain's length: you can't walk farther than this from where it's hooked.
 @export_range(1.0, 100.0, 1.0) var chain_length: float = 20.0
+## Explore mode: the chain is always tight, so there's no pulling it before reading it. Cartographer mode
+## always leaves that to the player.
+@export var explore_keeps_tight: bool = true
 ## A reading counts as a good measurement if it's within this percent of the true
 ## horizontal distance, at any length (0.5% = "1 in 200"). A chain laid along a slope
 ## reads long, so this also sets the steepest ground the chain can measure:

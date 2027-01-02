@@ -94,12 +94,17 @@ const ABOUT_CHAIN: Array[String] = [
 	CHAIN,
 	"Pull it tight before you read it, and keep it clear of corners. A loose chain measures its own droop.",
 	"It can't manage a hill by itself. Laid up a slope it measures the slope, and that's longer than the ground on a map."]
+## The same, when it's always tight (Explore mode).
+const ABOUT_TIGHT_CHAIN: Array[String] = [
+	CHAIN,
+	"It hooks over the red point. Every stake and stone has the same one, right over its middle, so you're always measuring from middle to middle. Just keep it clear of corners: bent round one, it measures the way round.",
+	"It can't manage a hill by itself. Laid up a slope it measures the slope, and that's longer than the ground on a map."]
 const ABOUT_STAFF: Array[String] = [
 	"Look through the slit and shuffle until two things sit on the thread, the near one right in front of the far one. Then you're in line with both, however far off they are.",
 	"The grand ones lie on a drawing table, all brass. Yours has ploughed fields, and it's just as true.",
 	"One line and one chain length will place a stake too. You don't always need two of the same."]
 const ABOUT_CLINOMETER: Array[String] = [
-	"Pull the chain tight, stand the clinometer at your stake, and look back at the white band on the other one. Read the slope, take off the extra, and a hill's no worse than a field.",
+	"Run the chain from one stake to the next, stand the clinometer at your end, and look back at the white band on the other one. Read the slope, take off the extra, and a hill's no worse than a field.",
 	"Why's the band as high as the tripod? So your eye runs level with the ground, up the hill or down it. Look at the top of the stake instead and you've measured a steeper hill than the one you're on.",
 	"What you measured up there before is still wrong, mind. Measure it again."]
 const DRAWS_IT: String = " Here, I'll draw it for you."
@@ -289,7 +294,7 @@ func choose(id: StringName) -> void:
 		&"stones": said.emit(STONES)
 		&"hills": said.emit(HILLS)
 		&"river": _tell(id, ABOUT_RIVER)
-		&"chain": _tell(id, ABOUT_CHAIN)
+		&"chain": _tell(id, ABOUT_TIGHT_CHAIN if SurveyMap.chain_keeps_tight() else ABOUT_CHAIN)
 		&"staff": _tell(id, ABOUT_STAFF)
 		&"clinometer": _tell(id, ABOUT_CLINOMETER)
 		&"tools":
@@ -346,11 +351,13 @@ func _about_stake(station: int) -> String:
 ## and only what he has really told them.
 func notes(tool: StringName) -> Array[String]:
 	var told: int = _told.get(tool, 0)
+	var kept := SurveyMap.chain_keeps_tight()
 	var list: Array[Array] = []  # [whether it has come up, the note]
 	match tool:
 		&"chain": list = [
 			[told > 0 or _advised_for >= 0, "An old well chain. The brass tags are for counting how deep."],
-			[_fault_counts.has(SurveyMath.ReadingFault.SLACK) or told > 1, "Pull it tight to read it. Loose, it measures its own droop."],
+			[kept and told > 1, "It hooks over the red point, right over a stake's middle."],
+			[not kept and (_fault_counts.has(SurveyMath.ReadingFault.SLACK) or told > 1), "Pull it tight to read it. Loose, it measures its own droop."],
 			[_fault_counts.has(SurveyMath.ReadingFault.BENT) or told > 1, "Keep it off corners. Bent, it measures the way round."],
 			[_fault_counts.has(SurveyMath.ReadingFault.SLOPE) or told > 2, "Up a hill it measures the slope. Too long for a map."],
 			[_told.has(&"fixing"), "Measure from two places I'm sure of: only one spot it can be."],

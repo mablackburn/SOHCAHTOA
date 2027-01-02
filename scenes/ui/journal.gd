@@ -19,8 +19,10 @@ const HINTS: Dictionary = {
 	View.JOURNAL: "[A D / left stick]  Turn the page",
 	View.MAP: "[Wheel / D-pad]  Zoom      [Drag / left stick]  Move      [Middle click / R3]  Whole map",
 }
+## In the chain's hint, unless it's always tight.
+const PULL_HINT: String = "      Hold right mouse / RT  pull it tight"
 const TOOL_HINTS: Dictionary = {
-	&"chain": "The chain:   Q / Y  take it out      E / A  hook it, drive a stake, read it      Hold right mouse / RT  pull it tight      G / X  pull up a stake",
+	&"chain": "The chain:   Q / Y  take it out      E / A  hook it, drive a stake, read it%s      G / X  pull up a stake",
 	&"staff": "The alidade:   Q / Y  take it out      E / A  stand it, then write down the line      WASD / left stick  shuffle      R / LB  step back",
 	&"clinometer": "The clinometer, with the chain hooked:   R / LB  look back with it at the other stake      Mouse / stick  aim      E / A  read the angle",
 }
@@ -376,6 +378,8 @@ func _update_labels() -> void:
 	match _view:
 		View.JOURNAL:
 			_about.text = TOOL_HINTS[_page]
+			if _page == &"chain":
+				_about.text %= "" if SurveyMap.chain_keeps_tight() else PULL_HINT
 			if _tools().size() < 2:
 				hint = ""
 		View.PACK:

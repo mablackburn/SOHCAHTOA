@@ -200,6 +200,7 @@ func _build() -> void:
 			SurveyMap.set_founding_drawn, SurveyMap.founding_drawn_changed)
 	_add_check(pages["Survey"], "Cartographer mode (every triangle side must be measured)", SurveyMap.cartographer_mode,
 			SurveyMap.set_cartographer_mode, SurveyMap.cartographer_mode_changed)
+	_add_setting_check(pages["Survey"], "The chain is always tight in Explore mode", "explore_keeps_tight")
 
 	_note(pages["Distance"], "Stakes and stones always fade out near 80 m, as far as the alidade can sight.\nThe haze clears as the map is completed (try it with \"Test the sky at\" in\nthe Sky tab). Blank paper never takes it.")
 

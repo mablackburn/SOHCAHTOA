@@ -90,7 +90,9 @@ func _update_stakes() -> void:
 		# Each leans its own way a little, as loose things in a pocket do.
 		stake.rotation = Vector3(spot.y, 0.0, -spot.x) * 1.2
 		_rod(stake, STAKE_RADIUS, STAKE_LENGTH, RED, Vector3.ZERO)
-		_rod(stake, STAKE_RADIUS * 1.15, 0.035, Color(0.98, 0.97, 0.93), Vector3(0, STAKE_LENGTH * 0.5 - 0.06, 0))
+		_rod(stake, STAKE_RADIUS * 1.15, 0.035, Color(0.98, 0.97, 0.93), Vector3(0, STAKE_LENGTH * 0.5 - 0.075, 0))
+		_rod(stake, STAKE_RADIUS * 1.35, 0.014, BRASS, Vector3(0, STAKE_LENGTH * 0.5, 0))
+		_rod(stake, STAKE_RADIUS * 0.5, 0.06, RED, Vector3(0, STAKE_LENGTH * 0.5 + 0.035, 0))
 		_stakes.add_child(stake)
 	for k: int in _stakes.get_child_count():
 		(_stakes.get_child(k) as Node3D).visible = k < left

@@ -15,8 +15,9 @@ func heading() -> String:
 
 
 func captions() -> Array[String]:
+	var then := "and drive another." if SurveyMap.chain_keeps_tight() else "drive another, and pull the chain tight."
 	return [
-		"1.  Hook the chain to one stake, walk up (or down) the hill, drive another, and pull the chain tight.",
+		"1.  Hook the chain to one stake, walk up (or down) the hill, " + then,
 		"2.  Look back with the clinometer. It stands as high as the white band, so your eye runs level with the slope.",
 		"3.  Put the cross-wires right on the white band. The string hangs straight down, and shows how steep it is.",
 		"4.  A hump between them? Put a stake on top, and measure down each side."]
@@ -86,7 +87,9 @@ func _draw_sight() -> void:
 	var middle := Vector2(128, 82)
 	var radius := 76.0
 	draw_circle(middle, radius, Color(1, 1, 1, 0.35))
-	draw_rect(Rect2(middle - Vector2(8, 14), Vector2(16, 74)), RED)
+	draw_colored_polygon(PackedVector2Array([middle + Vector2(-6, -38), middle + Vector2(-2, -68), middle + Vector2(2, -68), middle + Vector2(6, -38)]), RED)
+	draw_rect(Rect2(middle - Vector2(10, 40), Vector2(20, 5)), BRASS)
+	draw_rect(Rect2(middle - Vector2(8, 35), Vector2(16, 95)), RED)
 	draw_rect(Rect2(middle - Vector2(8, 9), Vector2(16, 18)), Color.WHITE)
 	draw_line(middle - Vector2(radius, 0), middle + Vector2(radius, 0), INK, 1.8, true)
 	draw_line(middle - Vector2(0, radius), middle + Vector2(0, radius), INK, 1.8, true)

@@ -60,10 +60,10 @@ Time passes, so the island never feels like something mapped in one afternoon. A
 
 The first tool is a **20 m chain** (metal links, a brass tally tag every 2 m). **It was never meant for map making.** It's the town's old well chain, made to drop straight down and find how deep the water is; in the emergency it does the job, but only on flat ground. (**Decided:** an improvised tool. **Proposed:** the well chain.) It works like a real surveyor's chain:
 
-1. The player **hooks** one end of the chain to the top of a stake or a founding marker.
+1. The player **hooks** one end of the chain over the red point on top of a stake, a founding marker or a survey stone. They all have the same top, so it's plain what the chain can be measured from (**decided**).
 2. They walk away. The chain pays out behind them, hanging between the marker and their hand (never down at ground level). It's a physical tether: **they can't walk more than 20 m from where it's hooked.**
 3. The chain **catches on trees, walls and buildings**. Walk round one and it wraps round it; walk back the way you came to unwrap it.
-4. They **pull the chain tight** (hold a button; they stop walking while pulling).
+4. They **pull the chain tight** (hold a button; they stop walking while pulling). **In Explore mode the chain is always tight by itself (decided)**, so this step is only in Cartographer mode.
 5. They **read the chain**: at another stake, or on open ground, driving a new stake. The reading goes into the field book. The chain stays hooked at the stake just reached, ready for the next leg.
 
 **In the hands (decided):** the chain is in the player's real hands, with what isn't paid out hanging in a coil from one fist, smaller the more is out. The hand nearer the chain pays it out. Pulling tight, they turn to face it, lean back and pull with both. How it looks never changes a reading.
@@ -76,7 +76,7 @@ The game follows real cartography. **When the player does something wrong, the m
 
 - **A reading is the chain's real length along its path.** It's only a good measurement if it matches the true horizontal distance (within about 15 cm).
   - **Kinked round an obstacle**: the chain's path is longer than the straight line → reads long → no good.
-  - **Slack** (not pulled tight): the sag adds length → no good. (Walking the chain out to its full 20 m pulls it tight on its own.)
+  - **Slack** (not pulled tight; Cartographer mode only): the sag adds length → no good. (Walking the chain out to its full 20 m pulls it tight on its own.)
   - **On a slope**: a chain laid along a slope reads longer than the horizontal distance → no good beyond gentle slopes. A height tool later lets the chain be held level.
   - The chain lies over the ground between its ends, so a hump or hollow in between reads long too, even when both ends are at the same height.
   - Accuracy is a proportion of the distance, like real survey work ("1 in 200" = 0.5%), so a short chain on a hillside fails as surely as a long one. At 0.5% the chain works on ground up to about a 10% slope (6°): the flat town plain, not the hills.
@@ -163,14 +163,16 @@ The sky starts as blank paper too. It comes back **from straight up, downwards**
 
 ### Two ways to play: Explore and Cartographer
 
-The player picks how much of the paperwork they want to do. **The fieldwork is the same in both:** the chain, stakes, pulling tight, obstacles and the hidden rules of real surveying all apply. The modes differ only in what happens on the map.
+The player picks how much of the paperwork they want to do. **The fieldwork is nearly the same in both:** the chain, stakes, obstacles and the hidden rules of real surveying all apply. Apart from pulling the chain tight, the modes differ only in what happens on the map.
 
 **Explore mode** (for players who just want to drive stakes):
+- **As relaxed as it can be without being tedious (decided).** The chain is always tight, with no button to hold. Nothing in this mode mentions pulling it.
 - The map draws itself from the field book.
 - A stake measured from two known points is fixed. That's the whole job.
 - Land fills in when it's **closed all the way round** by measured sides between fixed points (the founding triangle's sides count). It can have any number of corners: a four-sided patch with a house blocking both diagonals still fills. An open shape, such as two sides meeting at a corner, never fills, even though the missing side could be worked out. Working out missing sides is Cartographer mode's job.
 
 **Cartographer mode** (for map lovers and mathematicians):
+- The chain hangs loose until the player pulls it tight, and a loose one reads long.
 - The field book records readings, but the map stays the player's own drawing. They plot each stake themselves from its readings.
 - They rule lines between plotted points and enter each line's length themselves, working it out from the triangles (law of cosines, and angles once angle tools exist).
 - Land fills in only where the player's drawing is right. A wrong plot or a wrong length leaves it blank, and the game never says which one is wrong (same rule as in the field).
@@ -303,7 +305,7 @@ Grandfather's instruments, found as new areas are surveyed and opened. Each open
 
 Every part of real map making should have its own step in play, so the clinometer is used, not just carried (decided):
 
-- Every stake and founding pillar has one white band 0.95 m up, and the clinometer stands on a tripod exactly as tall. Stakes are plain red rods 1.05 m tall, so the white is clearly what to aim at; stones and pillars are a little taller (1.2 m), with a small red point on top, exactly over the centre, because they're too thick to show where the centre is (**decided**). Because the two heights match, the line of sight runs parallel to the slope and the angle read is the slope's angle.
+- Every stake and founding pillar has one white band 0.95 m up, and the clinometer stands on a tripod exactly as tall. Stakes are red rods and stones are thick pillars, but both are 1.2 m tall with a brass cap and the same small red point on top, exactly over the centre (**decided**): it's what the chain hooks over, and what the alidade is lined up with. Because the two heights match, the line of sight runs parallel to the slope and the angle read is the slope's angle.
 - In play: hook the chain, walk to the next stake, pull tight, then look back with the clinometer. First person: tilt until the cross-wires sit on the band; a weighted string shows the angle on a brass scale. Read it, and the field book gets the flat distance, chain length x cos(angle).
 - Explore mode does that sum for the player. **Proposed:** Cartographer mode gives them the chain length and the angle and leaves the sum to them.
 - Flat ground doesn't need it: the chain alone is good enough up to about a 10% slope. Skipping it on a hill spoils the reading.
@@ -415,7 +417,7 @@ Controller or keyboard and mouse.
 | Zoom the camera (off for now, a tuning option) | D-pad up / down | Scroll wheel |
 | Swing the camera behind the player | Click right stick | Middle mouse |
 | Use tool (hook, read the chain, drive a stake) | A | E or left click |
-| Pull the chain tight (hold) | RT | Right mouse or F |
+| Pull the chain tight (hold; Cartographer mode only) | RT | Right mouse or F |
 | Take out / put away the tool | Y | Q |
 | Pull up one of your stakes | X | G |
 | Light the torch, or put it out | D-pad right | T |

@@ -110,7 +110,8 @@ func _draw_staff_from_above(at: Vector2) -> void:
 ## The stake on the far side, small with distance, foot at `foot`.
 func _draw_far_stake(foot: Vector2) -> void:
 	draw_rect(Rect2(foot - Vector2(3, 32), Vector2(6, 32)), RED)
-	draw_rect(Rect2(foot - Vector2(3, 29), Vector2(6, 5)), Color.WHITE)
+	draw_rect(Rect2(foot - Vector2(3, 27), Vector2(6, 5)), Color.WHITE)
+	draw_rect(Rect2(foot - Vector2(1, 40), Vector2(2, 8)), RED)
 
 
 ## What the player sees through the slit: the far stake off to one side, and then behind.
@@ -136,9 +137,11 @@ func _draw_view(corner: Vector2, off: float) -> void:
 	for y: float in [104.0, 150.0]:
 		_hand_line(Vector2(corner.x, y), Vector2(corner.x + width, y), Vector2(corner.x, y), INK, 1.4)
 	_draw_far_stake(Vector2(middle + off, 102))
-	# The stake, nearer: a red rod with one white band.
+	# The stake, nearer: a red rod with one white band, and the point on top.
 	draw_rect(Rect2(middle - 5, 132, 10, 86), RED)
-	draw_rect(Rect2(middle - 5, 139, 10, 12), Color.WHITE)
+	draw_rect(Rect2(middle - 5, 145, 10, 12), Color.WHITE)
+	draw_rect(Rect2(middle - 7, 131, 14, 4), BRASS)
+	draw_rect(Rect2(middle - 2, 114, 4, 17), RED)
 	# The slit's two brass strips, the thread between them, and the bar.
 	for side: float in [-1.0, 1.0]:
 		draw_rect(Rect2(middle + side * 38 - 5, 14, 10, 208), BRASS)

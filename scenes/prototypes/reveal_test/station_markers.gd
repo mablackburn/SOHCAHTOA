@@ -1,8 +1,8 @@
 extends Node3D
 ## Draws the survey stations as they'd look in the real world: the corners of the town's
-## founding triangle, and Grandfather's survey stones, are carved stone pillars with a brass cap and hook ring, the player's
-## stakes are red rods. Pillars are thick, so each has a small red point on top, exactly over its
-## centre, to line the staff's thread up with. All of them carry one white
+## founding triangle, and Grandfather's survey stones, are carved stone pillars with a brass cap, the player's
+## stakes are red rods with one. They're equally tall, and all have the same small red point on top, exactly over
+## the centre: what the chain hooks over, and what the alidade's thread is lined up with. All of them carry one white
 ## band at SurveyMap.MARK_HEIGHT, set off by red, for the clinometer to sight. Stones the player
 ## hasn't found yet aren't drawn, and WhiteFog fades the rest with distance in unmapped land. Nothing shows how they're connected or how far apart they are —
 ## that only goes on the player's map.
@@ -22,6 +22,7 @@ var hidden_station: int = -1:
 var _stake_mesh := CylinderMesh.new()
 var _marker_mesh := CylinderMesh.new()
 var _cap_mesh := CylinderMesh.new()
+var _stake_cap := CylinderMesh.new()
 var _point_mesh: ArrayMesh  # its origin is at its foot, so it grows upward
 var _stake_band := CylinderMesh.new()
 var _marker_band := CylinderMesh.new()
@@ -44,8 +45,8 @@ const POINT_RADIUS: float = 0.026
 const POINT_HEIGHT: float = 0.22
 
 var _markers := Node3D.new()
-var _stakes: Array[MeshInstance3D] = []  # the rods and their bands
-var _points: Array[MeshInstance3D] = []  # on top of the pillars
+var _stakes: Array[MeshInstance3D] = []  # the rods, their bands and caps
+var _points: Array[MeshInstance3D] = []  # on top of them all
 
 
 func _ready() -> void:
@@ -60,6 +61,10 @@ func _ready() -> void:
 	_cap_mesh.top_radius = 0.1
 	_cap_mesh.bottom_radius = 0.12
 	_cap_mesh.height = 0.06
+	_stake_cap.top_radius = 0.04
+	_stake_cap.bottom_radius = 0.046
+	_stake_cap.height = 0.04
+	_stake_cap.radial_segments = 12
 	var spike := CylinderMesh.new()
 	spike.bottom_radius = POINT_RADIUS
 	spike.top_radius = POINT_RADIUS * 0.3
@@ -132,6 +137,8 @@ func _rebuild() -> void:
 		else:
 			_stakes.append(_add_mesh(_stake_mesh, _red, base + Vector3(0, STAKE_HEIGHT * 0.5, 0)))
 			_stakes.append(_add_mesh(_stake_band, _band_white, SurveyMap.mark_position(i)))
+			_stakes.append(_add_mesh(_stake_cap, _brass, base + Vector3(0, STAKE_HEIGHT - 0.02, 0)))
+			_points.append(_add_mesh(_point_mesh, _red, base + Vector3(0, STAKE_HEIGHT, 0)))
 	# The survey stones the player has found, whether or not they've been measured to yet.
 	for spot: int in SurveyMap.landmark_spots.size():
 		var base := SurveyMap.landmark_spots[spot]

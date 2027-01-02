@@ -16,8 +16,11 @@ func heading() -> String:
 
 
 func captions() -> Array[String]:
+	var first := "1.  Hook it to a stake you're sure of, and pull it tight before you read it. Hanging loose, it measures its own droop."
+	if SurveyMap.chain_keeps_tight():
+		first = "1.  Hook it over the red point of a stake you're sure of. Stakes and stones all have the same one, right over the middle."
 	return [
-		"1.  Hook it to a stake you're sure of, and pull it tight before you read it. Hanging loose, it measures its own droop.",
+		first,
 		"2.  Keep it clear of corners. Bent round a house, it measures the way round, not the way across.",
 		"3.  Measure to the new stake from a second one you're sure of. Now there's only one spot it can be.",
 		"4.  Keep to flat ground. Laid up a hill it reads too long, for a map is measured on the level."]
@@ -26,8 +29,13 @@ func captions() -> Array[String]:
 func _draw_picture(i: int) -> void:
 	match i:
 		0:
-			_draw_side(116.0, 26.0)
-			_draw_side(262.0, 0.0)
+			if SurveyMap.chain_keeps_tight():
+				_draw_side(190.0, 0.0)
+				for foot: float in [26.0, 230.0]:
+					_hand_arc(_hook(Vector2(foot, 190)), 17.0, 0.0, TAU, Vector2(foot, 9), RED, 2.4)
+			else:
+				_draw_side(116.0, 26.0)
+				_draw_side(262.0, 0.0)
 		1: _draw_corners()
 		2: _draw_two_measures()
 		3: _draw_hill()
@@ -45,7 +53,7 @@ func _draw_side(ground: float, droop: float) -> void:
 	_draw_chain_along(chain)
 	_draw_post(left)
 	_draw_post(right)
-	_draw_mark(Vector2(128, ground - 62), droop == 0.0)
+	_draw_mark(Vector2(128, ground - 86), droop == 0.0)
 
 
 ## From above: the chain caught round a house, and a clear line past it.

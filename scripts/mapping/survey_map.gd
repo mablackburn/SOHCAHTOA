@@ -14,14 +14,15 @@ signal founding_drawn_changed(on: bool)
 signal cartographer_mode_changed(on: bool)
 
 const DEFAULTS_PATH: String = "res://config/reveal_defaults.tres"
-## Heights of the markers, from the ground to the top.
+## Heights of the markers, from the ground to the brass cap. Stakes and pillars match, and each has the same
+## red point standing on its cap.
 const FOUNDING_MARKER_HEIGHT: float = 1.2
-const STAKE_HEIGHT: float = 1.05
+const STAKE_HEIGHT: float = FOUNDING_MARKER_HEIGHT
 ## The painted band on every marker, and the clinometer on its tripod, are both this high.
 ## Because they match, the line of sight runs parallel to the slope between two stakes.
 const MARK_HEIGHT: float = 0.95
-## Where the chain's ring hooks on: below the band, so the chain never hides it.
-const HOOK_HEIGHT: float = 0.7
+## Where the chain's ring hooks on: over the red point, just above the cap.
+const HOOK_HEIGHT: float = FOUNDING_MARKER_HEIGHT + 0.05
 
 var settings: RevealSettings
 ## Station positions in world space (at ground level).
@@ -342,6 +343,11 @@ func set_debug_map_all(on: bool) -> void:
 func set_debug_show_all(on: bool) -> void:
 	debug_show_all = on
 	_rebuild()
+
+
+## Whether the chain is always tight by itself, for how the game is being played.
+func chain_keeps_tight() -> bool:
+	return settings.explore_keeps_tight and not cartographer_mode
 
 
 func set_cartographer_mode(on: bool) -> void:

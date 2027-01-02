@@ -96,15 +96,18 @@ func _draw_stake(at: Vector2) -> void:
 	_hand_arc(at, 6.5, 0.0, TAU, at, INK, 1.8)
 
 
-## A stake from the side, its foot at `foot`: a red rod with a white band near the top.
+## A stake from the side, its foot at `foot`: a red rod with a white band, a brass cap and the red point on top.
 func _draw_post(foot: Vector2, height: float = 56.0) -> void:
 	draw_rect(Rect2(foot - Vector2(4, height), Vector2(8, height)), RED)
 	draw_rect(Rect2(foot - Vector2(4, height - 5), Vector2(8, 9)), Color.WHITE)
+	var top := foot - Vector2(0, height)
+	draw_rect(Rect2(top - Vector2(6, 2), Vector2(12, 4)), BRASS)
+	draw_colored_polygon(PackedVector2Array([top + Vector2(-3, -2), top + Vector2(-1, -15), top + Vector2(1, -15), top + Vector2(3, -2)]), RED)
 
 
-## Where a chain hooks on to such a stake, and the middle of its white band.
+## Where a chain hooks over such a stake's point, and the middle of its white band.
 func _hook(foot: Vector2) -> Vector2:
-	return foot - Vector2(0, 38)
+	return foot - Vector2(0, 62)
 
 
 func _band(foot: Vector2) -> Vector2:
