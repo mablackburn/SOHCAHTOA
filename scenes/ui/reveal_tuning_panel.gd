@@ -54,6 +54,7 @@ const TABS: Dictionary = {
 		{"property": "contour_spacing", "label": "Contour spacing", "min": 0.25, "max": 6.0, "step": 0.25, "unit": " m"},
 	],
 	"Distance": [
+		{"property": "sea_shows", "label": "Sea shows past mapped land", "min": 5.0, "max": 200.0, "step": 5.0, "unit": " m"},
 		{"property": "haze_strength", "label": "Haze before mapping (0 = none)", "min": 0.0, "max": 1.0, "step": 0.05, "unit": ""},
 		{"property": "haze_when_mapped", "label": "Haze left at 100% mapped", "min": 0.0, "max": 1.0, "step": 0.05, "unit": ""},
 		{"property": "haze_start", "label": "Haze starts at", "min": 0.0, "max": 200.0, "step": 5.0, "unit": " m"},

@@ -27,6 +27,11 @@ var scope: Scope
 ## Whether going back can be offered now (no tool being looked through, nobody being talked to).
 var can_offer: Callable
 
+## Below this height the player is in the water, or has fallen out of the world. Set by the scene.
+var too_low: float = -INF
+## Where they go back to if they've never stood on land that shows.
+var home := Vector3.ZERO
+
 ## Where the player last stood on land that shows, or INF if nowhere yet.
 var _last_shown := Vector3.INF
 var _thickness: float = 0.0  # of the fog, 0..1
@@ -98,6 +103,10 @@ func is_lost() -> bool:
 func _physics_process(delta: float) -> void:
 	if player == null:
 		return
+	if player.global_position.y < too_low and not _going:
+		if not _last_shown.is_finite():
+			_last_shown = home
+		go_back()
 	_check_in -= delta
 	if _check_in <= 0.0:
 		_check_in = 0.25

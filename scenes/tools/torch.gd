@@ -114,6 +114,8 @@ func _show_level() -> void:
 
 ## To the hand, or to the pack, as they're drawn this frame.
 func _follow() -> void:
+	if not player.is_inside_tree():
+		return  # the scene is being put away
 	if player.carries_stick():
 		var turned := player.figure_basis()
 		global_transform = Transform3D(turned * Basis(Vector3.RIGHT, 0.07), player.grip(ArmPose.Hand.RIGHT))

@@ -47,6 +47,9 @@ extends Resource
 @export_range(0.25, 6.0, 0.25) var contour_spacing: float = 2.0
 
 @export_group("Distance")
+## How far past mapped land the sea shows (metres) while the map is young. It grows as the map is completed,
+## until the whole sea is back.
+@export_range(5.0, 200.0, 5.0) var sea_shows: float = 60.0
 ## Far land, buildings and trees pale toward a soft blue-grey, as in a watercolour. It starts this far
 ## from the eye (metres)...
 @export_range(0.0, 200.0, 5.0) var haze_start: float = 30.0

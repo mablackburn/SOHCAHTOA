@@ -61,6 +61,7 @@ var _has_tool: bool = false
 var _leash_on: bool = false
 var _leash_point := Vector3.ZERO
 var _leash_radius: float = 0.0
+var _stood_at := Vector3.INF
 var _sprint_latched: bool = false  # started by clicking the stick
 
 
@@ -86,7 +87,8 @@ func facing() -> Vector3:
 
 ## For SaveGame.
 func save_state() -> Dictionary:
-	var at := led_from if led else global_position
+	# Where they last stood, so a game is never saved in the middle of a fall.
+	var at := led_from if led else _stood_at if _stood_at.is_finite() else global_position
 	return {"at": at, "above_ground": SurveyMap.above_ground(at), "yaw": _body.rotation.y}
 
 
@@ -249,6 +251,7 @@ func _unhandled_input(event: InputEvent) -> void:
 ## Put the player somewhere at once, without the picture sliding there.
 func place(at: Vector3) -> void:
 	global_position = at
+	_stood_at = at
 	velocity = Vector3.ZERO
 	reset_physics_interpolation()
 
@@ -287,6 +290,8 @@ func _physics_process(delta: float) -> void:
 		velocity.y -= gravity * delta
 	move_and_slide()
 	_apply_leash()
+	if is_on_floor():
+		_stood_at = global_position
 
 	var ahead := wish
 	if SurveyMap.settings.face_with_camera and view != null and can_move:

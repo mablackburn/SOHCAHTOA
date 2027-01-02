@@ -353,6 +353,12 @@ Every part of real map making should have its own step in play, so the clinomete
 - Grandfather explains: not two things on the thread, two things not in line, lines that cross too thinly, and something too far off to make out.
 - Its limits: no distances, no angles, and only as far as the eye can make out (**decided:** about 80 m). Stakes and stones fade away as they near that, walking about as well as through the staff (**decided**), so what can be seen can be sighted. The scope, found later, is what sees further (see "The scope").
 
+### The sea
+
+- **It's a real island (decided):** water all the way round, about 470 m across, with a beach. The sea stops the player as the river does, until there's a boat, so nobody can walk off the edge of the world. Anyone who ends up in the water or under the ground anyway is put back where they last stood on mapped land.
+- **The sea comes back with the land beside it** (to be judged in play): nobody can survey water, so it shows up to 60 m past mapped land, further as the map is completed, and all of it at the end. In the white it can't be seen, like the river.
+- Completion counts only the land.
+
 ### The river
 
 - About 25 m wide, more than the 20 m chain. Nobody can walk into water; crossing it freely waits for the boat.

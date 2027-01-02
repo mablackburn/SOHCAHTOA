@@ -151,6 +151,8 @@ func _ready() -> void:
 	_fog.player = _player
 	_fog.staff = _staff
 	_fog.scope = _scope
+	_fog.too_low = PlaceholderWorld.WATER_LEVEL - 0.8
+	_fog.home = _player.global_position
 	_fog.environment = ($WorldEnvironment as WorldEnvironment).environment
 	_fog.can_offer = func() -> bool: return not (_chain.is_sighting() or _staff.is_open() or _scope.is_open() or _conversation.is_active())
 	_fog.went_back.connect(func() -> void:

@@ -15,6 +15,8 @@ const DEFAULT_PATH: String = "user://game.save"
 ## Goes up only when old saves need converting. A save from a newer game isn't loaded.
 const VERSION: int = 1
 const GROUP: StringName = &"save_game"
+## A game with the farm road and the land over the river mapped, and every tool found, to test from.
+const MAPPED_GAME: String = "res://tests/games/farm_and_river.save"
 
 ## Seconds from a change in the survey to saving it, and between saves otherwise.
 @export var change_delay: float = 0.5
@@ -87,11 +89,30 @@ func save_now() -> void:
 
 ## Begin again from the start. The game so far is set aside (bring_back()).
 func start_over() -> void:
+	_set_aside()
+	_restart()
+
+
+## Testing: go on from a copy of a game kept with the project (MAPPED_GAME). The game so far is set aside.
+func start_from(from: String) -> void:
+	var state := read_file(from)
+	if path.is_empty() or state.is_empty():
+		push_warning("No game to start from at %s" % from)
+		return
+	_set_aside()
+	write_file(path, state)
+	_restart()
+
+
+## Nothing is ever thrown away: a game set aside before this one is kept too, under the time it is now.
+func _set_aside() -> void:
 	save_now()
 	_running = false
-	if FileAccess.file_exists(path):
-		DirAccess.rename_absolute(path, _set_aside_path())
-	_restart()
+	if not FileAccess.file_exists(path):
+		return
+	if FileAccess.file_exists(_set_aside_path()):
+		DirAccess.rename_absolute(_set_aside_path(), "%s-%d" % [_set_aside_path(), int(Time.get_unix_time_from_system())])
+	DirAccess.rename_absolute(path, _set_aside_path())
 
 
 func has_set_aside() -> bool:

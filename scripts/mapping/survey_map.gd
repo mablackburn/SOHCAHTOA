@@ -90,6 +90,8 @@ var completion_override: float = -1.0
 ## The island's extent across the ground (x, z), set by the world. Completion is the mapped
 ## share of this.
 var island_bounds := Rect2(-200, -200, 400, 400)
+## How much land there is inside them (square metres), for completion; 0 = all of it.
+var island_area: float = 0.0
 ## What's really on the island, for the Explore mode map: each {"kind": String,
 ## "points": PackedVector2Array (x, z)}. Kinds: building (footprint), field (footprint),
 ## wall (two ends), hedge (two ends), tree (one point), round (one point; "radius" key),
@@ -708,8 +710,8 @@ func _rebuild() -> void:
 	for spot: int in landmark_spots.size():
 		if landmark_is_stone[spot] and not found_stones.has(spot) and is_mapped(Vector2(landmark_spots[spot].x, landmark_spots[spot].z)):
 			found_stones[spot] = true
-	var island_area := island_bounds.get_area()
-	completion = SurveyMath.covered_area(triangle_outlines, island_bounds) / island_area if island_area > 0.0 else 0.0
+	var land := island_area if island_area > 0.0 else island_bounds.get_area()
+	completion = minf(SurveyMath.covered_area(triangle_outlines, island_bounds) / land, 1.0) if land > 0.0 else 0.0
 	if debug_map_all or debug_show_all:
 		var b := island_bounds
 		triangle_outlines.append(PackedVector2Array([b.position, Vector2(b.end.x, b.position.y), b.end]))

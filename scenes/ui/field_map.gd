@@ -277,6 +277,10 @@ func _find_shown_features() -> void:
 		if kind == "river":
 			_find_water(points, f["radius"])
 			continue
+		if kind == "sea":  # all that's outside the coast
+			for outline: PackedVector2Array in SurveyMap.triangle_outlines:
+				_water.append_array(Geometry2D.clip_polygons(outline, points))
+			continue
 		if kind == "path":
 			# The mapped stretches of the line, each kept whole so it's drawn as one stroke.
 			var stretch := PackedVector2Array()

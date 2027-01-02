@@ -104,13 +104,12 @@ func _show(new_page: Page) -> void:
 			if _has_game:
 				_add_button("Continue", close)
 			_add_button("New game", _new_game)
+			if _tuning != null and FileAccess.file_exists(SaveGame.MAPPED_GAME):
+				_add_button("Farm and river mapped (testing)", _save.start_from.bind(SaveGame.MAPPED_GAME))
 			_add_button("Quit", _quit)
 		Page.CONFIRM:
 			_add_text("Start again from the beginning?", 24)
-			var note := "The game you have now is set aside."
-			if _save.has_set_aside():
-				note += "\nThe one set aside before it will be lost."
-			_add_text(note, 16)
+			_add_text("The game you have now is set aside.", 16)
 			_add_button("Keep my game", open_title.bind(true))
 			_add_button("Start again", _save.start_over)
 		Page.PAUSE:

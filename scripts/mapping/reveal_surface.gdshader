@@ -18,6 +18,11 @@ uniform vec3 albedo_steep : source_color = vec3(0.5);
 uniform float steep_blend = 0.0;
 // Terrain: draw contour lines (once the height tool is unlocked).
 uniform bool contour_lines = false;
+// Terrain: the sand, used as far as the mesh's own colour says (red), which only the terrain has.
+uniform vec3 albedo_sand : source_color = vec3(0.9, 0.82, 0.62);
+uniform float sand_blend = 0.0;
+// The sea: shows this far (metres) past the edge of mapped land, paling away over the last part.
+uniform float shows_past = 0.0;
 // How much of the object's own shade shows through in the sketched band (paths use this
 // so they stay faintly visible).
 uniform float sketch_tint = 0.0;
@@ -25,9 +30,13 @@ uniform float roughness : hint_range(0.0, 1.0) = 0.85;
 
 varying vec3 world_pos;
 varying vec3 world_normal;
+varying float sand;
 
+// Without a sine, which comes out a little different from one patch to the next far out at sea.
 float paint_hash(vec2 p) {
-	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+	vec3 q = fract(vec3(p.xyx) * 0.1031);
+	q += dot(q, q.yzx + 33.33);
+	return fract((q.x + q.y) * q.z);
 }
 
 float paint_noise(vec2 p) {
@@ -52,6 +61,7 @@ vec3 map_paint(vec3 c, vec3 p) {
 void vertex() {
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	world_normal = (MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz;
+	sand = COLOR.r * sand_blend;
 }
 
 void fragment() {
@@ -60,6 +70,12 @@ void fragment() {
 	float eff_connected;
 	float eff_full;
 	reveal_effective_distances(world_pos, eff_any, eff_connected, eff_full);
+	if (shows_past > 0.0) {
+		vec3 past = max(vec3(eff_any, eff_connected, eff_full) - shows_past * 0.4, 0.0) * reveal_softness / (shows_past * 0.6);
+		eff_any = past.x;
+		eff_connected = past.y;
+		eff_full = past.z;
+	}
 
 	if (reveal_debug_view == 1) {
 		ALBEDO = vec3(0.0);
@@ -69,6 +85,7 @@ void fragment() {
 		if (steep_blend > 0.0) {
 			float steep = 1.0 - smoothstep(0.75, 0.9, n.y);
 			base = mix(base, albedo_steep, steep * steep_blend);
+			base = mix(base, albedo_sand, sand);
 		}
 		vec3 faded_albedo = vec3(reveal_luminance(base)) * 0.55 + 0.4;
 		vec3 paper_c = reveal_sketch_paper(n);

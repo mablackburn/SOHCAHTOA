@@ -1,14 +1,27 @@
 class_name PlaceholderWorld
 extends Node3D
-## Stand-in island for prototyping, 400 m across: hills, a town square, a farm, a hamlet
+## Stand-in island for prototyping, about 470 m across, with the sea all round it: hills, a town square, a farm, a hamlet
 ## across a river, a watchtower, forests, hedgerows and stone walls that get in the way.
 ## Built from simple shapes in code so it can be thrown away once real levels exist.
 ## Everything solid has collision on physics layer 1, which blocks walking and survey
 ## lines of sight.
 
+## Where the trees were first set out; nothing else built stands further out than this.
 const SIZE: float = 400.0
 const HALF: float = SIZE * 0.5
-const CELLS: int = 200  # 2 m grid
+## The terrain goes on past the coast, under the water: this far each way.
+const EXTENT: float = 270.0
+const CELL: float = 2.0
+const CELLS: int = 270
+## The coast: a square with round corners, this far from the middle, that wanders in and out.
+const COAST: float = 235.0
+const COAST_CORNER: float = 110.0
+const COAST_WANDERS: float = 18.0
+## How far inland the land takes to rise to its own height, and the beach before that.
+const COAST_RISE: float = 27.0
+const BEACH: float = 7.0
+const BEACH_HEIGHT: float = 0.6
+const SEA_BED: float = 6.0  # how deep it gets
 const TOWN_CENTER := Vector2(0.0, 0.0)
 ## The town's founding triangle: the corners of the triangular town square, each marked
 ## by a stone pillar. A 3-4-5 right triangle (24, 32 and 40 m), right angle at the first
@@ -27,7 +40,7 @@ const PLAIN_RELIEF: float = 1.5
 ## Cores: (center x, center z, radius). Perfectly flat inside, for buildings, and for the land each
 ## side of the bridge.
 const CORES: Array[Vector3] = [Vector3(0, 0, 26), Vector3(110, 115, 24), Vector3(-140, 70, 18), Vector3(-98.64, 41, 36)]
-const RIVER: Array[Vector2] = [Vector2(-200, -170), Vector2(-150, -80), Vector2(-95, -10), Vector2(-100, 60), Vector2(-80, 130), Vector2(-40, 200)]
+const RIVER: Array[Vector2] = [Vector2(-214, -195.2), Vector2(-200, -170), Vector2(-150, -80), Vector2(-95, -10), Vector2(-100, 60), Vector2(-80, 130), Vector2(-40, 200), Vector2(-18, 238.5)]
 ## From the middle of the river to the water's edge: wider across than the chain is long.
 const RIVER_HALF_WIDTH: float = 12.5
 ## How far back from the water the banks take to rise to the land around.
@@ -150,8 +163,12 @@ const WHEAT := Color(0.92, 0.78, 0.34)
 const CROPS := Color(0.5, 0.72, 0.2)
 const BARN := Color(0.68, 0.2, 0.16)
 const WATER := Color(0.32, 0.58, 0.78)
+const SAND := Color(0.93, 0.84, 0.62)
 
 var _noise := FastNoiseLite.new()
+var _coast_noise := FastNoiseLite.new()
+var _coast := PackedVector2Array()  # the water's edge, all the way round
+var _sea: ShaderMaterial
 var _rng := RandomNumberGenerator.new()
 var _path_points := PackedVector2Array()  # every path, for keeping trees off them
 ## Everyone who can be talked to.
@@ -174,12 +191,17 @@ func _ready() -> void:
 	_noise.frequency = 0.008
 	_noise.fractal_octaves = 4
 	_rng.seed = 42
+	_coast_noise.seed = 11
+	_coast_noise.frequency = 0.012
+	_coast_noise.fractal_octaves = 2
+	_find_coast()
 	# Tell the survey what's really here, for the Explore mode map and completion.
 	SurveyMap.clear_features()
-	SurveyMap.island_bounds = Rect2(-HALF, -HALF, SIZE, SIZE)
+	SurveyMap.island_bounds = Rect2(-EXTENT, -EXTENT, EXTENT * 2.0, EXTENT * 2.0)
 	SurveyMap.ground_colour_at = ground_colour_at
 	SurveyMap.ground_height_at = height_at
 	_build_terrain()
+	_build_sea()
 	_build_river()
 	_build_paths()
 	_build_town()
@@ -197,7 +219,7 @@ func _ready() -> void:
 
 
 ## Ground height at a point: hills, gentle plains around settlements, flat settlement
-## cores, all carved by the river.
+## cores, all carved by the river, going down to a beach and into the sea at the coast.
 func height_at(x: float, z: float) -> float:
 	var n := _noise.get_noise_2d(x, z) * 0.5 + 0.5
 	var hill_height := n * 28.0
@@ -214,14 +236,28 @@ func height_at(x: float, z: float) -> float:
 		var d := Vector2(x - core.x, z - core.y).length()
 		rolling = minf(rolling, smoothstep(core.z, core.z + 26.0, d))
 	var h := lerpf(plain_height * rolling, hill_height, hills)
+	var inland := from_coast(Vector2(x, z))
+	var sea_bed := WATER_LEVEL - minf(maxf(-inland, 0.0) * 0.3, SEA_BED)
+	if inland < COAST_RISE:
+		var beach := WATER_LEVEL + BEACH_HEIGHT * clampf(inland / BEACH, 0.0, 1.0)
+		h = lerpf(beach, h, smoothstep(BEACH * 0.5, COAST_RISE, inland)) if inland > 0.0 else sea_bed
 	# The bed rises to the water's edge at RIVER_HALF_WIDTH, then a lip as high as the bridge,
 	# then the bank.
 	var from_edge := _distance_to_polyline(Vector2(x, z), RIVER) - RIVER_HALF_WIDTH
 	if from_edge < 0.0:
 		var out := 1.0 + from_edge / RIVER_HALF_WIDTH
-		return lerpf(RIVER_BED, WATER_LEVEL, out * out)
+		return minf(lerpf(RIVER_BED, WATER_LEVEL, out * out), sea_bed)
+	if inland <= 0.0:
+		return sea_bed
 	var lip := WATER_LEVEL + Bridge.DECK_HEIGHT * minf(from_edge / 2.0, 1.0)
 	return lerpf(lip, h, smoothstep(0.0, RIVER_BANK, from_edge))
+
+
+## How far a place is from the water's edge: inland, or below 0 out at sea.
+func from_coast(p: Vector2) -> float:
+	var out := p.abs() - Vector2.ONE * (COAST - COAST_CORNER)
+	var past := out.max(Vector2.ZERO).length() + minf(maxf(out.x, out.y), 0.0) - COAST_CORNER
+	return _coast_noise.get_noise_2d(p.x, p.y) * COAST_WANDERS - past
 
 
 ## The height of what people stand on here: the bridge's deck, or the ground.
@@ -234,10 +270,14 @@ func footing_at(x: float, z: float) -> float:
 ## The ground's colour here, matching the terrain mesh (normals from the 2 m grid) and
 ## its shader: rock on steep slopes, grass elsewhere.
 func ground_colour_at(x: float, z: float) -> Color:
-	var step := SIZE / CELLS
+	var step := CELL
 	var normal := Vector3(height_at(x - step, z) - height_at(x + step, z), 2.0 * step,
 			height_at(x, z - step) - height_at(x, z + step)).normalized()
-	return SurveyMath.ground_colour(normal.y, GRASS, ROCK)
+	return SurveyMath.ground_colour(normal.y, GRASS, ROCK).lerp(SAND, _sand_at(Vector2(x, z)))
+
+
+func _sand_at(p: Vector2) -> float:
+	return 1.0 - smoothstep(BEACH * 0.8, BEACH * 1.6, from_coast(p))
 
 
 func ground_point(x: float, z: float) -> Vector3:
@@ -262,7 +302,7 @@ func raycast_ground(origin: Vector3, direction: Vector3) -> Variant:
 				else:
 					a = m
 			var hit := origin + direction * b
-			if absf(hit.x) > HALF or absf(hit.z) > HALF:
+			if from_coast(Vector2(hit.x, hit.z)) < 0.0:
 				return null
 			return ground_point(hit.x, hit.z)
 	return null
@@ -287,19 +327,21 @@ func _distance_to_paths(p: Vector2) -> float:
 
 func _build_terrain() -> void:
 	var row := CELLS + 1
-	var step := SIZE / CELLS
+	var step := CELL
 	var heights := PackedFloat32Array()
 	heights.resize(row * row)
 	for zi: int in row:
 		for xi: int in row:
-			heights[zi * row + xi] = height_at(-HALF + xi * step, -HALF + zi * step)
+			heights[zi * row + xi] = height_at(-EXTENT + xi * step, -EXTENT + zi * step)
 
 	var verts := PackedVector3Array()
 	var normals := PackedVector3Array()
+	var colours := PackedColorArray()  # red: how sandy
 	var indices := PackedInt32Array()
 	for zi: int in row:
 		for xi: int in row:
-			verts.append(Vector3(-HALF + xi * step, heights[zi * row + xi], -HALF + zi * step))
+			verts.append(Vector3(-EXTENT + xi * step, heights[zi * row + xi], -EXTENT + zi * step))
+			colours.append(Color(_sand_at(Vector2(-EXTENT + xi * step, -EXTENT + zi * step)), 0, 0))
 			var left := heights[zi * row + maxi(xi - 1, 0)]
 			var right := heights[zi * row + mini(xi + 1, CELLS)]
 			var back := heights[maxi(zi - 1, 0) * row + xi]
@@ -312,8 +354,8 @@ func _build_terrain() -> void:
 			indices.append_array([i, i + 1, i + row, i + 1, i + row + 1, i + row])
 	var terrain := MeshInstance3D.new()
 	terrain.name = "Terrain"
-	terrain.mesh = _array_mesh(verts, normals, indices)
-	terrain.material_override = RevealMaterials.terrain(GRASS, ROCK)
+	terrain.mesh = _array_mesh(verts, normals, indices, colours)
+	terrain.material_override = RevealMaterials.terrain(GRASS, ROCK, SAND)
 	add_child(terrain)
 	var body := StaticBody3D.new()
 	var shape := CollisionShape3D.new()
@@ -322,12 +364,14 @@ func _build_terrain() -> void:
 	terrain.add_child(body)
 
 
-func _array_mesh(verts: PackedVector3Array, normals: PackedVector3Array, indices: PackedInt32Array) -> ArrayMesh:
+func _array_mesh(verts: PackedVector3Array, normals: PackedVector3Array, indices: PackedInt32Array, colours := PackedColorArray()) -> ArrayMesh:
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = verts
 	arrays[Mesh.ARRAY_NORMAL] = normals
 	arrays[Mesh.ARRAY_INDEX] = indices
+	if not colours.is_empty():
+		arrays[Mesh.ARRAY_COLOR] = colours
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	return mesh
@@ -375,6 +419,65 @@ func _add_up_triangle(verts: PackedVector3Array, indices: PackedInt32Array, a: i
 		indices.append_array([a, b, c])
 	else:
 		indices.append_array([a, c, b])
+
+
+# --- The sea -----------------------------------------------------------------
+
+## The water's edge, every 3 m or so round the island.
+func _find_coast() -> void:
+	var steps := 480
+	for i: int in steps:
+		var way := Vector2.from_angle(TAU * i / steps)
+		var inside := 100.0
+		var outside := EXTENT * 1.4
+		for k: int in 20:
+			var middle := (inside + outside) * 0.5
+			if from_coast(way * middle) > 0.0:
+				inside = middle
+			else:
+				outside = middle
+		_coast.append(way * inside)
+
+
+## Flat water out to the horizon, and nobody can walk into it.
+func _build_sea() -> void:
+	SurveyMap.add_feature("sea", _coast)
+	var area := 0.0
+	for i: int in _coast.size():
+		area += _coast[i].cross(_coast[(i + 1) % _coast.size()]) * 0.5
+	SurveyMap.island_area = absf(area)
+	var plane := PlaneMesh.new()
+	plane.size = Vector2.ONE * 3600.0
+	var water := MeshInstance3D.new()
+	water.name = "Sea"
+	water.mesh = plane
+	water.position.y = WATER_LEVEL - 0.03  # just under the river, where they meet
+	_sea = RevealMaterials.sea(WATER)
+	water.material_override = _sea
+	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(water)
+	SurveyMap.changed.connect(_show_sea)
+	_show_sea()
+
+	var walls := StaticBody3D.new()
+	walls.name = "SeaEdge"
+	walls.collision_layer = WATER_LAYER
+	walls.collision_mask = 0
+	add_child(walls)
+	for i: int in _coast.size():
+		var a := _coast[i]
+		var b := _coast[(i + 1) % _coast.size()]
+		var out := (b - a).orthogonal().normalized()
+		if out.dot(a) < 0.0:
+			out = -out
+		# 8 m thick, from just past the edge outward.
+		_add_water_wall(walls, a + out * 4.2, b + out * 4.2 + (b - a) * 0.3, 4.0)
+
+
+## The sea can't be surveyed, so it comes back with the land beside it, further out the more of the map
+## there is. With all of it, the whole sea is there.
+func _show_sea() -> void:
+	_sea.set_shader_parameter(&"shows_past", SurveyMap.settings.sea_shows / maxf(1.0 - SurveyMap.sky_completion(), 0.02))
 
 
 func _build_river() -> void:
@@ -707,10 +810,22 @@ func _build_trees() -> void:
 	var trunks: Array[Transform3D] = []
 	var rounds: Array[Transform3D] = []
 	var pines: Array[Transform3D] = []
-	for spot: Vector2 in spots:
+	# More on the strip between there and the beach, with their own dice so that the rest stay where they were.
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 5
+	var old := spots.size()
+	for i: int in 400:
+		var spot := Vector2(dice.randf_range(-COAST - 20, COAST + 20), dice.randf_range(-COAST - 20, COAST + 20))
+		if maxf(absf(spot.x), absf(spot.y)) > HALF - 3 and not _too_close_to_landmark(spot):
+			spots.append(spot)
+	for i: int in spots.size():
+		var spot := spots[i]
+		var is_round := (_rng if i < old else dice).randf() < 0.5
+		if from_coast(spot) < BEACH * 2.0:
+			continue  # it would stand on the beach, or in the sea
 		var base := ground_point(spot.x, spot.y)
 		trunks.append(Transform3D(Basis(), base + Vector3(0, 1.0, 0)))
-		if _rng.randf() < 0.5:
+		if is_round:
 			rounds.append(Transform3D(Basis(), base + Vector3(0, 3.4, 0)))
 			SurveyMap.add_feature("tree", PackedVector2Array([spot]), 1.9, 5.3)
 		else:

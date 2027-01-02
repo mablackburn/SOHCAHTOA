@@ -33,12 +33,23 @@ static func surface(color: Color, outlined: bool = true) -> ShaderMaterial:
 	return mat
 
 
-## Ground: rock color on steep slopes, and contour lines when sketched (if unlocked).
-static func terrain(color: Color, steep_color: Color) -> ShaderMaterial:
+## The sea. Nobody can survey water, so it comes back past the edge of the land that's mapped: set "shows_past"
+## (metres) as the map grows.
+static func sea(color: Color) -> ShaderMaterial:
+	var mat := _new_material(SURFACE_SHADER)
+	mat.set_shader_parameter(&"albedo", color)
+	return mat
+
+
+## Ground: rock color on steep slopes, sand where the mesh is coloured red, and contour lines when sketched
+## (if unlocked).
+static func terrain(color: Color, steep_color: Color, sand_color: Color) -> ShaderMaterial:
 	var mat := _new_material(SURFACE_SHADER)
 	mat.set_shader_parameter(&"albedo", color)
 	mat.set_shader_parameter(&"albedo_steep", steep_color)
 	mat.set_shader_parameter(&"steep_blend", 1.0)
+	mat.set_shader_parameter(&"albedo_sand", sand_color)
+	mat.set_shader_parameter(&"sand_blend", 1.0)
 	mat.set_shader_parameter(&"contour_lines", true)
 	return mat
 
