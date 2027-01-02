@@ -108,7 +108,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			bubble.dismiss()
 		get_viewport().set_input_as_handled()
 		return
-	if not is_active() or event is InputEventMouseMotion or event.is_action(&"free_cursor") or event.is_action(&"open_journal"):
+	if not is_active() or event is InputEventMouseMotion or event.is_action(&"free_cursor") or event.is_action(&"open_journal") or event.is_action(&"open_pack"):
 		return
 	if event is InputEventMouseButton and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		return  # a click back into the game

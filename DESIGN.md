@@ -95,7 +95,7 @@ A guess never counts. If something solid stands between the instrument and what 
 
 ### The map and the journal
 
-**Tab** (View button on a controller) brings up the journal, the map or the backpack, and pauses the game.
+**Tab** (View button on a controller) brings up the map or the journal, and pauses the game. The backpack has its own button.
 
 - **Map page:** the player's own map, plotted the way a surveyor plots a field book — only from what they recorded, never from the true world.
   - The Founding Triangle: the town square's corners (△), its sides labelled 24, 32 and 40 m, and a right-angle mark. The page is blank until it's drawn.
@@ -114,12 +114,13 @@ A guess never counts. If something solid stands between the instrument and what 
 
 ### Map, journal and backpack in the player's hands
 
-Nothing opens as a flat menu. **Tab** brings the camera in close on something the player really has:
+Nothing opens as a flat menu. The camera comes in close on something the player really has:
 
 - **Journal:** held in the player's hands. **A / D** turn its pages: what Grandfather has drawn about each tool, and later the player's own pictures (see "Art and audio direction").
 - **Map:** also in their hands. Going between journal and map, the camera stays still: one goes down and the other comes up.
 - **Backpack:** the camera moves round to the pack on the player's back, and its grid shows in the pack itself.
-- **Q / E** go round the three. **Tab** again goes back out to the normal view, and the next Tab returns to whichever was used last. The very first time, it's the journal.
+- **Two buttons (decided).** **Tab** is always the map or the journal, whichever was used last (the very first time, the journal), and **Q / E** go from one to the other. **I** is always the backpack. Wanting the map should never bring up the backpack. Each goes straight to its own from the other, and pressed again goes back out.
+- On a controller the backpack is D-pad up. That zooms the map, moves about in the pack and picks what to say, so it opens the pack only while walking about.
 
 ### The backpack
 
@@ -293,13 +294,23 @@ Grandfather's instruments, found as new areas are surveyed and opened. Each open
 | The farmer's sighting staff | Straight lines, by eye, far further than the chain | Straight lines crossing at a point |
 | Groma or cross-staff (later) | Right angles; plant it and walk away from it | Perpendiculars, congruent triangles |
 | Scope (found later) | See and sight much further | Magnification, small angles |
-| Compass | Take bearings | Direction and bearings |
+| Compass | Shows which way is north; take bearings. How it works in play is still to be figured out (see "The compass") | Direction and bearings |
 | Angle finder | Measure angles between landmarks | Angles and degrees |
 | Height tool (clinometer / surveying telescope) | Measure across slopes; reveals contours | Angles of elevation, cosine, tangent |
 | Triangulation instrument | Fix far-off points from two stations without walking there | Laws of sines and cosines |
 | Mechanical calculating wheel | Navigation over long distances | Unit circle and trigonometric functions |
 
 **Open question:** Where is each tool found, and in what order?
+
+### The compass (to be figured out)
+
+**Decided:** a compass is a tool the player finds along the way, a real thing they take out and look at. **It's never on screen all the time**, as the strip along the top is in many games.
+
+**Open questions**, all still to be figured out before it's built:
+- How is it used? (Proposal: hold a button to raise it in the player's hand and look down at it while walking, and let go to put it away. D-pad down is free for it.)
+- Is it only for finding the way, or for surveying too? Taking a bearing to something could be one more accurate measurement, with its own hidden rules.
+- Where is it found, and when? People already name compass directions when they send the player somewhere, and the map has a north arrow, so it helps from the first journey out of town.
+- Does it take up room in the backpack, or have a place of its own like the chain and the stakes?
 
 ### Sighting a slope (the clinometer)
 
@@ -414,7 +425,7 @@ Controller or keyboard and mouse.
 | Pick what to say | Left stick or D-pad | W / S or wheel |
 | Close a speech bubble, leave a conversation | B | X |
 | Go back, when lost in the white (hold) | D-pad left | B |
-| Zoom the camera (off for now, a tuning option) | D-pad up / down | Scroll wheel |
+| Zoom the camera (off for now, a tuning option) | None yet (the D-pad zooms only the map) | Scroll wheel |
 | Swing the camera behind the player | Click right stick | Middle mouse |
 | Use tool (hook, read the chain, drive a stake) | A | E or left click |
 | Pull the chain tight (hold; Cartographer mode only) | RT | Right mouse or F |
@@ -422,8 +433,9 @@ Controller or keyboard and mouse.
 | Pull up one of your stakes | X | G |
 | Light the torch, or put it out | D-pad right | T |
 | Game menu | Menu (Start) | Esc |
-| Look at the journal, map or backpack (the last one used), and back out | View | Tab |
-| Switch between journal, map and backpack | LB / RB | Q / E |
+| Look at the map or the journal (the last one used), and back out | View | Tab |
+| Switch between journal and map | LB / RB | Q / E |
+| Look into the backpack, and back out | D-pad up (B to go back out) | I |
 | Turn the journal's pages | Left stick or D-pad | A / D |
 | In the backpack: pick up or put down a tool | A | Click or Space |
 | In the backpack: turn a tool on its side | X | R |

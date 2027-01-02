@@ -1,9 +1,10 @@
 class_name Journal
 extends CanvasLayer
-## What Tab (the View button) brings up close: the journal, the map, or the player's own pack
+## What the player can look at up close: the journal and the map, or their own pack
 ## (DESIGN.md, "Map, journal and backpack in the player's hands").
-## - The camera leaves the game's view and moves in on it; Tab, Esc or B goes back out.
-## - Q / E (LB / RB) go round the three, and Tab next time comes back to the last one.
+## - Tab (View) is for the journal and the map: it comes back to the last one used, and Q / E (LB / RB) go
+##   from one to the other. I (D-pad up) is for the pack. Either goes straight there from the other.
+## - The camera leaves the game's view and moves in on it; the same button, Esc or B goes back out.
 ## - The journal and the map are held in the player's hands (HeldPages), seen from their eyes.
 ## - In the journal, A / D (left stick, D-pad) turn the pages: one for each tool the player has (ToolPage).
 ## - The pack's squares are in the pack itself (PackView).
@@ -37,6 +38,8 @@ const CHEST_ASIDE: float = 0.27
 
 ## The game's own camera just now, to leave from and go back to: func() -> Camera3D. Set by the scene.
 var play_camera: Callable
+## Whether the player is talking to someone: func() -> bool. Set by the scene.
+var talking: Callable
 ## How dark the night is now, 0..1: func() -> float. Set by the scene.
 var night: Callable
 
@@ -47,6 +50,7 @@ var _grandfather: Grandfather
 var _kit: ToolKit
 var _player: Player
 var _view: View = View.JOURNAL
+var _last_page: View = View.JOURNAL  # the journal or the map, for Tab to go to
 var _open: bool = false
 var _leaving: bool = false
 var _moved: float = 1.0  # how far along the camera is, 0..1
@@ -104,13 +108,13 @@ func is_open() -> bool:
 	return _open
 
 
-## For the scene to save: what Tab goes to next.
+## For the scene to save: what Tab goes to next, the journal or the map.
 func last_view() -> View:
-	return _view
+	return _last_page
 
 
 func set_last_view(view: View) -> void:
-	_view = view
+	_last_page = view if view != View.PACK else View.MAP  # games saved when Tab went to the pack too
 
 
 func _ready() -> void:
@@ -205,6 +209,8 @@ func _go_to(view: View) -> void:
 
 func _arrive_at(view: View) -> void:
 	_view = view
+	if view != View.PACK:
+		_last_page = view
 	if view == View.PACK:
 		_player.pack.open = true
 		_pack_view.open()
@@ -369,10 +375,13 @@ func _refresh_pages() -> void:
 
 
 func _update_labels() -> void:
-	var names: PackedStringArray = []
-	for view: View in TITLES:
-		names.append("[b][u]%s[/u][/b]" % TITLES[view] if view == _view else TITLES[view])
-	_title.text = "[center]Q / LB        %s        E / RB[/center]" % "        ".join(names)
+	if _view == View.PACK:
+		_title.text = "[center][b]%s[/b][/center]" % TITLES[View.PACK]
+	else:
+		var names: PackedStringArray = []
+		for view: View in [View.JOURNAL, View.MAP]:
+			names.append("[b][u]%s[/u][/b]" % TITLES[view] if view == _view else TITLES[view])
+		_title.text = "[center]Q / LB        %s        E / RB[/center]" % "        ".join(names)
 	var hint: String = HINTS.get(_view, "")
 	_about.text = ""
 	match _view:
@@ -386,7 +395,8 @@ func _update_labels() -> void:
 			_about.text = _about_pack()
 			if _kit.has_tripod():
 				hint = "[Click / Space / A]  %s      [R / X]  Turn it      [F / Y]  Put it on the tripod" % ("Put it down" if _kit.held != &"" else "Pick it up")
-	_hint.text = "%s      [Tab / View]  Close" % hint if not hint.is_empty() else "[Tab / View]  Close"
+	var ways_out := "[I / B]  Close      [Tab / View]  %s" % TITLES[_last_page] if _view == View.PACK else "[Tab / View]  Close"
+	_hint.text = "%s      %s" % [hint, ways_out] if not hint.is_empty() else ways_out
 
 
 ## What's under the cursor, and the stakes.
@@ -406,16 +416,15 @@ func _input(event: InputEvent) -> void:
 	if get_tree().paused and not _open:
 		return  # the game menu is open
 	if event.is_action_pressed(&"open_journal"):
-		if _open and not _leaving:
-			close()
-		else:
-			show_view(_view)
-		get_viewport().set_input_as_handled()
+		_open_or_close(_last_page, _view != View.PACK)
+		return
+	if event.is_action_pressed(&"open_pack") and not _pad_is_busy(event):
+		_open_or_close(View.PACK, _view == View.PACK)
 		return
 	if not _open or _leaving:
 		return
-	if event.is_action_pressed(&"view_prev") or event.is_action_pressed(&"view_next"):
-		_go_to(wrapi(_view + (-1 if event.is_action_pressed(&"view_prev") else 1), 0, View.size()) as View)
+	if _view != View.PACK and (event.is_action_pressed(&"view_prev") or event.is_action_pressed(&"view_next")):
+		_go_to(View.MAP if _view == View.JOURNAL else View.JOURNAL)
 	elif event.is_action_pressed(&"ui_cancel"):
 		close()
 	elif _view == View.PACK:
@@ -428,6 +437,21 @@ func _input(event: InputEvent) -> void:
 	else:
 		return
 	get_viewport().set_input_as_handled()
+
+
+## Back out if it's what is being looked at already, or else go to it.
+func _open_or_close(view: View, there_already: bool) -> void:
+	if _open and not _leaving and there_already:
+		close()
+	else:
+		show_view(view)
+	get_viewport().set_input_as_handled()
+
+
+## On a controller the pack's button is D-pad up, which zooms the map, moves about in the pack and picks what
+## to say. So it only opens the pack from the game itself.
+func _pad_is_busy(event: InputEvent) -> bool:
+	return event is InputEventJoypadButton and ((_open and not _leaving) or (talking.is_valid() and talking.call()))
 
 
 func _use_pack(event: InputEvent) -> bool:

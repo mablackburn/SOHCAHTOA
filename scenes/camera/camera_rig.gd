@@ -78,6 +78,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if motion != null and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		var sensitivity := SurveyMap.settings.camera_mouse_sensitivity
 		_turn(motion.screen_relative.x * sensitivity, motion.screen_relative.y * sensitivity)
+	elif event is InputEventJoypadButton and not event.is_action(&"camera_recenter"):
+		pass  # the D-pad zooms only the map; out here it opens the pack
 	elif event.is_action_pressed(&"camera_zoom_in") and SurveyMap.settings.camera_zoom:
 		distance = clampf(distance * (1.0 - zoom_step), min_distance, max_distance)
 	elif event.is_action_pressed(&"camera_zoom_out") and SurveyMap.settings.camera_zoom:

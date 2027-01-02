@@ -123,6 +123,7 @@ func _ready() -> void:
 	_journal.setup(_chain, _staff, _world.grandfather, _kit)
 	_journal.play_camera = _play_camera
 	_journal.night = _day.night
+	_journal.talking = _conversation.is_active
 	_journal.opened.connect(func() -> void:
 		_tool_bar.visible = false
 		_bubble.offset = Vector2(0, 100000))  # whatever is being said waits out of sight
@@ -592,7 +593,7 @@ func _press_all(names: PackedStringArray) -> void:
 			if down and named != what:
 				await _film()
 			await get_tree().create_timer(0.12).timeout
-		if what in ["Tab", "Q", "E", "wait"] or what in ["joy4", "joy9", "joy10"]:
+		if what in ["Tab", "I", "Q", "E", "wait"] or what in ["joy4", "joy9", "joy10", "joy11"]:
 			await get_tree().create_timer(0.8).timeout
 
 
