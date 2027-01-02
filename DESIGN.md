@@ -54,6 +54,7 @@ Time passes, so the island never feels like something mapped in one afternoon. A
 - **Later:** a brighter lantern for the pack, to be set down where it's wanted and give much more light.
 - **Nobody has to wait for morning (decided):** the player can rest until sunrise by a lit lamp, or with Grandfather.
 - **The map page keeps one fixed light.** Its shadows are off; a switch in the tuning panel brings them back.
+- **To do, after the scope:** the map and the journal look as bright at night as by day. At night they should look as if they're being read in the dark, and brighter and warmer with the torch lit. With sliders for it on the tuning window's Map page.
 
 **Open question:** what do the islanders do at night? For now, the same as by day.
 ### Surveying with the measuring chain
@@ -293,7 +294,7 @@ Grandfather's instruments, found as new areas are surveyed and opened. Each open
 | The old well chain (20 m) | Measure distances between points on gentle ground | Distance, scale, triangulation by distances |
 | The farmer's sighting staff | Straight lines, by eye, far further than the chain | Straight lines crossing at a point |
 | Groma or cross-staff (later) | Right angles; plant it and walk away from it | Perpendiculars, congruent triangles |
-| Scope (found later) | See and sight much further | Magnification, small angles |
+| Scope (next to be built; see "The scope") | See further, and sight further with the alidade | Magnification, small angles |
 | Compass | Shows which way is north; take bearings. How it works in play is still to be figured out (see "The compass") | Direction and bearings |
 | Angle finder | Measure angles between landmarks | Angles and degrees |
 | Height tool (clinometer / surveying telescope) | Measure across slopes; reveals contours | Angles of elevation, cosine, tangent |
@@ -302,12 +303,20 @@ Grandfather's instruments, found as new areas are surveyed and opened. Each open
 
 **Open question:** Where is each tool found, and in what order?
 
+### The scope (next to be built)
+
+**Decided:**
+- Used by itself, it lets the player look further into the distance. It gets a D-pad button of its own: D-pad down is the one still free (the compass was going to have it, so that needs another way in).
+- With the scope and the alidade both in the backpack, the alidade can map **twice as far** (160 m rather than 80 m by day).
+
+**To settle when it's built:** where it's found, its key on the keyboard, how much room it takes in the pack, whether it also doubles how far can be sighted at night, and that stakes and stones then have to be drawn out to 160 m.
+
 ### The compass (to be figured out)
 
 **Decided:** a compass is a tool the player finds along the way, a real thing they take out and look at. **It's never on screen all the time**, as the strip along the top is in many games.
 
 **Open questions**, all still to be figured out before it's built:
-- How is it used? (Proposal: hold a button to raise it in the player's hand and look down at it while walking, and let go to put it away. D-pad down is free for it.)
+- How is it used? (Proposal: hold a button to raise it in the player's hand and look down at it while walking, and let go to put it away. The scope takes the last free D-pad button, so it needs another.)
 - Is it only for finding the way, or for surveying too? Taking a bearing to something could be one more accurate measurement, with its own hidden rules.
 - Where is it found, and when? People already name compass directions when they send the player somewhere, and the map has a north arrow, so it helps from the first journey out of town.
 - Does it take up room in the backpack, or have a place of its own like the chain and the stakes?
@@ -443,6 +452,7 @@ Controller or keyboard and mouse.
 
 - **Camera:** third-person, orbiting the player like classic 3D adventure games. The player rotates it freely, independent of which way the character is moving.
 - It turns and follows smoothly rather than sticking rigidly to the hand, and stays at a fixed distance. How much and how far are tunable.
+- **Obstacles (decided):** the camera never jumps to a new place. It looks a little to each side for walls, trees and hills about to get between it and the player, and glides in before they do and back out after. How early and how quickly are in the tuning window's Camera page.
 - **Being tried:** the character always facing where the camera looks, so they're only seen from behind (a switch in the tuning panel).
 - Carrying the alidade slows the player down, for getting into line.
 - Movement is relative to the camera: pushing forward walks away from the camera.
@@ -461,7 +471,9 @@ Controller or keyboard and mouse.
 
 Tools for tuning the game while it is being made. They appear only in debug/testing builds, never in released ones.
 
-- **Reveal tuning panel:** sliders for how far each band spreads, chain length, the town map's radius, the steepest slope allowed without a height tool, and a switch to unlock the height tool.
+- **Tuning window:** every slider, in a window of its own beside the game (on the other screen if there is one), so the game can be seen while things change.
+- **Automatic moves:** the player and the camera move by themselves, over and over if wanted (turning, walking, running, round a house, between trees), so settings can be changed while it happens. The player is put back afterwards.
+- **Reveal page of the window:** sliders for how far each band spreads, chain length, the town map's radius, the steepest slope allowed without a height tool, and a switch to unlock the height tool.
 - **Coverage view:** a heat map showing why an area looks the way it does.
 - **Measurement truth:** draws every measurement in the world, green if good and red if bad, with its reading and the true distance.
 - A way to save tuned values so the best settings become the game's defaults.

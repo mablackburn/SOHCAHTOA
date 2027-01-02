@@ -33,6 +33,7 @@ extends Node3D
 ##   --cartographer        start in Cartographer mode
 ##   --pull=<station>      pull that stake back up (its readings stay)
 ##   --tune[=<tab>]        open the tuning panel (on that tab)
+##   --auto=<move>         have the player and camera move by themselves (AutoMoves.MOVES), over and over
 ##   --title               start on the title page (runs with any of these options skip it)
 ##   --menu                open the game menu
 ##   --map-all            the map page treats the whole island as mapped (testing the map)
@@ -62,6 +63,7 @@ var _fog := WhiteFog.new()
 var _kit := ToolKit.new()
 var _day := DayNight.new()
 var _torch := Torch.new()
+var _moves := AutoMoves.new()
 var _conversation := Conversation.new()
 
 @onready var _world: PlaceholderWorld = $World
@@ -193,6 +195,11 @@ func _start_game() -> void:
 	if tuning != null:
 		tuning.add_stand_ins(_kit)
 		tuning.add_clock(_day)
+		_moves.player = _player
+		_moves.rig = _rig
+		_moves.can_start = _can_be_led
+		add_child(_moves)
+		tuning.add_moves(_moves)
 	add_child(_menu)
 	_menu.setup(save, tuning)
 	_menu.opened.connect(func() -> void: _tool_bar.visible = _menu.page == GameMenu.Page.TUNING)
@@ -205,6 +212,11 @@ func _start_game() -> void:
 	else:
 		save.begin()
 	SaveGame.skip_title = false
+
+
+## Whether AutoMoves can walk the player about: not while they're in the middle of something.
+func _can_be_led() -> bool:
+	return _rig.is_processing() and _chain.anchor < 0 and not (_chain.is_sighting() or _staff.is_open() or _conversation.is_active() or _fog.is_fading())
 
 
 func _starts_on_title() -> bool:
@@ -286,7 +298,8 @@ func _update_distance() -> void:
 
 
 func _physics_process(_delta: float) -> void:
-	SurveyMap.meet_landmarks(_player.global_position, MeasuringChain.STAKE_PICK_RADIUS)
+	if not _player.led:
+		SurveyMap.meet_landmarks(_player.global_position, MeasuringChain.STAKE_PICK_RADIUS)
 	var target := _interactable_in_reach()
 	var offer := target.prompt() if target != null else ""
 	if _conversation.is_active():
@@ -516,6 +529,8 @@ func _handle_test_args() -> void:
 		elif arg.begins_with("--tune"):
 			_menu.open_tuning.call_deferred()
 			($RevealTuningPanel as RevealTuningPanel).show_tab.call_deferred(arg.trim_prefix("--tune").trim_prefix("="))
+		elif arg.begins_with("--auto="):
+			_moves.start.call_deferred(StringName(arg.trim_prefix("--auto=")))
 		elif arg == "--menu":
 			_menu.open_pause.call_deferred()
 		elif arg == "--map-all":
@@ -772,4 +787,6 @@ func _save_screenshot_and_quit(path: String) -> void:
 		await get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(path)
+	if _menu.page == GameMenu.Page.TUNING:
+		($RevealTuningPanel as RevealTuningPanel).picture().save_png(path.trim_suffix(".png") + "-tuning.png")
 	get_tree().quit()

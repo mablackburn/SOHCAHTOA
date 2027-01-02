@@ -39,6 +39,12 @@ var view: CameraRig
 var can_move: bool = true
 ## Whether the player is carrying something that needs careful steps (the sighting staff).
 var careful: bool = false
+## Testing: being walked about by AutoMoves instead of the controls, this way (in the world, 0..1), and
+## where the saved game should say they are meanwhile.
+var led: bool = false
+var led_way := Vector3.ZERO
+var led_fast: bool = false
+var led_from := Vector3.ZERO
 
 @onready var _body: Node3D = $Body
 @onready var _figure: PersonFigure = $Body/Figure
@@ -80,7 +86,8 @@ func facing() -> Vector3:
 
 ## For SaveGame.
 func save_state() -> Dictionary:
-	return {"at": global_position, "above_ground": SurveyMap.above_ground(global_position), "yaw": _body.rotation.y}
+	var at := led_from if led else global_position
+	return {"at": at, "above_ground": SurveyMap.above_ground(at), "yaw": _body.rotation.y}
 
 
 ## Stays where the scene put them if something now stands in the saved place.
@@ -249,6 +256,8 @@ func place(at: Vector3) -> void:
 ## The speed for how the player is moving now, at full stick.
 func pace() -> float:
 	var s := SurveyMap.settings
+	if led:
+		return s.sprint_speed if led_fast else s.walk_speed
 	if Input.is_action_pressed(&"walk_slowly"):
 		return s.slow_speed
 	if _sprint_latched or Input.is_action_pressed(&"sprint"):
@@ -263,6 +272,8 @@ func _physics_process(delta: float) -> void:
 	var wish := Vector3(stick.x, 0.0, stick.y)
 	if view != null:
 		wish = view.flat_right() * stick.x - view.flat_forward() * stick.y
+	if led:
+		wish = led_way if can_move else Vector3.ZERO
 
 	if stick.length() < 0.3:
 		_sprint_latched = false

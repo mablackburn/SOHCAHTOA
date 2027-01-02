@@ -4,10 +4,11 @@ extends Node3D
 ## rotated freely (left/right and up/down) by the right stick or the mouse,
 ## independent of which way the player is walking.
 ## Turning and following are both eased, so small movements of the hand don't jerk the view.
-## How much, the camera's distance and its speed are in the tuning panel's Movement tab
+## How much, the camera's distance and its speed are in the tuning panel's Camera tab
 ## (RevealSettings).
 ## Mouse look only works while the cursor is captured (the game handles that).
-## The camera pulls in when a wall, tree or hill would come between it and the player.
+## The camera comes in when a wall, tree or hill would come between it and the player: it looks a little to
+## each side, so it starts before they're in the way, and it starts and stops gently (CameraMath).
 
 ## The node to follow (the player). The camera looks at a point `target_height` above it.
 @export var follow: Node3D
@@ -39,8 +40,11 @@ extends Node3D
 @export_group("Collision")
 ## Physics layers that block the camera (1 = world).
 @export_flags_3d_physics var collision_mask: int = 1
-## How far the camera stays in front of whatever it hits.
-@export var collision_margin: float = 0.3
+## The closest it ever comes.
+@export var closest: float = 0.5
+
+## Rays to each side, looking for what's about to be in the way.
+const LOOKS: int = 12
 
 @onready var camera: Camera3D = $Camera3D
 
@@ -48,6 +52,9 @@ extends Node3D
 var _shown_yaw: float = 0.0
 var _shown_pitch: float = 0.0
 var _shown_distance: float = 0.0
+var _closing: float = 0.0  # how fast it's moving in or out
+var _room: float = 0.0  # where it's moving to
+var _clear_for: float = 0.0
 
 
 func _ready() -> void:
@@ -95,6 +102,7 @@ func snap_to_follow() -> void:
 	_shown_yaw = yaw_degrees
 	_shown_pitch = pitch_degrees
 	_shown_distance = _wanted_distance()
+	_clear_for = 0.0
 	_update_camera(0.0)
 
 
@@ -148,19 +156,47 @@ func _update_camera(delta: float) -> void:
 	var direction := Vector3(sin(yaw) * cos(place_pitch), sin(place_pitch), cos(yaw) * cos(place_pitch))
 	var pivot := global_position + Vector3(0, target_height, 0)
 
-	# Pull in quickly if something is in the way (never through it); ease back out when it clears.
-	var wanted := _wanted_distance()
-	var allowed := wanted
-	if is_inside_tree():
-		var query := PhysicsRayQueryParameters3D.create(pivot, pivot + direction * wanted, collision_mask)
-		var hit := get_world_3d().direct_space_state.intersect_ray(query)
-		if not hit.is_empty():
-			allowed = maxf(pivot.distance_to(hit["position"]) - collision_margin, 0.5)
-	if delta == 0.0 or _shown_distance > allowed + collision_margin:
-		_shown_distance = allowed
-	else:
-		_shown_distance = lerpf(_shown_distance, allowed, 1.0 - exp(-(18.0 if allowed < _shown_distance else 4.0) * delta))
+	_move_in_or_out(pivot, direction, delta)
 
 	camera.global_position = pivot + direction * _shown_distance
 	var view := -Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch))
 	camera.look_at(camera.global_position + view, Vector3.UP)
+
+
+func _move_in_or_out(pivot: Vector3, direction: Vector3, delta: float) -> void:
+	var s := SurveyMap.settings
+	var wanted := _wanted_distance()
+	var straight := _room_along(pivot, direction, wanted)
+	var room := straight
+	for i: int in range(1, LOOKS + 1):
+		var off := s.camera_look_ahead * i / (LOOKS + 1)
+		if off <= 0.0:
+			break
+		for side: float in [-1.0, 1.0]:
+			var beside := _room_along(pivot, direction.rotated(Vector3.UP, deg_to_rad(off * side)), wanted)
+			room = minf(room, CameraMath.room_beside(wanted, beside, off, s.camera_look_ahead))
+	if delta == 0.0:
+		_shown_distance = room
+		_room = room
+		_closing = 0.0
+		return
+	# In at once; out only when it has been clear for a moment.
+	_clear_for = 0.0 if room < _room - 0.05 else _clear_for + delta
+	if room < _room or _clear_for >= s.camera_wait_out:
+		_room = room
+	var seconds := s.camera_come_in if _room < _shown_distance else s.camera_go_out
+	if _shown_distance > straight:
+		seconds = minf(seconds, s.camera_get_clear)
+	var moved := CameraMath.glide(_shown_distance, _closing, _room, seconds, delta)
+	_shown_distance = maxf(moved.x, closest)
+	_closing = moved.y
+
+
+## How far the camera could go this way before it ran into something.
+func _room_along(pivot: Vector3, direction: Vector3, wanted: float) -> float:
+	if not is_inside_tree():
+		return wanted
+	var gap := SurveyMap.settings.camera_gap
+	var query := PhysicsRayQueryParameters3D.create(pivot, pivot + direction * (wanted + gap), collision_mask)
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	return wanted if hit.is_empty() else clampf(pivot.distance_to(hit["position"]) - gap, closest, wanted)

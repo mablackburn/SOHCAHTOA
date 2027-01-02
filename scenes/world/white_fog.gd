@@ -112,9 +112,12 @@ func _look_round() -> void:
 	var s := SurveyMap.settings
 	var away := SurveyMap.distance_from_shown_land(player.global_position)
 	_wanted = smoothstep(s.white_fog_starts, s.white_fog_starts + s.white_fog_thickens, away)
-	if away <= 0.0 and player.is_on_floor():
+	if player.led:
+		pass  # a test is walking them about: it finds nothing and isn't where they've been
+	elif away <= 0.0 and player.is_on_floor():
 		_last_shown = player.global_position
-	SurveyMap.find_stones(player.global_position, s.find_distance)
+	if not player.led:
+		SurveyMap.find_stones(player.global_position, s.find_distance)
 	for thing: Node in get_tree().get_nodes_in_group(FADES):
 		var at := (thing as Node3D).global_position
 		var known: Array = _on_shown_land.get(thing.get_instance_id(), [])

@@ -22,6 +22,7 @@ func _init() -> void:
 	_test_haze()
 	_test_elbows()
 	_test_tool_grid()
+	_test_camera()
 	print("%d checks, %d failed" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -38,6 +39,25 @@ func _test_day() -> void:
 	_check(absf(rad_to_deg(asin(DayMath.light_direction(13.0, 60.0).y)) - 60.0) < 0.01 and DayMath.light_direction(13.0, 60.0).z > 0.0, "highest in the south, as high as it's told")
 	_check(DayMath.light_direction(1.0, 60.0).y > 0.8, "the moon is high in the middle of the night")
 	_check(DayMath.as_clock(13.25) == "13:15", "the time in hours and minutes")
+
+
+func _test_camera() -> void:
+	_check(is_equal_approx(CameraMath.room_beside(6.0, 2.0, 0.0, 25.0), 2.0), "something straight behind stops the camera in full")
+	_check(is_equal_approx(CameraMath.room_beside(6.0, 2.0, 25.0, 25.0), 6.0), "something at the edge of its look doesn't yet")
+	var halfway := CameraMath.room_beside(6.0, 2.0, 12.5, 25.0)
+	_check(halfway > 2.0 and halfway < 6.0, "in between, it's already coming in")
+	_check(is_equal_approx(CameraMath.room_beside(6.0, 9.0, 0.0, 25.0), 6.0), "something further off than the camera doesn't matter")
+	_check(CameraMath.glide(6.0, 0.0, 2.0, 0.0, 0.01).x == 2.0, "no time to take: there at once")
+	var first := CameraMath.glide(6.0, 0.0, 2.0, 0.5, 1.0 / 60.0)
+	_check(6.0 - first.x < 0.1, "it starts gently")
+	var coarse := Vector2(6.0, 0.0)
+	var fine := coarse
+	for i: int in 15:
+		coarse = CameraMath.glide(coarse.x, coarse.y, 2.0, 0.5, 1.0 / 30.0)
+	for i: int in 60:
+		fine = CameraMath.glide(fine.x, fine.y, 2.0, 0.5, 1.0 / 120.0)
+	_check(absf(coarse.x - fine.x) < 0.001, "the same move at 30 and 120 frames a second")
+	_check(fine.x > 2.0 and fine.x < 2.5, "most of the way after the time it's given, and never past")
 
 
 func _test_seeing_range() -> void:

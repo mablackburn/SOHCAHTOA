@@ -68,7 +68,7 @@ func open_pause() -> void:
 	_show(Page.PAUSE)
 
 
-## The tuning panel, with the game running so changes can be seen from anywhere.
+## The tuning window, with the game running so changes can be seen from anywhere.
 func open_tuning() -> void:
 	if _tuning == null:
 		return

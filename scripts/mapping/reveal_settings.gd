@@ -210,7 +210,21 @@ extends Resource
 @export_range(40.0, 300.0, 5.0) var camera_stick_speed: float = 150.0
 ## How far behind the player the camera stays (metres).
 @export_range(2.0, 20.0, 0.25) var camera_distance: float = 6.0
-## Whether the player can zoom instead (the wheel or D-pad), starting from wherever they left it.
+## Obstacles: how far to each side (degrees) the camera looks for things about to get between it and the
+## player, to come in early instead of all at once. 0 = it only notices when something is in the way.
+@export_range(0.0, 60.0, 1.0) var camera_look_ahead: float = 35.0
+## Seconds it takes to come in toward the player...
+@export_range(0.0, 1.5, 0.01) var camera_come_in: float = 0.25
+## ...and at most this, once something really is in the way (longer is smoother, but shows more of the inside
+## of walls)...
+@export_range(0.0, 1.0, 0.01) var camera_get_clear: float = 0.12
+## ...and to go back out again...
+@export_range(0.0, 3.0, 0.05) var camera_go_out: float = 0.9
+## ...after the way has been clear for this long, so it doesn't pump in and out between trees.
+@export_range(0.0, 2.0, 0.05) var camera_wait_out: float = 0.25
+## Metres it stays in front of what it would run into.
+@export_range(0.1, 1.5, 0.05) var camera_gap: float = 0.3
+## Whether the player can zoom instead (the wheel, not the D-pad), starting from wherever they left it.
 @export var camera_zoom: bool = false
 ## Whether the player always faces where the camera looks, so they're only seen from behind,
 ## stepping sideways and backwards rather than turning.
